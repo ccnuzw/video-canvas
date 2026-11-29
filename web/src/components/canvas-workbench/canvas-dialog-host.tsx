@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 
 import { ShortcutsDialog } from "./shortcuts-dialog";
+import { CanvasTaskHistory } from "./task-history";
+import type { ComponentProps } from "react";
 
 /** 工作台快捷键面板的受控状态。 */
 export type CanvasShortcutDialogState = {
@@ -16,14 +18,17 @@ export type CanvasShortcutDialogState = {
 
 export function CanvasDialogHost({
   shortcuts,
+  taskHistory,
   children,
 }: {
   shortcuts?: CanvasShortcutDialogState;
+  taskHistory?: ComponentProps<typeof CanvasTaskHistory>;
   children?: ReactNode;
 }) {
   return (
     <>
       {shortcuts && <ShortcutsDialog {...shortcuts} />}
+      {taskHistory && <CanvasTaskHistory {...taskHistory} />}
       {children}
     </>
   );

@@ -457,9 +457,9 @@ export const CanvasEditor = memo(function CanvasEditor({
     adjustChanges,
     onNodeDragStart: alignDragStart,
     onNodeDragStop: alignDragStop,
-  } = useAlignGuides(!!collaboration);
+  } = useAlignGuides(graphAdapter.usesCollaborativeAlignment);
   const { pruneOnChange, onNodeClick: onGateNodeClick } = overlayGate;
-  const collaborationVersion = collaboration?.getVersion;
+  const collaborationVersion = graphAdapter.gestureVersion;
   const onNodesChange = useCallback(
     (incoming: NodeChange<FlowNode>[]) => {
       // 只读预览：节点变更里只放行选中与测量尺寸，拖动、删除、就地改数据（updateNodeData 发的是 replace）全丢掉。
@@ -533,7 +533,7 @@ export const CanvasEditor = memo(function CanvasEditor({
     [readOnly, setContentNodes],
   );
   // 任务结果回填节点；打开画布时对账还在 running 的节点
-  useTaskBackfill(contentNodes, writeContentNodes, canvas.id, !collaboration);
+  useTaskBackfill(contentNodes, writeContentNodes, canvas.id, graphAdapter.trackTaskUpdates);
   // 保存撞上冲突要弹「画布已在别处修改」：先关掉导演台，弹窗显示在画布上（设计稿 3D导演台 §7）。
   // 场景早已写进节点，跟着弹窗里「另存为新画布 / 加载最新」走，和画布上其他本地改动一样
   useEffect(() => {
@@ -598,13 +598,23 @@ export const CanvasEditor = memo(function CanvasEditor({
     if (fresh) void flush();
   }, [nodes, edges, changed, flush]);
   const { tool, activeTool, setTool } = useCanvasTool();
-  const history = useCanvasHistory({
+  const localHistory = useCanvasHistory({
     nodes,
     edges,
     setNodes,
     setEdges,
     enabled: graphAdapter.supportsLocalHistory,
   });
+  const remoteHistory = graphAdapter.historyCommands;
+  const history = remoteHistory
+    ? {
+        ...localHistory,
+        undo: remoteHistory.undo,
+        redo: remoteHistory.redo,
+        canUndo: remoteHistory.historyAvailable,
+        canRedo: remoteHistory.historyAvailable,
+      }
+    : localHistory;
   const agentSync = useAgentCanvasSync({
     canvas,
     getVersion,
@@ -1029,8 +1039,8 @@ export const CanvasEditor = memo(function CanvasEditor({
     [addNodeAt, addUploadedNodes, beginUploadAt, viewportCenter],
   );
   useCanvasShortcuts({
-    undo: graphAdapter.historyCommands?.undo ?? history.undo,
-    redo: graphAdapter.historyCommands?.redo ?? history.redo,
+    undo: history.undo,
+    redo: history.redo,
     setTool,
     openShortcuts,
     save: saveNow,
@@ -1158,7 +1168,9 @@ export const CanvasEditor = memo(function CanvasEditor({
                                 onMiniMapInteraction={collaborationPresence?.stopFollowing}
                                 nodes={nodes}
                                 edges={edges}
-                                onlyRenderVisibleElements={!!collaboration && nodes.length >= 200}
+                                onlyRenderVisibleElements={
+                                  graphAdapter.virtualizeLargeGraph && nodes.length >= 200
+                                }
                                 onNodesChange={onNodesChange}
                                 onEdgesChange={onEdgesChange}
                                 onInit={() => {

@@ -31,12 +31,8 @@ export type CanvasSessionState = {
   revision?: CanvasVersion;
   epoch?: CanvasVersion;
   capabilities: ReadonlySet<CanvasCapability>;
-  pendingCount?: number;
-  conflictCount?: number;
   canUndo?: boolean;
   canRedo?: boolean;
-  onlineCount?: number;
-  ended?: boolean;
 };
 
 export type CanvasSessionCommands = {
@@ -44,7 +40,6 @@ export type CanvasSessionCommands = {
   rename?: (title: string) => void | Promise<void>;
   undo?: () => boolean;
   redo?: () => boolean;
-  export?: () => void | Promise<void>;
   leave?: () => void | Promise<void>;
   retrySync?: () => Promise<boolean>;
 };

@@ -18,6 +18,7 @@ import { EnrollDialog } from "@/components/virtual-human/enroll-dialog";
 import { useRemoteModels } from "@/hooks/use-models";
 import { useVirtualHumans } from "@/hooks/use-virtual-humans";
 import { BottomToolbar } from "@/components/canvas-workbench/bottom-toolbar";
+import { CanvasTaskHistory } from "@/components/canvas-workbench/task-history";
 import { ViewControls } from "@/components/canvas-workbench/view-controls";
 import { openShortcuts } from "@/pages/canvas/shortcuts-state";
 import { PersonalTaskHistory } from "@/pages/canvas/task-history-adapters";
@@ -531,12 +532,13 @@ function useApplyModelSwitch(dramaId: string, items: AssetItem[]) {
 /** 画布视图的底部工具：居中横排工具条、左下视图控件；资产管理和故事板共用 */
 export function CanvasTools() {
   const editor = useCanvasEditor();
+  const [tasksOpen, setTasksOpen] = useState(false);
   return (
     <>
       <ChromeZone position="bottom-center">
         <BottomToolbar
           orientation="horizontal"
-          tasks={(view) => <PersonalTaskHistory {...view} />}
+          taskHistory={{ open: tasksOpen, show: () => setTasksOpen(true) }}
           tool={editor.tool}
           onToolChange={editor.setTool}
           onAdd={editor.addAtCenter}
@@ -548,6 +550,11 @@ export function CanvasTools() {
           onRedo={editor.history.redo}
         />
       </ChromeZone>
+      <CanvasTaskHistory
+        open={tasksOpen}
+        onOpenChange={setTasksOpen}
+        adapter={(view) => <PersonalTaskHistory {...view} />}
+      />
       <ChromeZone position="bottom-left" className="max-md:hidden">
         <ViewControls
           minimap={editor.minimap}

@@ -68,6 +68,8 @@ export type CanvasCollaborationEditor = {
   /** 向服务端请求个人撤销。 */
   undo: () => boolean;
   redo: () => boolean;
+  /** 暂无冲突或在途历史操作时，允许向服务端查询并执行。 */
+  historyAvailable: boolean;
 };
 
 type CollaborationGraphIO = {
@@ -439,6 +441,7 @@ export function useCanvasCollaboration(snapshot: Snapshot) {
   );
   const undo = useCallback(() => requestHistory(false), [requestHistory]);
   const redo = useCallback(() => requestHistory(true), [requestHistory]);
+  const retrySync = useCallback(() => flush(true), [flush]);
   const resolve = (id: string, applyDraft: boolean) => {
     capture();
     session.resolve(id, applyDraft);
@@ -452,6 +455,7 @@ export function useCanvasCollaboration(snapshot: Snapshot) {
     canGenerate,
     canCopyToLibrary,
     rename,
+    retrySync,
     discardAccess: () => updateRole(null),
     editor: {
       title,
@@ -465,10 +469,10 @@ export function useCanvasCollaboration(snapshot: Snapshot) {
       connect,
       undo,
       redo,
+      historyAvailable: conflicts.length === 0 && !session.undoId,
     } satisfies CanvasCollaborationEditor,
     conflicts,
     undoResult,
-    historyAvailable: conflicts.length === 0 && !session.undoId,
     dismissUndo: () => setUndoResult(null),
     resolve,
   };

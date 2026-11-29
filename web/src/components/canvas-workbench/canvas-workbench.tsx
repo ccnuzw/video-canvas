@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { ChromeZone } from "@/components/canvas/chrome/chrome";
 import type { CanvasEditorApi } from "@/components/canvas-editor/editor-api";
@@ -44,6 +44,8 @@ export function CanvasWorkbench({
 }: CanvasWorkbenchProps) {
   const viewer = session.state.mode === "shared-viewer";
   const canEdit = hasCanvasCapability(session, "edit-graph");
+  const [tasksOpen, setTasksOpen] = useState(false);
+  const tasks = canEdit && hasCanvasCapability(session, "task-history") ? session.tasks : undefined;
   useCanvasViewShortcuts({ openShortcuts: onOpenShortcuts, enabled: viewer });
   return (
     <div className="contents" data-canvas-workbench={session.state.mode}>
@@ -51,13 +53,18 @@ export function CanvasWorkbench({
       {topRight && <ChromeZone position="top-right">{topRight}</ChromeZone>}
       {editor && canEdit && (
         <ChromeZone position="left-center">
-          <CanvasWorkbenchToolbar session={session} editor={editor} />
+          <CanvasWorkbenchToolbar
+            session={session}
+            editor={editor}
+            taskHistory={tasks ? { open: tasksOpen, show: () => setTasksOpen(true) } : undefined}
+          />
         </ChromeZone>
       )}
       <ChromeZone position="bottom-left">
         <ViewControls
           minimap={minimap}
           preferences={canEdit ? "editor" : "viewer"}
+          showAlignment={session.state.mode === "collaboration-editor"}
           onMinimapChange={onMinimapChange}
           onOpenShortcuts={onOpenShortcuts}
           onLocalViewChange={onLocalViewChange}
@@ -70,7 +77,14 @@ export function CanvasWorkbench({
         </div>
       </ChromeZone>
       {children}
-      <CanvasDialogHost shortcuts={shortcuts}>{dialogs}</CanvasDialogHost>
+      <CanvasDialogHost
+        shortcuts={shortcuts}
+        taskHistory={
+          tasks ? { open: tasksOpen, onOpenChange: setTasksOpen, adapter: tasks } : undefined
+        }
+      >
+        {dialogs}
+      </CanvasDialogHost>
     </div>
   );
 }
@@ -78,9 +92,11 @@ export function CanvasWorkbench({
 function CanvasWorkbenchToolbar({
   session,
   editor,
+  taskHistory,
 }: {
   session: CanvasWorkbenchSession;
   editor: CanvasEditorApi;
+  taskHistory?: ComponentProps<typeof BottomToolbar>["taskHistory"];
 }) {
   return (
     <BottomToolbar
@@ -93,7 +109,7 @@ function CanvasWorkbenchToolbar({
       canRedo={hasCanvasCapability(session, "redo") && session.state.canRedo !== false}
       onUndo={hasCanvasCapability(session, "undo") ? session.commands.undo : undefined}
       onRedo={hasCanvasCapability(session, "redo") ? session.commands.redo : undefined}
-      tasks={hasCanvasCapability(session, "task-history") ? session.tasks : undefined}
+      taskHistory={taskHistory}
     />
   );
 }

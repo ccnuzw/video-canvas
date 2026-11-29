@@ -24,7 +24,7 @@ import {
   CanvasPresenceRoster,
 } from "@/components/canvas-editor/collaboration-presence";
 import { useCanvasEditor } from "@/components/canvas-editor/editor-api";
-import { CanvasTitle } from "@/components/canvas-workbench/canvas-title";
+import { CanvasIdentity } from "@/components/canvas-workbench/canvas-identity";
 import { CanvasWorkbench } from "@/components/canvas-workbench/canvas-workbench";
 import {
   collaborationCapabilities,
@@ -133,11 +133,11 @@ function CollaborativeWorkspace({ snapshot }: { snapshot: Snapshot }) {
     canGenerate,
     canCopyToLibrary,
     rename,
+    retrySync,
     editor,
     conflicts,
     resolve,
     undoResult,
-    historyAvailable,
     dismissUndo,
     discardAccess,
   } = useCanvasCollaboration(snapshot);
@@ -213,12 +213,10 @@ function CollaborativeWorkspace({ snapshot }: { snapshot: Snapshot }) {
                     canCopyToLibrary={canCopyToLibrary}
                     role={role}
                     rename={rename}
+                    retrySync={retrySync}
                     conflicts={conflicts}
                     resolve={resolve}
-                    undo={editor.undo}
-                    redo={editor.redo}
                     undoResult={undoResult}
-                    historyAvailable={historyAvailable}
                     dismissUndo={dismissUndo}
                     presence={presence}
                     epoch={snapshot.epoch}
@@ -246,12 +244,10 @@ function CollaborationChrome({
   canCopyToLibrary,
   role,
   rename,
+  retrySync,
   conflicts,
   resolve,
-  undo,
-  redo,
   undoResult,
-  historyAvailable,
   dismissUndo,
   presence,
   epoch,
@@ -260,13 +256,11 @@ function CollaborationChrome({
   shortcuts,
 }: Pick<
   ReturnType<typeof useCanvasCollaboration>,
-  "conflicts" | "resolve" | "undoResult" | "dismissUndo" | "rename" | "historyAvailable"
+  "conflicts" | "resolve" | "undoResult" | "dismissUndo" | "rename" | "retrySync"
 > & {
   canGenerate: boolean;
   canCopyToLibrary: boolean;
   role: "owner" | "editor";
-  undo: () => boolean;
-  redo: () => boolean;
   presence: CanvasRoomPresence;
   epoch: CanvasVersion;
   discardAccess: () => void;
@@ -282,13 +276,6 @@ function CollaborationChrome({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
   const selectedNode = editor.nodes.find((node) => node.selected && node.type !== "group");
-  const status = {
-    loading: "连接中",
-    saved: "已同步",
-    saving: "保存中",
-    error: "连接中断",
-    conflict: "有冲突待处理",
-  }[editor.saveStatus];
   const back = role === "owner" ? personalPath : sharedPath;
   const session: CanvasWorkbenchSession = {
     tasks: (view) => (
@@ -299,11 +286,17 @@ function CollaborationChrome({
       title: editor.title,
       epoch,
       saveStatus: editor.saveStatus,
-      canUndo: historyAvailable,
-      canRedo: historyAvailable,
+      canUndo: editor.history.canUndo,
+      canRedo: editor.history.canRedo,
       capabilities: collaborationCapabilities(role, canGenerate, canCopyToLibrary),
     },
-    commands: { rename, saveNow: editor.saveNow, undo, redo },
+    commands: {
+      rename,
+      saveNow: editor.saveNow,
+      undo: editor.history.undo,
+      redo: editor.history.redo,
+      retrySync,
+    },
   };
   return (
     <>
@@ -339,10 +332,15 @@ function CollaborationChrome({
             >
               <ArrowLeft className="size-4" />
             </Link>
-            <CanvasTitle title={editor.title} readOnly={role !== "owner"} onRename={rename} />
-            <span role="status" className="text-muted-foreground px-2 text-xs">
-              {status}
-            </span>
+            <CanvasIdentity
+              title={session.state.title}
+              rename={
+                session.state.capabilities.has("rename") ? session.commands.rename : undefined
+              }
+              status={session.state.saveStatus}
+              save={() => void session.commands.retrySync?.()}
+              syncing
+            />
             <CanvasPresenceRoster presence={presence} />
             <CanvasMentionNotice
               canvasId={editor.canvasId}

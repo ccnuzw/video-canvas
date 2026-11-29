@@ -38,12 +38,14 @@ import { VIEWPORT_DURATION } from "@/components/canvas-editor/viewport";
 export function ViewControls({
   minimap,
   preferences,
+  showAlignment = false,
   onMinimapChange,
   onOpenShortcuts,
   onLocalViewChange,
 }: {
   minimap: boolean;
   preferences?: "editor" | "viewer";
+  showAlignment?: boolean;
   onMinimapChange: (minimap: boolean) => void;
   onOpenShortcuts?: () => void;
   onLocalViewChange?: () => void;
@@ -61,7 +63,7 @@ export function ViewControls({
     <>
       <ChromePill>
         {preferences ? (
-          <ViewPreferences edit={preferences === "editor"} />
+          <ViewPreferences edit={preferences === "editor" && showAlignment} />
         ) : (
           <ChromeSegment<CanvasBackground>
             id="canvas-background"

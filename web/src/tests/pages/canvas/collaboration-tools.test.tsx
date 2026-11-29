@@ -136,6 +136,11 @@ test.each([
         expect(document.body.textContent).toContain("生成中");
         expect(document.body.textContent).not.toContain("private-model");
         expect(get.mock.calls.some(([url]) => url.endsWith("/generation-tasks"))).toBe(false);
+        expect(get).toHaveBeenCalledWith(
+          "/canvas/workspace/collaboration/tasks",
+          { epoch: 1, includeGeneration: true },
+          expect.objectContaining({ signal: expect.any(AbortSignal) }),
+        );
       }
       expect(get.mock.calls.some(([url]) => url.endsWith("/collaboration/tasks"))).toBe(
         role !== "viewer",

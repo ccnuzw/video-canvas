@@ -84,7 +84,7 @@ export function CanvasChrome() {
         topLeft={
           <TopLeftBar
             canvasId={editor.canvasId}
-            title={title}
+            title={session.state.title}
             onRename={editor.rename}
             saveStatus={editor.saveStatus}
             getVersion={editor.getVersion}
@@ -97,7 +97,8 @@ export function CanvasChrome() {
         }
         editor={editor}
         assistant={
-          showLauncher && (
+          showLauncher &&
+          !editor.readOnly && (
             // 隐藏档下右键胶囊可以把桌宠请回来
             <ActionContextMenu
               className="contents"

@@ -2,21 +2,10 @@ import type { CanvasVersion } from "@/utils/canvas/collaboration-version";
 
 import { openDialog } from "@/store/dialog";
 import { DramaShareDialog } from "@/pages/drama/share-dialog";
-import { useEffect, useState } from "react";
-import { CanvasTitle } from "@/components/canvas-workbench/canvas-title";
-import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+import { CanvasIdentity } from "@/components/canvas-workbench/canvas-identity";
 import { Link, useNavigate } from "react-router";
-import {
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  CloudAlert,
-  FileDown,
-  LoaderCircle,
-  Plus,
-  RefreshCw,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, ChevronDown, FileDown, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { canvasNotice } from "@/utils/pet/notice";
@@ -44,8 +33,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { SaveStatus } from "@/hooks/use-canvas-persistence";
-import { DURATION, EASE_OUT } from "@/lib/motion";
-import { cn } from "@/lib/utils";
 
 import { SharedRefreshControl } from "./shared-refresh-control";
 import { CanvasModeDialog } from "./canvas-mode-dialog";
@@ -88,7 +75,7 @@ export function SharedTopLeftBar({
           <ArrowLeft className="size-4" />
         </Link>
       </ChromeTooltip>
-      <CanvasTitle title={title} readOnly />
+      <CanvasIdentity title={title} />
       <span className="text-muted-foreground shrink-0 px-1 text-xs">仅可查看</span>
       <SharedRefreshControl
         enabled={autoRefresh}
@@ -123,67 +110,6 @@ export function SharedTopLeftBar({
         </AlertDialogContent>
       </AlertDialog>
     </ChromePill>
-  );
-}
-
-const SAVE_TEXT: Record<SaveStatus, string> = {
-  loading: "加载中",
-  saved: "已保存",
-  saving: "正在保存",
-  error: "保存失败 · 重试",
-  conflict: "存在冲突",
-};
-
-/**
- * 保存状态：正在保存转圈（连续编辑期间一直保持，不来回闪），保存好的字 2 秒后收起只留勾，失败标红可点重试。
- * 调用方以 status 作 key，状态一变就重挂，收起的计时从头算。
- */
-function SaveIndicator({ status, onSave }: { status: SaveStatus; onSave: () => void }) {
-  const [quiet, setQuiet] = useState(false);
-  useEffect(() => {
-    if (status !== "saved") return;
-    const timer = window.setTimeout(() => setQuiet(true), 2000);
-    return () => window.clearTimeout(timer);
-  }, [status]);
-
-  const Icon =
-    status === "saving"
-      ? LoaderCircle
-      : status === "error"
-        ? CloudAlert
-        : status === "conflict"
-          ? RefreshCw
-          : Check;
-  const error = status === "error";
-  const clickable = error;
-
-  return (
-    <button
-      type="button"
-      role="status"
-      disabled={!clickable}
-      onClick={onSave}
-      className={cn(
-        "text-muted-foreground flex h-8 items-center gap-1.5 rounded-full pr-2.5 pl-1.5 text-xs transition-colors",
-        error && "text-destructive hover:bg-destructive/10 cursor-pointer",
-      )}
-    >
-      <Icon className={cn("size-3.5 shrink-0", status === "saving" && "animate-spin")} />
-      <AnimatePresence>
-        {!quiet && (
-          <motion.span
-            key={status}
-            initial={{ opacity: 0, width: 0 }}
-            animate={{ opacity: 1, width: "auto" }}
-            exit={{ opacity: 0, width: 0 }}
-            transition={{ duration: DURATION.slow, ease: EASE_OUT }}
-            className="overflow-hidden whitespace-nowrap"
-          >
-            {SAVE_TEXT[status]}
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </button>
   );
 }
 
@@ -313,7 +239,12 @@ export function TopLeftBar({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <CanvasTitle title={title} onRename={onRename} readOnly={readOnly} />
+          <CanvasIdentity
+            title={title}
+            rename={readOnly ? undefined : onRename}
+            status={readOnly ? undefined : saveStatus}
+            save={() => void onSaveNow()}
+          />
           {!readOnly && getVersion && (
             <CanvasModeDialog
               canvasId={canvasId}
@@ -323,9 +254,6 @@ export function TopLeftBar({
               beforeConfirm={onSaveNow}
               onChanged={() => navigate(`/canvas/${canvasId}/collaboration`, { replace: true })}
             />
-          )}
-          {!readOnly && (
-            <SaveIndicator key={saveStatus} status={saveStatus} onSave={() => void onSaveNow()} />
           )}
         </ChromePill>
       )}
