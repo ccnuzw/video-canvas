@@ -25,10 +25,7 @@ import {
 } from "@/components/canvas-editor/collaboration-presence";
 import { useCanvasEditor } from "@/components/canvas-editor/editor-api";
 import { CanvasTitle } from "@/components/canvas-workbench/canvas-title";
-import {
-  CanvasWorkbench,
-  CanvasWorkbenchToolbar,
-} from "@/components/canvas-workbench/canvas-workbench";
+import { CanvasWorkbench } from "@/components/canvas-workbench/canvas-workbench";
 import {
   collaborationCapabilities,
   type CanvasWorkbenchSession,
@@ -314,7 +311,7 @@ function CollaborationChrome({
       <CanvasWorkbench
         session={session}
         shortcuts={shortcuts}
-        toolbar={<CanvasWorkbenchToolbar session={session} editor={editor} />}
+        editor={editor}
         minimap={editor.minimap}
         onMinimapChange={editor.setMinimap}
         onOpenShortcuts={openShortcuts}

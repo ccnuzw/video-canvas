@@ -59,6 +59,11 @@ test.each([
       </MemoryRouter>,
     );
     try {
+      expect(
+        view.container.querySelector(
+          `[data-canvas-workbench="${role === "viewer" ? "shared-viewer" : "collaboration-editor"}"]`,
+        ),
+      ).not.toBeNull();
       const title = view.container.querySelector<HTMLInputElement>('[aria-label="画布名称"]');
       expect(title?.value).toBe("协作画布");
       expect(title?.readOnly).toBe(role !== "owner");

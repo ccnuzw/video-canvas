@@ -27,8 +27,11 @@ import {
   MAX_SHARED_REFRESH_SECONDS,
 } from "./chrome/shared-refresh-control";
 import { SharedTopLeftBar } from "./chrome/top-left-bar";
-import { ShortcutsDialog } from "@/components/canvas-workbench/shortcuts-dialog";
-import { WorkspaceChrome } from "@/components/canvas-workbench/workspace-chrome";
+import {
+  createCanvasCapabilities,
+  type CanvasWorkbenchSession,
+} from "@/components/canvas-workbench/canvas-session";
+import { CanvasWorkbench } from "@/components/canvas-workbench/canvas-workbench";
 
 const back = "/canvases?scope=shared-canvas";
 const REFRESH_PREFERENCE_KEY = "canvas:shared-refresh-seconds";
@@ -305,6 +308,16 @@ function CanvasReader({ id }: { id: string }) {
         </div>
       </main>
     );
+  const session: CanvasWorkbenchSession = {
+    state: {
+      mode: "shared-viewer",
+      title: canvas.title,
+      revision: canvas.version,
+      epoch: canvas.collaborationEpoch,
+      capabilities: createCanvasCapabilities(liveAvailable ? ["leave", "live-watch"] : ["leave"]),
+    },
+    commands: { leave },
+  };
   return (
     <SharedCanvasScene
       graph={canvas.graph}
@@ -313,10 +326,10 @@ function CanvasReader({ id }: { id: string }) {
           {liveEnabled && canvas.collaborationEpoch && (
             <CanvasGenerationProgressLayer canvasId={id} epoch={canvas.collaborationEpoch} />
           )}
-          <WorkspaceChrome
-            shared
-            viewPreferences={liveAvailable ? "viewer" : undefined}
-            onOpenShortcuts={liveAvailable ? openShortcuts : undefined}
+          <CanvasWorkbench
+            session={session}
+            onOpenShortcuts={openShortcuts}
+            shortcuts={{ open: shortcutsOpen, onOpenChange: setShortcutsOpen, scope: "viewer" }}
             minimap={minimap}
             onMinimapChange={setMinimap}
             topLeft={
@@ -332,7 +345,7 @@ function CanvasReader({ id }: { id: string }) {
                   onLiveChange={liveAvailable ? setLive : undefined}
                   onRefreshIntervalChange={changeRefreshInterval}
                   onRefresh={refresh}
-                  onLeave={() => void leave()}
+                  onLeave={() => void session.commands.leave?.()}
                 />
                 {error === "network" && (
                   <span
@@ -345,9 +358,6 @@ function CanvasReader({ id }: { id: string }) {
               </div>
             }
           />
-          {liveAvailable && (
-            <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} scope="viewer" />
-          )}
         </>
       )}
     />

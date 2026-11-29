@@ -1,6 +1,5 @@
 import NumberFlow from "@number-flow/react";
 import { useReactFlow, useStore } from "@xyflow/react";
-import type { ReactNode } from "react";
 import {
   CircleDashed,
   CircleHelp,
@@ -39,14 +38,12 @@ import { VIEWPORT_DURATION } from "@/components/canvas-editor/viewport";
 export function ViewControls({
   minimap,
   preferences,
-  toolControls,
   onMinimapChange,
   onOpenShortcuts,
   onLocalViewChange,
 }: {
   minimap: boolean;
   preferences?: "editor" | "viewer";
-  toolControls?: ReactNode;
   onMinimapChange: (minimap: boolean) => void;
   onOpenShortcuts?: () => void;
   onLocalViewChange?: () => void;
@@ -63,12 +60,6 @@ export function ViewControls({
   return (
     <>
       <ChromePill>
-        {toolControls && (
-          <>
-            {toolControls}
-            <ChromeSeparator />
-          </>
-        )}
         {preferences ? (
           <ViewPreferences edit={preferences === "editor"} />
         ) : (

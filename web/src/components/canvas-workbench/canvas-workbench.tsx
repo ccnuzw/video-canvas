@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
 
+import { ChromeZone } from "@/components/canvas/chrome/chrome";
 import type { CanvasEditorApi } from "@/components/canvas-editor/editor-api";
-import { BottomToolbar } from "@/components/canvas-workbench/bottom-toolbar";
+import { useCanvasViewShortcuts } from "@/components/canvas-editor/use-canvas-view-shortcuts";
+import { cn } from "@/lib/utils";
 
+import { BottomToolbar } from "./bottom-toolbar";
 import { hasCanvasCapability, type CanvasWorkbenchSession } from "./canvas-session";
-import { WorkspaceChrome } from "@/components/canvas-workbench/workspace-chrome";
 import { CanvasDialogHost, type CanvasShortcutDialogState } from "./canvas-dialog-host";
+import { StatsBar } from "./stats-bar";
+import { ViewControls } from "./view-controls";
 
 export type CanvasWorkbenchProps = {
   session: CanvasWorkbenchSession;
@@ -13,11 +17,9 @@ export type CanvasWorkbenchProps = {
   onMinimapChange: (open: boolean) => void;
   topLeft: ReactNode;
   topRight?: ReactNode;
-  toolbar?: ReactNode;
-  viewToolControls?: ReactNode;
+  editor?: CanvasEditorApi;
   assistant?: ReactNode;
   reserveForPet?: boolean;
-  shared?: boolean;
   onOpenShortcuts?: () => void;
   onLocalViewChange?: () => void;
   shortcuts?: CanvasShortcutDialogState;
@@ -31,47 +33,55 @@ export function CanvasWorkbench({
   onMinimapChange,
   topLeft,
   topRight,
-  toolbar,
-  viewToolControls,
+  editor,
   assistant,
   reserveForPet,
-  shared,
   onOpenShortcuts,
   onLocalViewChange,
   shortcuts,
   dialogs,
   children,
 }: CanvasWorkbenchProps) {
+  const viewer = session.state.mode === "shared-viewer";
+  const canEdit = hasCanvasCapability(session, "edit-graph");
+  useCanvasViewShortcuts({ openShortcuts: onOpenShortcuts, enabled: viewer });
   return (
-    <>
-      <WorkspaceChrome
-        shared={shared}
-        viewPreferences={session.state.mode === "shared-viewer" ? "viewer" : "editor"}
-        minimap={minimap}
-        onMinimapChange={onMinimapChange}
-        onOpenShortcuts={onOpenShortcuts}
-        onLocalViewChange={onLocalViewChange}
-        topLeft={topLeft}
-        topRight={topRight}
-        toolbar={toolbar}
-        viewToolControls={viewToolControls}
-        assistant={assistant}
-        reserveForPet={reserveForPet}
-      />
+    <div className="contents" data-canvas-workbench={session.state.mode}>
+      <ChromeZone position="top-left">{topLeft}</ChromeZone>
+      {topRight && <ChromeZone position="top-right">{topRight}</ChromeZone>}
+      {editor && canEdit && (
+        <ChromeZone position="left-center">
+          <CanvasWorkbenchToolbar session={session} editor={editor} />
+        </ChromeZone>
+      )}
+      <ChromeZone position="bottom-left">
+        <ViewControls
+          minimap={minimap}
+          preferences={canEdit ? "editor" : "viewer"}
+          onMinimapChange={onMinimapChange}
+          onOpenShortcuts={onOpenShortcuts}
+          onLocalViewChange={onLocalViewChange}
+        />
+      </ChromeZone>
+      <ChromeZone position="bottom-right">
+        {assistant}
+        <div className={cn("max-md:hidden", reserveForPet && "mr-24")}>
+          <StatsBar />
+        </div>
+      </ChromeZone>
       {children}
       <CanvasDialogHost shortcuts={shortcuts}>{dialogs}</CanvasDialogHost>
-    </>
+    </div>
   );
 }
 
-export function CanvasWorkbenchToolbar({
+function CanvasWorkbenchToolbar({
   session,
   editor,
 }: {
   session: CanvasWorkbenchSession;
   editor: CanvasEditorApi;
 }) {
-  if (!hasCanvasCapability(session, "edit-graph")) return null;
   return (
     <BottomToolbar
       tool={editor.tool}

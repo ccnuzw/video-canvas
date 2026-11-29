@@ -686,12 +686,14 @@ test("共享画布使用工作台外壳并定时检查已保存版本", async ()
       </MemoryRouter>,
     );
     const root = view.container.querySelector("[data-canvas-root]");
+    expect(root?.querySelector('[data-canvas-workbench="shared-viewer"]')).not.toBeNull();
     expect(root?.querySelector<HTMLInputElement>('[aria-label="画布名称"]')?.readOnly).toBe(true);
     expect(root?.textContent).toContain("仅可查看");
     expect(root?.querySelector('input[type="file"]')).toBeNull();
     expect(root?.querySelector('[aria-label="缩放"]')).not.toBeNull();
     expect(root?.querySelector('[aria-label="小地图"]')).not.toBeNull();
     expect(root?.querySelector('[aria-label="画布菜单"]')).toBeNull();
+    expect(root?.querySelector('[aria-label="任务历史"]')).toBeNull();
     const tick = timer.mock.calls.find(([, ms]) => ms === 15_000)?.[0];
     if (typeof tick !== "function") throw new Error("共享画布未定时刷新");
     await dom.act(async () => tick());

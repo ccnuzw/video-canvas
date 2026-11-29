@@ -11,10 +11,7 @@ import { cornerLayout } from "@/utils/pet/assets-status";
 
 import { useAgentHost } from "./agent-host";
 import { AgentLauncher } from "./chrome/agent-launcher";
-import {
-  CanvasWorkbench,
-  CanvasWorkbenchToolbar,
-} from "@/components/canvas-workbench/canvas-workbench";
+import { CanvasWorkbench } from "@/components/canvas-workbench/canvas-workbench";
 import {
   createCanvasCapabilities,
   type CanvasWorkbenchSession,
@@ -98,7 +95,7 @@ export function CanvasChrome() {
         topRight={
           <TopRightBar onOpenSettings={editor.openSettings} onOpenShortcuts={openShortcuts} />
         }
-        toolbar={<CanvasWorkbenchToolbar session={session} editor={editor} />}
+        editor={editor}
         assistant={
           showLauncher && (
             // 隐藏档下右键胶囊可以把桌宠请回来
