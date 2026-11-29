@@ -81,8 +81,8 @@ import {
   serializeGraph,
 } from "@/utils/canvas/canvas-persistence";
 import { useAgentCanvasSync } from "@/hooks/use-agent-canvas-sync";
-import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
 import type { CanvasCollaborationEditor } from "@/hooks/use-canvas-collaboration";
+import { useCanvasGraphAdapter } from "./use-canvas-graph-adapter";
 import type { CanvasRoomPresence } from "@/utils/ws/canvas-presence";
 import type { CollaborationGesture } from "@/utils/canvas/collaboration-session";
 import {
@@ -423,35 +423,35 @@ export const CanvasEditor = memo(function CanvasEditor({
     },
     [setNodes, setEdges],
   );
-  const connectCollaboration = collaboration?.connect;
-  useEffect(
-    () =>
-      connectCollaboration?.({
-        read: readCollaborationGraph,
-        render: renderCollaborationGraph,
-        takeFinishedGestures,
-      }),
-    [connectCollaboration, readCollaborationGraph, renderCollaborationGraph, takeFinishedGestures],
-  );
-  const { conflict, rename, dismissConflict, mergeVersion, hasUnsaved, ...legacySave } =
-    useCanvasPersistence({
+  const graphAdapter = useCanvasGraphAdapter(
+    {
       canvasId: canvas.id,
       initialVersion: canvas.version,
       getGraph,
       onConflict,
       // 只读预览：保存与草稿整条链路不启动
-      readOnly: readOnly || !!collaboration,
+      readOnly,
       // 同步要等撤销栈建好才能创建，这里先经 ref 转一道
       autoMerge: () => agentSyncRef.current?.autoMerge() ?? Promise.resolve(null),
       onSaved: (graph, version) => {
         agentSyncRef.current?.saved(graph, version);
         onSavedRef.current?.(graph);
       },
-    });
-  const saveStatus = collaboration?.status ?? legacySave.status;
-  const changed = collaboration?.changed ?? legacySave.changed;
-  const flush = collaboration?.flush ?? legacySave.flush;
-  const getVersion = collaboration?.getVersion ?? legacySave.getVersion;
+    },
+    collaboration,
+    { read: readCollaborationGraph, render: renderCollaborationGraph, takeFinishedGestures },
+  );
+  const {
+    conflict,
+    rename,
+    dismissConflict,
+    mergeVersion,
+    hasUnsaved,
+    status: saveStatus,
+    changed,
+    flush,
+    getVersion,
+  } = graphAdapter;
   const overlayGate = useOverlayGate(getNodes);
   const {
     adjustChanges,
@@ -540,8 +540,8 @@ export const CanvasEditor = memo(function CanvasEditor({
     if (conflict !== null || draftConflict !== null) useDirectorStore.getState().reset();
   }, [conflict, draftConflict]);
   const [localTitle, setLocalTitle] = useState(canvas.title);
-  const confirmedTitle = collaboration?.title ?? canvas.title;
-  const title = collaboration?.title ?? localTitle;
+  const confirmedTitle = graphAdapter.title ?? canvas.title;
+  const title = graphAdapter.title ?? localTitle;
   useEffect(() => {
     rememberCanvasTitle(canvas.id, confirmedTitle);
   }, [canvas.id, confirmedTitle]);
@@ -598,7 +598,13 @@ export const CanvasEditor = memo(function CanvasEditor({
     if (fresh) void flush();
   }, [nodes, edges, changed, flush]);
   const { tool, activeTool, setTool } = useCanvasTool();
-  const history = useCanvasHistory({ nodes, edges, setNodes, setEdges, enabled: !collaboration });
+  const history = useCanvasHistory({
+    nodes,
+    edges,
+    setNodes,
+    setEdges,
+    enabled: graphAdapter.supportsLocalHistory,
+  });
   const agentSync = useAgentCanvasSync({
     canvas,
     getVersion,
@@ -615,7 +621,7 @@ export const CanvasEditor = memo(function CanvasEditor({
       for (const id of ids) knownTaskIdsRef.current.add(id);
     },
     resetHistory: history.reset,
-    readOnly: readOnly || !!collaboration,
+    readOnly: !graphAdapter.supportsLocalWrites,
   });
   useEffect(() => {
     agentSyncRef.current = agentSync;
@@ -1023,8 +1029,8 @@ export const CanvasEditor = memo(function CanvasEditor({
     [addNodeAt, addUploadedNodes, beginUploadAt, viewportCenter],
   );
   useCanvasShortcuts({
-    undo: collaboration?.undo ?? history.undo,
-    redo: collaboration?.redo ?? history.redo,
+    undo: graphAdapter.historyCommands?.undo ?? history.undo,
+    redo: graphAdapter.historyCommands?.redo ?? history.redo,
     setTool,
     openShortcuts,
     save: saveNow,
@@ -1088,8 +1094,7 @@ export const CanvasEditor = memo(function CanvasEditor({
     [getNode],
   );
 
-  const beginTextEdit = collaboration?.beginTextEdit;
-  const beginSceneEdit = collaboration?.beginSceneEdit;
+  const { beginTextEdit, beginSceneEdit } = graphAdapter;
   const extensions = useMemo<NodeExtensions>(
     () => ({ toolbarExtra, toolbarVisible, readOnly, beginTextEdit, beginSceneEdit }),
     [toolbarExtra, toolbarVisible, readOnly, beginTextEdit, beginSceneEdit],
