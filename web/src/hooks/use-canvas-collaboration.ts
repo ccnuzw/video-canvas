@@ -468,6 +468,7 @@ export function useCanvasCollaboration(snapshot: Snapshot) {
     } satisfies CanvasCollaborationEditor,
     conflicts,
     undoResult,
+    historyAvailable: conflicts.length === 0 && !session.undoId,
     dismissUndo: () => setUndoResult(null),
     resolve,
   };

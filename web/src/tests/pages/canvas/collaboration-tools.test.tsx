@@ -198,6 +198,10 @@ test("编辑成员的协作工具栏提供与个人画布一致的创作及素�
     };
   });
   const filePicker = mock(() => {});
+  const undo = spyOn(service, "post").mockImplementation(async (_url, body) => ({
+    ...(body as object),
+    revision: 8,
+  }));
   const click = spyOn(dom.win.HTMLInputElement.prototype, "click").mockImplementation(filePicker);
   const view = await dom.mount(
     <MemoryRouter initialEntries={["/canvas/workspace/collaboration"]}>
@@ -216,6 +220,15 @@ test("编辑成员的协作工具栏提供与个人画布一致的创作及素�
       "left-center",
     );
     expect(view.container.querySelector('[data-position="left-center"]')).not.toBeNull();
+    await dom.click(
+      view.container.querySelector('[data-position="left-center"] [aria-label="撤销"]'),
+    );
+    expect(undo).toHaveBeenCalledWith(
+      "/canvas/workspace/collaboration/undo",
+      { epoch: 1, opId: expect.any(String) },
+      { silent: true },
+    );
+    await dom.click(document.querySelector('[role="dialog"] button[aria-label="关闭"]'));
     await dom.click(trigger);
     const entries = [...document.querySelectorAll('[role="menuitem"]')];
     expect(entries.map((entry) => entry.textContent)).toEqual(
@@ -229,11 +242,16 @@ test("编辑成员的协作工具栏提供与个人画布一致的创作及素�
         (entry) => entry.textContent === "从资产库添加",
       ),
     );
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("个人资产库");
+    expect(
+      [...document.querySelectorAll('[role="dialog"]')].some((dialog) =>
+        dialog.textContent?.includes("个人资产库"),
+      ),
+    ).toBe(true);
   } finally {
     await view.unmount();
     await new Promise<void>((resolve) => dom.win.requestAnimationFrame(() => resolve()));
     click.mockRestore();
+    undo.mockRestore();
     get.mockRestore();
     dom.restore();
   }

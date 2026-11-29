@@ -24,7 +24,7 @@ import { canvasNotice } from "@/utils/pet/notice";
 import { createCanvas } from "@/api/canvas";
 import { Logo } from "@/components/brand/logo";
 import { ChromeButton, ChromePill, ChromeTooltip } from "@/components/canvas/chrome/chrome";
-import { TransferProgressDialog } from "@/components/canvas/transfer-progress-dialog";
+import { CanvasExport } from "@/components/canvas-workbench/canvas-export";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,7 +44,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { SaveStatus } from "@/hooks/use-canvas-persistence";
-import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { DURATION, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -213,11 +212,6 @@ export function TopLeftBar({
   const [creating, setCreating] = useState(false);
   const [startingCollaboration, setStartingCollaboration] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
-  const { exporting, cancelling, startExport, cancelExport } = useCanvasExport({
-    canvasId,
-    title,
-    saveNow: onSaveNow,
-  });
 
   /** 离开前先把没存的内容存掉；存不上就留在原地，别让内容悄悄丢了 */
   const leaveTo = async (to: string) => {
@@ -260,84 +254,81 @@ export function TopLeftBar({
   };
 
   return (
-    <ChromePill className="max-w-[calc(100vw-24px)] pr-1">
-      <DropdownMenu modal={false}>
-        <ChromeTooltip label="画布菜单" side="bottom">
-          <DropdownMenuTrigger
-            render={
-              <ChromeButton aria-label="画布菜单" className="gap-1 pr-1.5 pl-1">
-                {/* 按钮带着 [&_svg]:size-4 会把 svg 压成 16px，这里用 ! 压回来，字形才有 21px 高 */}
-                <Logo size={30} className="size-7.5!" />
-                <ChevronDown className="size-3! opacity-60" />
-              </ChromeButton>
-            }
-          />
-        </ChromeTooltip>
-        <DropdownMenuContent className="w-52" sideOffset={10}>
-          <DropdownMenuItem onClick={() => void leaveTo("/")}>
-            <ArrowLeft />
-            返回项目列表
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={creating} onClick={() => void newCanvas()}>
-            <Plus />
-            新建画布
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          {!readOnly && getVersion && (
-            <DropdownMenuItem
-              onClick={async () => {
-                if (!(await onSaveNow())) {
-                  toast.error("共享前保存失败，请先处理未保存的改动");
-                  return;
+    <CanvasExport canvasId={canvasId} title={title} saveNow={onSaveNow}>
+      {({ busy, run }) => (
+        <ChromePill className="max-w-[calc(100vw-24px)] pr-1">
+          <DropdownMenu modal={false}>
+            <ChromeTooltip label="画布菜单" side="bottom">
+              <DropdownMenuTrigger
+                render={
+                  <ChromeButton aria-label="画布菜单" className="gap-1 pr-1.5 pl-1">
+                    {/* 按钮带着 [&_svg]:size-4 会把 svg 压成 16px，这里用 ! 压回来，字形才有 21px 高 */}
+                    <Logo size={30} className="size-7.5!" />
+                    <ChevronDown className="size-3! opacity-60" />
+                  </ChromeButton>
                 }
-                openDialog(DramaShareDialog, {
-                  id: canvasId,
-                  title,
-                  revision: getVersion(),
-                  transferred: () => navigate("/canvases?scope=mine", { replace: true }),
-                });
-              }}
-            >
-              共享画布
-            </DropdownMenuItem>
-          )}
+              />
+            </ChromeTooltip>
+            <DropdownMenuContent className="w-52" sideOffset={10}>
+              <DropdownMenuItem onClick={() => void leaveTo("/")}>
+                <ArrowLeft />
+                返回项目列表
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={creating} onClick={() => void newCanvas()}>
+                <Plus />
+                新建画布
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {!readOnly && getVersion && (
+                <DropdownMenuItem
+                  onClick={async () => {
+                    if (!(await onSaveNow())) {
+                      toast.error("共享前保存失败，请先处理未保存的改动");
+                      return;
+                    }
+                    openDialog(DramaShareDialog, {
+                      id: canvasId,
+                      title,
+                      revision: getVersion(),
+                      transferred: () => navigate("/canvases?scope=mine", { replace: true }),
+                    });
+                  }}
+                >
+                  共享画布
+                </DropdownMenuItem>
+              )}
+              {!readOnly && getVersion && (
+                <DropdownMenuItem
+                  disabled={startingCollaboration}
+                  onClick={() => void startCollaboration()}
+                >
+                  <Users />
+                  开启实时协作
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem disabled={busy} onClick={run}>
+                <FileDown />
+                导出画布
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <CanvasTitle title={title} onRename={onRename} readOnly={readOnly} />
           {!readOnly && getVersion && (
-            <DropdownMenuItem
-              disabled={startingCollaboration}
-              onClick={() => void startCollaboration()}
-            >
-              <Users />
-              开启实时协作
-            </DropdownMenuItem>
+            <CanvasModeDialog
+              canvasId={canvasId}
+              active
+              open={modeOpen}
+              onOpenChange={setModeOpen}
+              beforeConfirm={onSaveNow}
+              onChanged={() => navigate(`/canvas/${canvasId}/collaboration`, { replace: true })}
+            />
           )}
-          <DropdownMenuItem disabled={exporting} onClick={() => void startExport()}>
-            <FileDown />
-            导出画布
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <CanvasTitle title={title} onRename={onRename} readOnly={readOnly} />
-      {!readOnly && getVersion && (
-        <CanvasModeDialog
-          canvasId={canvasId}
-          active
-          open={modeOpen}
-          onOpenChange={setModeOpen}
-          beforeConfirm={onSaveNow}
-          onChanged={() => navigate(`/canvas/${canvasId}/collaboration`, { replace: true })}
-        />
+          {!readOnly && (
+            <SaveIndicator key={saveStatus} status={saveStatus} onSave={() => void onSaveNow()} />
+          )}
+        </ChromePill>
       )}
-      {!readOnly && (
-        <SaveIndicator key={saveStatus} status={saveStatus} onSave={() => void onSaveNow()} />
-      )}
-      {/* 导出期间把用户锁在进度弹窗里：导出的是已保存的内容，此时再改画布不会进这份文件 */}
-      <TransferProgressDialog
-        open={exporting}
-        kind="export"
-        cancelling={cancelling}
-        onCancel={cancelExport}
-      />
-    </ChromePill>
+    </CanvasExport>
   );
 }

@@ -8,9 +8,7 @@ import {
   History,
   MessageSquare,
   MousePointer2,
-  Redo2,
   Sparkles,
-  Undo2,
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -19,7 +17,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { getCollaboration } from "@/api/canvas/collaboration";
 import { CanvasModeDialog } from "@/pages/canvas/chrome/canvas-mode-dialog";
 import { ChromeButton, ChromePill, ChromeTooltip } from "@/components/canvas/chrome/chrome";
-import { TransferProgressDialog } from "@/components/canvas/transfer-progress-dialog";
+import { CanvasExport } from "@/components/canvas-workbench/canvas-export";
 import { CanvasEditor } from "@/components/canvas-editor/canvas-editor";
 import {
   CanvasGenerationProgressLayer,
@@ -57,7 +55,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useCanvasCollaboration } from "@/hooks/use-canvas-collaboration";
-import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { cn } from "@/lib/utils";
 import { canvasSharing } from "@/api/drama/share";
@@ -152,6 +149,7 @@ function CollaborativeWorkspace({ snapshot }: { snapshot: Snapshot }) {
     conflicts,
     resolve,
     undoResult,
+    historyAvailable,
     dismissUndo,
     discardAccess,
   } = useCanvasCollaboration(snapshot);
@@ -232,6 +230,7 @@ function CollaborativeWorkspace({ snapshot }: { snapshot: Snapshot }) {
                     undo={editor.undo}
                     redo={editor.redo}
                     undoResult={undoResult}
+                    historyAvailable={historyAvailable}
                     dismissUndo={dismissUndo}
                     presence={presence}
                     epoch={snapshot.epoch}
@@ -264,6 +263,7 @@ function CollaborationChrome({
   undo,
   redo,
   undoResult,
+  historyAvailable,
   dismissUndo,
   presence,
   epoch,
@@ -271,7 +271,7 @@ function CollaborationChrome({
   openShortcuts,
 }: Pick<
   ReturnType<typeof useCanvasCollaboration>,
-  "conflicts" | "resolve" | "undoResult" | "dismissUndo" | "rename"
+  "conflicts" | "resolve" | "undoResult" | "dismissUndo" | "rename" | "historyAvailable"
 > & {
   canGenerate: boolean;
   canCopyToLibrary: boolean;
@@ -306,9 +306,11 @@ function CollaborationChrome({
       title: editor.title,
       epoch,
       saveStatus: editor.saveStatus,
+      canUndo: historyAvailable,
+      canRedo: historyAvailable,
       capabilities: collaborationCapabilities(role, canGenerate, canCopyToLibrary),
     },
-    commands: { rename, saveNow: editor.saveNow },
+    commands: { rename, saveNow: editor.saveNow, undo, redo },
   };
   return (
     <>
@@ -371,20 +373,6 @@ function CollaborationChrome({
               onClick={() => setShowPresence((visible) => !visible)}
             >
               <MousePointer2 />
-            </ChromeButton>
-            <ChromeButton
-              aria-label="撤销我的上一次编辑"
-              disabled={conflicts.length > 0}
-              onClick={undo}
-            >
-              <Undo2 />
-            </ChromeButton>
-            <ChromeButton
-              aria-label="重做我的上一次撤销"
-              disabled={conflicts.length > 0}
-              onClick={redo}
-            >
-              <Redo2 />
             </ChromeButton>
             {role === "owner" && (
               <ChromeButton
@@ -608,26 +596,21 @@ function formatDraft(value: unknown) {
 
 function CollaborationExport({ epoch }: { epoch: CanvasVersion }) {
   const editor = useCanvasEditor();
-  const { exporting, cancelling, startExport, cancelExport } = useCanvasExport({
-    canvasId: editor.canvasId,
-    title: editor.title,
-    saveNow: editor.saveNow,
-    getVersion: () => ({ epoch, revision: editor.getVersion() }),
-  });
   return (
-    <>
-      <ChromeTooltip label="导出画布" side="bottom">
-        <ChromeButton aria-label="导出画布" disabled={exporting} onClick={() => void startExport()}>
-          <FileDown />
-        </ChromeButton>
-      </ChromeTooltip>
-      <TransferProgressDialog
-        open={exporting}
-        kind="export"
-        cancelling={cancelling}
-        onCancel={cancelExport}
-      />
-    </>
+    <CanvasExport
+      canvasId={editor.canvasId}
+      title={editor.title}
+      saveNow={editor.saveNow}
+      getVersion={() => ({ epoch, revision: editor.getVersion() })}
+    >
+      {({ busy, run }) => (
+        <ChromeTooltip label="导出画布" side="bottom">
+          <ChromeButton aria-label="导出画布" disabled={busy} onClick={run}>
+            <FileDown />
+          </ChromeButton>
+        </ChromeTooltip>
+      )}
+    </CanvasExport>
   );
 }
 
