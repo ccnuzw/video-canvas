@@ -25,6 +25,7 @@ import { ShortcutsDialog } from "./chrome/shortcuts-dialog";
 import { TopLeftBar } from "./chrome/top-left-bar";
 import { TopRightBar } from "./chrome/top-right-bar";
 import { openShortcuts, useShortcutsDialog } from "./shortcuts-state";
+import { PersonalTaskHistory } from "./task-history-adapters";
 
 /**
  * 无限画布页面的外壳：顶栏、底部工具条、空状态、视图控件、统计条、Agent 入口、快捷键说明，
@@ -47,6 +48,7 @@ export function CanvasChrome() {
   useAgentNotifications(editor.canvasId, title);
 
   const session: CanvasWorkbenchSession = {
+    tasks: (view) => <PersonalTaskHistory {...view} />,
     state: {
       mode: "personal",
       title,

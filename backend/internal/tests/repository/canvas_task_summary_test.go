@@ -36,19 +36,26 @@ func TestCanvasCollaborationTaskSummaries(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := service.NewCanvasCollaborationService(repo, shares, nil, true).WithUsernameDirectory(repository.NewUserRepository(db))
-	items, err := svc.TaskSummaries(ctx, editor, project.ID, project.CollaborationEpoch, 30)
-	if err != nil || len(items) != 2 {
-		t.Fatalf("只应含本代有效节点上的两类专项任务: %+v %v", items, err)
+	items, err := svc.TaskSummaries(ctx, editor, project.ID, project.CollaborationEpoch, 30, true)
+	if err != nil || len(items) != 3 {
+		t.Fatalf("应包含本代有效节点上的专项任务和普通生成任务: %+v %v", items, err)
+	}
+	if items[0].Kind != "storyboard-split" {
+		t.Fatalf("进行中的任务应排在最前: %+v", items)
 	}
 	raw, err := json.Marshal(items)
 	if err != nil || strings.Contains(string(raw), "private") || strings.Contains(string(raw), "credits") {
 		t.Fatalf("共享摘要泄露私有字段: %s %v", raw, err)
 	}
-	_, err = svc.TaskSummaries(ctx, viewer, project.ID, project.CollaborationEpoch, 30)
+	legacy, err := svc.TaskSummaries(ctx, editor, project.ID, project.CollaborationEpoch, 30, false)
+	if err != nil || len(legacy) != 2 {
+		t.Fatalf("默认仍只返回专项摘要: %+v %v", legacy, err)
+	}
+	_, err = svc.TaskSummaries(ctx, viewer, project.ID, project.CollaborationEpoch, 30, true)
 	assertDraftError(t, err, errcode.ErrCanvasNotFound.Code)
 	if err := shares.Remove(ctx, owner, project.ID, editor); err != nil {
 		t.Fatal(err)
 	}
-	_, err = svc.TaskSummaries(ctx, editor, project.ID, project.CollaborationEpoch, 30)
+	_, err = svc.TaskSummaries(ctx, editor, project.ID, project.CollaborationEpoch, 30, true)
 	assertDraftError(t, err, errcode.ErrCanvasNotFound.Code)
 }

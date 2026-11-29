@@ -34,6 +34,20 @@ test.each([
         return { role, canGenerate: grant, epoch: 1, revision: 8, events: [] };
       if (url.endsWith("/reader")) return canvas;
       if (url.endsWith("/collaboration")) return { role, canGenerate: grant, epoch: 1, canvas };
+      if (url.endsWith("/collaboration/tasks"))
+        return {
+          items: [
+            {
+              id: "task",
+              nodeId: "node",
+              kind: "image",
+              status: "running",
+              updatedAt: "2026-01-01T00:00:00Z",
+              credits: 55,
+              model_id: "private-model",
+            },
+          ],
+        };
       return { items: [] };
     });
     const view = await dom.mount(
@@ -109,6 +123,18 @@ test.each([
       expect(dialog?.textContent?.includes("发送生成")).toBe(showCredits);
       expect(dialog?.textContent?.includes("撤销 / 重做")).toBe(role !== "viewer");
       expect(dialog?.textContent).toContain("适应画布");
+      const taskButton = view.container.querySelector('[aria-label="任务历史"]');
+      expect(taskButton !== null).toBe(role !== "viewer");
+      if (role !== "viewer") {
+        await dom.click(document.querySelector('[role="dialog"] button[aria-label="关闭"]'));
+        await dom.click(taskButton);
+        expect(document.body.textContent).toContain("生成中");
+        expect(document.body.textContent).not.toContain("private-model");
+        expect(get.mock.calls.some(([url]) => url.endsWith("/generation-tasks"))).toBe(false);
+      }
+      expect(get.mock.calls.some(([url]) => url.endsWith("/collaboration/tasks"))).toBe(
+        role !== "viewer",
+      );
     } finally {
       await view.unmount();
       await new Promise<void>((resolve) => dom.win.requestAnimationFrame(() => resolve()));

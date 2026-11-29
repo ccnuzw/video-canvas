@@ -7,7 +7,7 @@ import (
 	"video-canvas/internal/pkg/idcodec"
 )
 
-// CanvasTaskSummary 是拆分镜和角色音色的协作公开投影。
+// CanvasTaskSummary 是编辑成员可见的任务公开投影。
 type CanvasTaskSummary struct {
 	ID        string    `json:"id"`
 	NodeID    string    `json:"nodeId"`
@@ -18,8 +18,8 @@ type CanvasTaskSummary struct {
 }
 
 // TaskSummaries 返回编辑成员共同可见的任务状态，详情和账单由原任务接口按发起人授权提供。
-func (s *CanvasCollaborationService) TaskSummaries(ctx context.Context, actor, canvas, epoch uint64, limit int) ([]CanvasTaskSummary, error) {
-	rows, err := s.repo.TaskSummaries(ctx, actor, canvas, epoch, max(1, min(100, limit)))
+func (s *CanvasCollaborationService) TaskSummaries(ctx context.Context, actor, canvas, epoch uint64, limit int, includeGeneration bool) ([]CanvasTaskSummary, error) {
+	rows, err := s.repo.TaskSummaries(ctx, actor, canvas, epoch, max(1, min(100, limit)), includeGeneration)
 	if err != nil {
 		return nil, collaborationError(err)
 	}

@@ -9,12 +9,13 @@ func (h *CanvasCollaborationHandler) TaskSummaries(c *gin.Context) {
 		return
 	}
 	req := struct {
-		Epoch uint64 `form:"epoch" binding:"required"`
-		Limit int    `form:"limit" binding:"min=1,max=100"`
+		Epoch             uint64 `form:"epoch" binding:"required"`
+		Limit             int    `form:"limit" binding:"min=1,max=100"`
+		IncludeGeneration bool   `form:"includeGeneration"`
 	}{Limit: 50}
 	if !BindQuery(c, &req) {
 		return
 	}
-	items, err := h.service.TaskSummaries(c.Request.Context(), currentUserID(c), canvas, req.Epoch, req.Limit)
+	items, err := h.service.TaskSummaries(c.Request.Context(), currentUserID(c), canvas, req.Epoch, req.Limit, req.IncludeGeneration)
 	collaborationReply(c, gin.H{"items": items}, err)
 }

@@ -47,6 +47,42 @@ export type CollaborationResult = {
 
 const path = (id: string) => `/canvas/${encodeURIComponent(id)}/collaboration`;
 
+/** 协作会话公开的任务投影。 */
+type CanvasTaskSummary = {
+  /** 任务编号。 */
+  id: string;
+  /** 关联的画布节点。 */
+  nodeId: string;
+  /** 专项或普通生成种类。 */
+  kind: string;
+  /** 服务端状态。 */
+  status: string;
+  /** 发起者的公开昵称。 */
+  username?: string;
+  /** 最后更新时间。 */
+  updatedAt: string;
+};
+
+/**
+ * 读取当前代数允许编辑成员看到的任务摘要。
+ * @param id 画布 ID
+ * @param epoch 协作代数
+ * @param signal 关闭抽屉时取消请求
+ * @returns 公开摘要列表
+ */
+export async function listCanvasTaskSummaries(
+  id: string,
+  epoch: CanvasVersion,
+  signal: AbortSignal,
+) {
+  const page = await service.get<{ items: CanvasTaskSummary[] | null }>(
+    `${path(id)}/tasks`,
+    { epoch, includeGeneration: true },
+    { signal, silent: true },
+  );
+  return page.items ?? [];
+}
+
 /**
  * 提交所有者的改名操作。
  * @param id 画布 ID

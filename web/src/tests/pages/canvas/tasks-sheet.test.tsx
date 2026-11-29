@@ -16,7 +16,8 @@ describe("任务历史侧栏", () => {
   test("关闭时内容不先卸载：退出动画期间侧栏里仍是原来的列表", async () => {
     const { ReactFlowProvider } = await import("@xyflow/react");
     const { useState } = await import("react");
-    const { TasksSheet } = await import("@/pages/canvas/chrome/tasks-sheet");
+    const { CanvasTaskHistory } = await import("@/components/canvas-workbench/task-history");
+    const { PersonalTaskHistory } = await import("@/pages/canvas/task-history-adapters");
     const Host = () => {
       const [open, setOpen] = useState(true);
       return (
@@ -24,7 +25,11 @@ describe("任务历史侧栏", () => {
           <button type="button" onClick={() => setOpen(false)}>
             收起
           </button>
-          <TasksSheet open={open} onOpenChange={setOpen} />
+          <CanvasTaskHistory
+            open={open}
+            onOpenChange={setOpen}
+            adapter={(view) => <PersonalTaskHistory {...view} />}
+          />
         </ReactFlowProvider>
       );
     };

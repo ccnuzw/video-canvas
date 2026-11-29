@@ -20,6 +20,7 @@ import { useVirtualHumans } from "@/hooks/use-virtual-humans";
 import { BottomToolbar } from "@/components/canvas-workbench/bottom-toolbar";
 import { ViewControls } from "@/components/canvas-workbench/view-controls";
 import { openShortcuts } from "@/pages/canvas/shortcuts-state";
+import { PersonalTaskHistory } from "@/pages/canvas/task-history-adapters";
 import { DURATION, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useCharacterDetail } from "@/store/character-detail";
@@ -535,6 +536,7 @@ export function CanvasTools() {
       <ChromeZone position="bottom-center">
         <BottomToolbar
           orientation="horizontal"
+          tasks={(view) => <PersonalTaskHistory {...view} />}
           tool={editor.tool}
           onToolChange={editor.setTool}
           onAdd={editor.addAtCenter}

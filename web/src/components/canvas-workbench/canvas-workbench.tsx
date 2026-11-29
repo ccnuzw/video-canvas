@@ -77,7 +77,7 @@ export function CanvasWorkbenchToolbar({
       canRedo={hasCanvasCapability(session, "redo") && session.state.canRedo !== false}
       onUndo={hasCanvasCapability(session, "undo") ? session.commands.undo : undefined}
       onRedo={hasCanvasCapability(session, "redo") ? session.commands.redo : undefined}
-      showTasks={session.state.mode === "personal" && hasCanvasCapability(session, "task-history")}
+      tasks={hasCanvasCapability(session, "task-history") ? session.tasks : undefined}
     />
   );
 }

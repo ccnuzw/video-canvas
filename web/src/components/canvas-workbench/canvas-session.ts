@@ -1,5 +1,6 @@
 import type { CanvasVersion } from "@/utils/canvas/collaboration-version";
 import type { SaveStatus } from "@/utils/canvas/save-status";
+import type { CanvasTasksAdapter } from "./task-history";
 
 export type CanvasSessionMode = "personal" | "collaboration-editor" | "shared-viewer";
 
@@ -51,6 +52,7 @@ export type CanvasSessionCommands = {
 export type CanvasWorkbenchSession = {
   state: CanvasSessionState;
   commands: CanvasSessionCommands;
+  tasks?: CanvasTasksAdapter;
 };
 
 export function hasCanvasCapability(session: CanvasWorkbenchSession, capability: CanvasCapability) {

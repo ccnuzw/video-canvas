@@ -13,7 +13,7 @@ import type { NodeKind } from "@/types";
 
 import { AddNodeButton } from "./add-node-button";
 import { MOD } from "@/components/canvas-editor/keys";
-import { TasksSheet } from "@/pages/canvas/chrome/tasks-sheet";
+import { CanvasTaskHistory, type CanvasTasksAdapter } from "./task-history";
 
 /**
  * 主工具条：添加节点、选择 / 抓手、撤销重做、资产库、任务历史。
@@ -30,7 +30,7 @@ export function BottomToolbar({
   canRedo,
   onUndo,
   onRedo,
-  showTasks = true,
+  tasks,
 }: {
   orientation?: "vertical" | "horizontal";
   tool: CanvasTool;
@@ -44,7 +44,7 @@ export function BottomToolbar({
   canRedo?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
-  showTasks?: boolean;
+  tasks?: CanvasTasksAdapter;
 }) {
   const [tasksOpen, setTasksOpen] = useState(false);
   const vertical = orientation === "vertical";
@@ -102,7 +102,7 @@ export function BottomToolbar({
             <FolderOpen />
           </ChromeButton>
         </ChromeTooltip>
-        {showTasks && (
+        {tasks && (
           <ChromeTooltip label="任务历史" side={side}>
             <ChromeButton
               size="lg"
@@ -117,7 +117,7 @@ export function BottomToolbar({
         )}
       </ChromePill>
 
-      {showTasks && <TasksSheet open={tasksOpen} onOpenChange={setTasksOpen} />}
+      {tasks && <CanvasTaskHistory open={tasksOpen} onOpenChange={setTasksOpen} adapter={tasks} />}
     </>
   );
 }

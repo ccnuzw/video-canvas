@@ -74,6 +74,7 @@ import { CanvasCommentThread } from "./collaboration-comments";
 import { CanvasMentionNotice } from "./collaboration-mentions";
 import { CanvasVersionHistory } from "./collaboration-history";
 import { AgentDock, AgentHostProvider, useAgentHost } from "./agent-host";
+import { CollaborationTaskHistory } from "./task-history-adapters";
 
 const sharedPath = "/canvases?scope=shared-canvas";
 const personalPath = "/canvases?scope=mine";
@@ -301,6 +302,9 @@ function CollaborationChrome({
   }[editor.saveStatus];
   const back = role === "owner" ? personalPath : sharedPath;
   const session: CanvasWorkbenchSession = {
+    tasks: (view) => (
+      <CollaborationTaskHistory canvasId={editor.canvasId} epoch={epoch} {...view} />
+    ),
     state: {
       mode: "collaboration-editor",
       title: editor.title,
