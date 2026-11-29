@@ -5,6 +5,7 @@ import { BottomToolbar } from "@/components/canvas-workbench/bottom-toolbar";
 
 import { hasCanvasCapability, type CanvasWorkbenchSession } from "./canvas-session";
 import { WorkspaceChrome } from "@/components/canvas-workbench/workspace-chrome";
+import { CanvasDialogHost, type CanvasShortcutDialogState } from "./canvas-dialog-host";
 
 export type CanvasWorkbenchProps = {
   session: CanvasWorkbenchSession;
@@ -19,6 +20,8 @@ export type CanvasWorkbenchProps = {
   shared?: boolean;
   onOpenShortcuts?: () => void;
   onLocalViewChange?: () => void;
+  shortcuts?: CanvasShortcutDialogState;
+  dialogs?: ReactNode;
   children?: ReactNode;
 };
 
@@ -35,6 +38,8 @@ export function CanvasWorkbench({
   shared,
   onOpenShortcuts,
   onLocalViewChange,
+  shortcuts,
+  dialogs,
   children,
 }: CanvasWorkbenchProps) {
   return (
@@ -54,6 +59,7 @@ export function CanvasWorkbench({
         reserveForPet={reserveForPet}
       />
       {children}
+      <CanvasDialogHost shortcuts={shortcuts}>{dialogs}</CanvasDialogHost>
     </>
   );
 }

@@ -27,7 +27,7 @@ import {
   MAX_SHARED_REFRESH_SECONDS,
 } from "./chrome/shared-refresh-control";
 import { SharedTopLeftBar } from "./chrome/top-left-bar";
-import { ShortcutsDialog } from "./chrome/shortcuts-dialog";
+import { ShortcutsDialog } from "@/components/canvas-workbench/shortcuts-dialog";
 import { WorkspaceChrome } from "@/components/canvas-workbench/workspace-chrome";
 
 const back = "/canvases?scope=shared-canvas";

@@ -21,7 +21,6 @@ import {
 } from "@/components/canvas-workbench/canvas-session";
 import { EmptyState } from "./chrome/empty-state";
 import { PetLayer } from "./pet/pet-layer";
-import { ShortcutsDialog } from "./chrome/shortcuts-dialog";
 import { TopLeftBar } from "./chrome/top-left-bar";
 import { TopRightBar } from "./chrome/top-right-bar";
 import { openShortcuts, useShortcutsDialog } from "./shortcuts-state";
@@ -79,6 +78,11 @@ export function CanvasChrome() {
         minimap={editor.minimap}
         onMinimapChange={editor.setMinimap}
         onOpenShortcuts={openShortcuts}
+        shortcuts={{
+          open: shortcutsOpen,
+          onOpenChange: setShortcutsOpen,
+          scope: editor.readOnly ? "viewer" : "personal",
+        }}
         reserveForPet={reserveForPet}
         topLeft={
           <TopLeftBar
@@ -123,7 +127,6 @@ export function CanvasChrome() {
         }
       />
       <PetLayer canvasId={editor.canvasId} />
-      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </>
   );
 }
