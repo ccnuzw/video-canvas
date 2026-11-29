@@ -34,6 +34,7 @@ import {
   CanvasPresenceRoster,
 } from "@/components/canvas-editor/collaboration-presence";
 import { useCanvasEditor } from "@/components/canvas-editor/editor-api";
+import { CanvasTitle } from "@/components/canvas-workbench/canvas-title";
 import { DialogSession } from "@/components/dialog-session";
 import { Button } from "@/components/ui/button";
 import {
@@ -147,6 +148,7 @@ function CollaborativeWorkspace({ snapshot }: { snapshot: Snapshot }) {
     sessionEnded,
     canGenerate,
     canCopyToLibrary,
+    rename,
     editor,
     conflicts,
     resolve,
@@ -224,6 +226,7 @@ function CollaborativeWorkspace({ snapshot }: { snapshot: Snapshot }) {
                   <CollaborationChrome
                     canGenerate={canGenerate}
                     role={role}
+                    rename={rename}
                     conflicts={conflicts}
                     resolve={resolve}
                     undo={editor.undo}
@@ -254,6 +257,7 @@ function CollaborativeWorkspace({ snapshot }: { snapshot: Snapshot }) {
 function CollaborationChrome({
   canGenerate,
   role,
+  rename,
   conflicts,
   resolve,
   undo,
@@ -266,7 +270,7 @@ function CollaborationChrome({
   openShortcuts,
 }: Pick<
   ReturnType<typeof useCanvasCollaboration>,
-  "conflicts" | "resolve" | "undoResult" | "dismissUndo"
+  "conflicts" | "resolve" | "undoResult" | "dismissUndo" | "rename"
 > & {
   canGenerate: boolean;
   role: "owner" | "editor";
@@ -337,7 +341,7 @@ function CollaborationChrome({
             >
               <ArrowLeft className="size-4" />
             </Link>
-            <span className="max-w-40 truncate px-2 text-sm font-semibold">{editor.title}</span>
+            <CanvasTitle title={editor.title} readOnly={role !== "owner"} onRename={rename} />
             <span role="status" className="text-muted-foreground px-2 text-xs">
               {status}
             </span>

@@ -45,6 +45,9 @@ test.each([
       </MemoryRouter>,
     );
     try {
+      const title = view.container.querySelector<HTMLInputElement>('[aria-label="画布名称"]');
+      expect(title?.value).toBe("协作画布");
+      expect(title?.readOnly).toBe(role !== "owner");
       const credits = view.container.querySelector('[data-position="top-right"]');
       expect(credits !== null).toBe(showCredits);
       if (showCredits) {

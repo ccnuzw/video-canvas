@@ -47,6 +47,20 @@ export type CollaborationResult = {
 
 const path = (id: string) => `/canvas/${encodeURIComponent(id)}/collaboration`;
 
+/**
+ * 提交所有者的改名操作。
+ * @param id 画布 ID
+ * @param revision 已确认的版本
+ * @param title 新名称
+ * @returns 服务端确认的版本和名称
+ */
+export function renameCollaborativeCanvas(id: string, revision: CanvasVersion, title: string) {
+  return service.post<{ revision: CanvasVersion; title: string }>(
+    `/canvas/${encodeURIComponent(id)}/management`,
+    { revision, title },
+  );
+}
+
 /** 打开授权快照并更新媒体访问票据。 */
 export async function getCollaboration(id: string) {
   const result = await service.get<{

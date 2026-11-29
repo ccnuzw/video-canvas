@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   commitCollaboration,
   getCollaboration,
+  renameCollaborativeCanvas,
   replayCollaboration,
   undoCollaboration,
   type CollaborationResult,
@@ -119,6 +120,7 @@ export function useCanvasCollaboration(snapshot: Snapshot) {
   );
   const generateAccess = useRef(canGenerate);
   const active = useRef(false);
+  const renaming = useRef(false);
 
   const capture = useCallback(() => {
     if (timer.current !== null) clearTimeout(timer.current);
@@ -295,6 +297,23 @@ export function useCanvasCollaboration(snapshot: Snapshot) {
     [canvas.id, epoch, session, draftKey, capture, sync, render, reportFailure],
   );
 
+  const rename = useCallback(
+    async (next: string) => {
+      if (access.current !== "owner" || renaming.current) return;
+      renaming.current = true;
+      try {
+        if (!(await flush()) || !active.current || access.current !== "owner") return;
+        await renameCollaborativeCanvas(canvas.id, session.revision, next);
+        if (active.current) await flush(true);
+      } catch (error) {
+        if (active.current && error instanceof ApiError && error.status === 409) await flush(true);
+      } finally {
+        renaming.current = false;
+      }
+    },
+    [canvas.id, flush, session],
+  );
+
   const changed = useCallback(() => {
     if (!access.current || access.current === "viewer") return;
     if (textOrigins.current.size) {
@@ -432,6 +451,7 @@ export function useCanvasCollaboration(snapshot: Snapshot) {
     sessionEnded,
     canGenerate,
     canCopyToLibrary,
+    rename,
     discardAccess: () => updateRole(null),
     editor: {
       title,
