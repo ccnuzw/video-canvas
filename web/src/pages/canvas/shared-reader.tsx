@@ -28,7 +28,7 @@ import {
 } from "./chrome/shared-refresh-control";
 import { SharedTopLeftBar } from "./chrome/top-left-bar";
 import { ShortcutsDialog } from "./chrome/shortcuts-dialog";
-import { WorkspaceChrome } from "./chrome/workspace-chrome";
+import { WorkspaceChrome } from "@/components/canvas-workbench/workspace-chrome";
 
 const back = "/canvases?scope=shared-canvas";
 const REFRESH_PREFERENCE_KEY = "canvas:shared-refresh-seconds";

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useCanvasLock } from "@/hooks/use-canvas-lock";
 import { useCanvasOpening } from "@/hooks/use-canvas-opening";
 import { cn } from "@/lib/utils";
-import { buildAddNodeItems } from "@/pages/canvas/chrome/add-node-items";
+import { buildAddNodeItems } from "@/components/canvas-workbench/add-node-items";
 import type { CanvasNode, CanvasNodeData, FlowNode, NodeDrama, NodeKind } from "@/types";
 import { defaultDramaForNew, type AssetType, type EpisodeFilter } from "@/utils/drama/assets";
 import { isBoardNode } from "@/utils/drama/board";

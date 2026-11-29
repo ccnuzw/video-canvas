@@ -6,7 +6,7 @@ import type { TakeoverState } from "@/hooks/use-canvas-lock";
 import type { Recovery } from "@/utils/canvas/draft-reconcile";
 
 import { AgentDock, AgentHostProvider } from "./agent-host";
-import { buildAddNodeItems } from "./chrome/add-node-items";
+import { buildAddNodeItems } from "@/components/canvas-workbench/add-node-items";
 import { CanvasChrome } from "./canvas-chrome";
 import { openShortcuts } from "./shortcuts-state";
 

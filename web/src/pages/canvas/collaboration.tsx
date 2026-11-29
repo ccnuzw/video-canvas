@@ -5,8 +5,6 @@ import {
   ArrowLeft,
   CircleAlert,
   FileDown,
-  FolderOpen,
-  Hand,
   History,
   MessageSquare,
   MousePointer2,
@@ -20,12 +18,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 
 import { getCollaboration } from "@/api/canvas/collaboration";
 import { CanvasModeDialog } from "@/pages/canvas/chrome/canvas-mode-dialog";
-import {
-  ChromeButton,
-  ChromePill,
-  ChromeSegment,
-  ChromeTooltip,
-} from "@/components/canvas/chrome/chrome";
+import { ChromeButton, ChromePill, ChromeTooltip } from "@/components/canvas/chrome/chrome";
 import { TransferProgressDialog } from "@/components/canvas/transfer-progress-dialog";
 import { CanvasEditor } from "@/components/canvas-editor/canvas-editor";
 import {
@@ -35,6 +28,14 @@ import {
 } from "@/components/canvas-editor/collaboration-presence";
 import { useCanvasEditor } from "@/components/canvas-editor/editor-api";
 import { CanvasTitle } from "@/components/canvas-workbench/canvas-title";
+import {
+  CanvasWorkbench,
+  CanvasWorkbenchToolbar,
+} from "@/components/canvas-workbench/canvas-workbench";
+import {
+  collaborationCapabilities,
+  type CanvasWorkbenchSession,
+} from "@/components/canvas-workbench/canvas-session";
 import { DialogSession } from "@/components/dialog-session";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,11 +70,9 @@ import { pruneCanvasCollaborationDrafts } from "@/utils/canvas/collaboration-ses
 import { getCurrentUserId } from "@/utils/storage/user-id";
 import { CanvasRoomPresence } from "@/utils/ws/canvas-presence";
 
-import { buildAddNodeItems } from "./chrome/add-node-items";
-import { AddNodeButton } from "./chrome/add-node-button";
+import { buildAddNodeItems } from "@/components/canvas-workbench/add-node-items";
 import { ShortcutsDialog } from "./chrome/shortcuts-dialog";
 import { CreditsMenu } from "./chrome/top-right-bar";
-import { WorkspaceChrome } from "./chrome/workspace-chrome";
 import { CanvasCommentThread } from "./collaboration-comments";
 import { CanvasMentionNotice } from "./collaboration-mentions";
 import { CanvasVersionHistory } from "./collaboration-history";
@@ -225,6 +224,7 @@ function CollaborativeWorkspace({ snapshot }: { snapshot: Snapshot }) {
                   />
                   <CollaborationChrome
                     canGenerate={canGenerate}
+                    canCopyToLibrary={canCopyToLibrary}
                     role={role}
                     rename={rename}
                     conflicts={conflicts}
@@ -256,6 +256,7 @@ function CollaborativeWorkspace({ snapshot }: { snapshot: Snapshot }) {
 
 function CollaborationChrome({
   canGenerate,
+  canCopyToLibrary,
   role,
   rename,
   conflicts,
@@ -273,6 +274,7 @@ function CollaborationChrome({
   "conflicts" | "resolve" | "undoResult" | "dismissUndo" | "rename"
 > & {
   canGenerate: boolean;
+  canCopyToLibrary: boolean;
   role: "owner" | "editor";
   undo: () => boolean;
   redo: () => boolean;
@@ -298,22 +300,22 @@ function CollaborationChrome({
     conflict: "有冲突待处理",
   }[editor.saveStatus];
   const back = role === "owner" ? personalPath : sharedPath;
+  const session: CanvasWorkbenchSession = {
+    state: {
+      mode: "collaboration-editor",
+      title: editor.title,
+      epoch,
+      saveStatus: editor.saveStatus,
+      capabilities: collaborationCapabilities(role, canGenerate, canCopyToLibrary),
+    },
+    commands: { rename, saveNow: editor.saveNow },
+  };
   return (
     <>
       <CanvasPresenceLayer presence={presence} visible={showPresence} />
-      <WorkspaceChrome
-        viewPreferences="editor"
-        viewToolControls={
-          <ChromeSegment
-            id="collaboration-tool"
-            value={editor.tool}
-            onValueChange={editor.setTool}
-            items={[
-              { value: "select", label: "选择", shortcut: "V", icon: <MousePointer2 /> },
-              { value: "pan", label: "抓手", shortcut: "H", icon: <Hand /> },
-            ]}
-          />
-        }
+      <CanvasWorkbench
+        session={session}
+        toolbar={<CanvasWorkbenchToolbar session={session} editor={editor} />}
         minimap={editor.minimap}
         onMinimapChange={editor.setMinimap}
         onOpenShortcuts={openShortcuts}
@@ -384,20 +386,6 @@ function CollaborationChrome({
             >
               <Redo2 />
             </ChromeButton>
-            <div className="flex shrink-0 items-center gap-0.5">
-              <AddNodeButton
-                side="bottom"
-                size="default"
-                onAdd={editor.addAtCenter}
-                onUpload={editor.uploadAtCenter}
-                onOpenAssets={editor.openAssetPicker}
-              />
-              <ChromeTooltip label="资产库" side="bottom">
-                <ChromeButton aria-label="资产库" onClick={editor.openAssetPicker}>
-                  <FolderOpen />
-                </ChromeButton>
-              </ChromeTooltip>
-            </div>
             {role === "owner" && (
               <ChromeButton
                 aria-label="共享画布和管理成员"

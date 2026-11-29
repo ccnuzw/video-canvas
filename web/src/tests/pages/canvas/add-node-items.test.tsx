@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { ASSET_LIBRARY_ACTION, UPLOAD_ACTION } from "@/constants/canvas";
-import { buildAddNodeItems } from "@/pages/canvas/chrome/add-node-items";
+import { buildAddNodeItems } from "@/components/canvas-workbench/add-node-items";
 
 describe("buildAddNodeItems：添加节点菜单的条目", () => {
   test("顺序：图片、视频、文本、音频、导演台、角色卡、分镜表七种节点，上传素材隔一条线，其后是从资产库添加", () => {

@@ -40,7 +40,7 @@ export type CanvasSessionState = {
 
 export type CanvasSessionCommands = {
   saveNow?: () => Promise<boolean>;
-  rename?: (title: string) => void | Promise<boolean>;
+  rename?: (title: string) => void | Promise<void>;
   undo?: () => boolean;
   redo?: () => boolean;
   export?: () => void | Promise<void>;

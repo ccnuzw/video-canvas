@@ -11,13 +11,19 @@ import { cornerLayout } from "@/utils/pet/assets-status";
 
 import { useAgentHost } from "./agent-host";
 import { AgentLauncher } from "./chrome/agent-launcher";
-import { BottomToolbar } from "./chrome/bottom-toolbar";
+import {
+  CanvasWorkbench,
+  CanvasWorkbenchToolbar,
+} from "@/components/canvas-workbench/canvas-workbench";
+import {
+  createCanvasCapabilities,
+  type CanvasWorkbenchSession,
+} from "@/components/canvas-workbench/canvas-session";
 import { EmptyState } from "./chrome/empty-state";
 import { PetLayer } from "./pet/pet-layer";
 import { ShortcutsDialog } from "./chrome/shortcuts-dialog";
 import { TopLeftBar } from "./chrome/top-left-bar";
 import { TopRightBar } from "./chrome/top-right-bar";
-import { WorkspaceChrome } from "./chrome/workspace-chrome";
 import { openShortcuts, useShortcutsDialog } from "./shortcuts-state";
 
 /**
@@ -40,13 +46,34 @@ export function CanvasChrome() {
   );
   useAgentNotifications(editor.canvasId, title);
 
+  const session: CanvasWorkbenchSession = {
+    state: {
+      mode: "personal",
+      title,
+      saveStatus: editor.saveStatus,
+      revision: editor.getVersion(),
+      canUndo: editor.history.canUndo,
+      canRedo: editor.history.canRedo,
+      capabilities: createCanvasCapabilities(
+        editor.readOnly ? [] : ["edit-graph", "rename", "export", "undo", "redo", "task-history"],
+      ),
+    },
+    commands: {
+      saveNow: editor.saveNow,
+      rename: editor.rename,
+      undo: editor.history.undo,
+      redo: editor.history.redo,
+    },
+  };
+
   return (
     <>
       {editor.nodes.length === 0 && !editor.readOnly && (
         <EmptyState onAdd={editor.addAtCenter} onUpload={editor.uploadAtCenter} />
       )}
 
-      <WorkspaceChrome
+      <CanvasWorkbench
+        session={session}
         minimap={editor.minimap}
         onMinimapChange={editor.setMinimap}
         onOpenShortcuts={openShortcuts}
@@ -65,21 +92,7 @@ export function CanvasChrome() {
         topRight={
           <TopRightBar onOpenSettings={editor.openSettings} onOpenShortcuts={openShortcuts} />
         }
-        toolbar={
-          !editor.readOnly && (
-            <BottomToolbar
-              tool={editor.tool}
-              onToolChange={editor.setTool}
-              onAdd={editor.addAtCenter}
-              onUpload={editor.uploadAtCenter}
-              onOpenAssets={editor.openAssetPicker}
-              canUndo={editor.history.canUndo}
-              canRedo={editor.history.canRedo}
-              onUndo={editor.history.undo}
-              onRedo={editor.history.redo}
-            />
-          )
-        }
+        toolbar={<CanvasWorkbenchToolbar session={session} editor={editor} />}
         assistant={
           showLauncher && (
             // 隐藏档下右键胶囊可以把桌宠请回来

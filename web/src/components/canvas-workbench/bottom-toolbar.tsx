@@ -13,7 +13,7 @@ import type { NodeKind } from "@/types";
 
 import { AddNodeButton } from "./add-node-button";
 import { MOD } from "@/components/canvas-editor/keys";
-import { TasksSheet } from "./tasks-sheet";
+import { TasksSheet } from "@/pages/canvas/chrome/tasks-sheet";
 
 /**
  * 主工具条：添加节点、选择 / 抓手、撤销重做、资产库、任务历史。
@@ -30,6 +30,7 @@ export function BottomToolbar({
   canRedo,
   onUndo,
   onRedo,
+  showTasks = true,
 }: {
   orientation?: "vertical" | "horizontal";
   tool: CanvasTool;
@@ -39,10 +40,11 @@ export function BottomToolbar({
   /** 打开资产库弹框：底栏按钮和「添加节点」菜单里的「从资产库添加」共用 */
   onOpenAssets: () => void;
   /** 打开角色卡选择框：「添加节点」菜单里的「角色卡」 */
-  canUndo: boolean;
-  canRedo: boolean;
-  onUndo: () => void;
-  onRedo: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  showTasks?: boolean;
 }) {
   const [tasksOpen, setTasksOpen] = useState(false);
   const vertical = orientation === "vertical";
@@ -71,18 +73,22 @@ export function BottomToolbar({
           ]}
         />
 
-        <ChromeSeparator orientation={separator} />
+        {(onUndo || onRedo) && <ChromeSeparator orientation={separator} />}
 
-        <ChromeTooltip label="撤销" shortcut={`${MOD}Z`} side={side}>
-          <ChromeButton size="lg" aria-label="撤销" disabled={!canUndo} onClick={onUndo}>
-            <Undo2 />
-          </ChromeButton>
-        </ChromeTooltip>
-        <ChromeTooltip label="重做" shortcut={`⇧${MOD}Z`} side={side}>
-          <ChromeButton size="lg" aria-label="重做" disabled={!canRedo} onClick={onRedo}>
-            <Redo2 />
-          </ChromeButton>
-        </ChromeTooltip>
+        {onUndo && (
+          <ChromeTooltip label="撤销" shortcut={`${MOD}Z`} side={side}>
+            <ChromeButton size="lg" aria-label="撤销" disabled={!canUndo} onClick={onUndo}>
+              <Undo2 />
+            </ChromeButton>
+          </ChromeTooltip>
+        )}
+        {onRedo && (
+          <ChromeTooltip label="重做" shortcut={`⇧${MOD}Z`} side={side}>
+            <ChromeButton size="lg" aria-label="重做" disabled={!canRedo} onClick={onRedo}>
+              <Redo2 />
+            </ChromeButton>
+          </ChromeTooltip>
+        )}
 
         <ChromeSeparator orientation={separator} className="max-sm:hidden" />
 
@@ -96,20 +102,22 @@ export function BottomToolbar({
             <FolderOpen />
           </ChromeButton>
         </ChromeTooltip>
-        <ChromeTooltip label="任务历史" side={side}>
-          <ChromeButton
-            size="lg"
-            aria-label="任务历史"
-            className="max-sm:hidden"
-            active={tasksOpen}
-            onClick={() => setTasksOpen(true)}
-          >
-            <History />
-          </ChromeButton>
-        </ChromeTooltip>
+        {showTasks && (
+          <ChromeTooltip label="任务历史" side={side}>
+            <ChromeButton
+              size="lg"
+              aria-label="任务历史"
+              className="max-sm:hidden"
+              active={tasksOpen}
+              onClick={() => setTasksOpen(true)}
+            >
+              <History />
+            </ChromeButton>
+          </ChromeTooltip>
+        )}
       </ChromePill>
 
-      <TasksSheet open={tasksOpen} onOpenChange={setTasksOpen} />
+      {showTasks && <TasksSheet open={tasksOpen} onOpenChange={setTasksOpen} />}
     </>
   );
 }

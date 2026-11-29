@@ -122,7 +122,7 @@ test.each([
 );
 
 test.each(["owner", "editor"] as const)(
-  "%s 可以在视图胶囊里切换抓手和选择，快捷键同步选中状态",
+  "%s 可以在公共工具栏切换抓手和选择，快捷键同步选中状态",
   async (role) => {
     const dom = await installDom();
     const { MemoryRouter, Routes, Route } = await import("react-router");
@@ -150,7 +150,7 @@ test.each(["owner", "editor"] as const)(
     );
     try {
       const capsule = view.container.querySelector(
-        '[data-position="bottom-left"] [data-slot="chrome-pill"]',
+        '[data-position="left-center"] [data-slot="chrome-pill"]',
       );
       const select = capsule?.querySelector('[aria-label="选择"]');
       const pan = capsule?.querySelector('[aria-label="抓手"]');
@@ -210,12 +210,12 @@ test("编辑成员的协作工具栏提供与个人画布一致的创作及素�
     const trigger = view.container.querySelector('button[aria-label="添加节点"]');
     const assets = view.container.querySelector('button[aria-label="资产库"]');
     expect(trigger?.closest('[data-slot="chrome-zone"]')?.getAttribute("data-position")).toBe(
-      "top-left",
+      "left-center",
     );
     expect(assets?.closest('[data-slot="chrome-zone"]')?.getAttribute("data-position")).toBe(
-      "top-left",
+      "left-center",
     );
-    expect(view.container.querySelector('[data-position="left-center"]')).toBeNull();
+    expect(view.container.querySelector('[data-position="left-center"]')).not.toBeNull();
     await dom.click(trigger);
     const entries = [...document.querySelectorAll('[role="menuitem"]')];
     expect(entries.map((entry) => entry.textContent)).toEqual(
