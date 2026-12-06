@@ -34,7 +34,9 @@ scripts/start-docker.bat --detach
 
 前端容器里的 Vite 代理通过 `http://backend:8080` 访问后端；浏览器仍然使用同源的 `/api/v1` 和 WebSocket 地址。后端通过 `APP_DATABASE_DSN`、`APP_REDIS_ADDR` 等环境变量连接 Compose 服务名，不要在容器配置里使用 `127.0.0.1`。
 
-启动脚本会在每次启动时清理悬空镜像。后端和前端容器启动时分别执行 `go mod download`、`bun install --frozen-lockfile`，所以修改 `go.mod`、`go.sum`、`package.json` 或 `bun.lock` 后，重新运行脚本即可同步新增依赖；依赖缓存卷仍会保留，不需要每次重新下载全部依赖。
+启动脚本在容器替换完成后清理带有项目标签的悬空开发镜像。已有开发镜像时，可加 `--no-build` 直接启动。后端和前端启动时分别执行 `go mod download` 和 `bun install --frozen-lockfile`，修改 `go.mod`、`go.sum`、`package.json` 或 `bun.lock` 后重启对应服务即可同步新增依赖，继续复用缓存卷。
+
+开发机磁盘紧张时，用 `docker buildx ls` 确认 builder，再用 `docker buildx du` 查看缓存占用。默认 `docker` builder 可以在 Docker Desktop 的 **Settings → Docker Engine** 或 Linux 的 `daemon.json` 把 `builder.gc.defaultKeepStorage` 设为 `10GB`，并保持 `builder.gc.enabled` 为 `true`。将这些键合并到已有配置。使用 `docker-container` 等独立 builder 时，在其 `buildkitd.toml` 配置垃圾回收。Go 和 Bun 的依赖缓存卷需要单独查看，开发数据库和素材卷应保留。
 
 ### 画布实时协作测试
 

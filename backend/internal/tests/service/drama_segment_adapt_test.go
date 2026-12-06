@@ -63,6 +63,23 @@ func TestDramaSegmentAdapt_SavesAdaptation(t *testing.T) {
 	}
 }
 
+// 前端算好的写法和引用信息原样交给转写：H3 据此选全参考六段或文生三字段。
+func TestDramaSegmentAdapt_PassesModeAndRefs(t *testing.T) {
+	ctx := context.Background()
+	s, _, a, v := adaptSetup(t, adaptOrigin)
+	req := &model.AdaptDramaSegmentReq{Format: "h3", Revision: v.Revision, Mode: "reference", Refs: []model.AdaptRefHint{
+		{NodeID: "n_lin", Type: "character", Image: true, Voice: true},
+	}}
+	if _, err := s.Adapt(ctx, 1, uint64(v.ID), req); err != nil {
+		t.Fatal(err)
+	}
+	call := a.Calls[0]
+	want := drama.AdaptAsset{NodeID: "n_lin", Type: "character", Image: true, Voice: true}
+	if call.Mode != "reference" || len(call.Refs) != 1 || call.Refs[0] != want {
+		t.Fatalf("转写输入：%+v", call)
+	}
+}
+
 func TestDramaSegmentAdapt_Errors(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range []struct {
@@ -188,9 +205,9 @@ func TestDramaSegmentUpdate_EditAdaptation(t *testing.T) {
 func TestDramaServiceAdaptSegment(t *testing.T) {
 	ctx := context.Background()
 	source := "@[林阳](n_lin) 0-5秒：中景，按住石碑。"
-	good := `{"prompt":"integrated_multimodal_description: [Shot 1] @[林阳](n_lin) presses the stele.\n\noverall_soundscape: hum.\n\nnon_diegetic_music: No non-diegetic music."}`
+	good := `{"prompt":"integrated_multimodal_description: [Shot 1] @[林阳](n_lin) presses the stele.\n\noverall_soundscape: hum.\n\nnon_diegetic_music: N/A"}`
 	lostRef := `{"prompt":"integrated_multimodal_description: Lin presses the stele.\n\noverall_soundscape: hum.\n\nnon_diegetic_music: none."}`
-	in := drama.AdaptInput{Source: source, Seconds: 5, Ratio: "9:16"}
+	in := drama.AdaptInput{Source: source, Seconds: 5, Ratio: "9:16", Mode: drama.AdaptModeText}
 
 	t.Run("第一次不合格带反馈重写一次", func(t *testing.T) {
 		r := newDramaMemory()
@@ -305,9 +322,9 @@ func TestDramaSegmentAdapt_Charges(t *testing.T) {
 func TestDramaServiceAdaptSegment_Billing(t *testing.T) {
 	ctx := context.Background()
 	source := "@[林阳](n_lin) 0-5秒：中景，按住石碑。"
-	good := `{"prompt":"integrated_multimodal_description: [Shot 1] @[林阳](n_lin) presses the stele.\n\noverall_soundscape: hum.\n\nnon_diegetic_music: No non-diegetic music."}`
+	good := `{"prompt":"integrated_multimodal_description: [Shot 1] @[林阳](n_lin) presses the stele.\n\noverall_soundscape: hum.\n\nnon_diegetic_music: N/A"}`
 	lostRef := `{"prompt":"integrated_multimodal_description: Lin.\n\noverall_soundscape: hum.\n\nnon_diegetic_music: none."}`
-	in := drama.AdaptInput{Source: source, Seconds: 5}
+	in := drama.AdaptInput{Source: source, Seconds: 5, Mode: drama.AdaptModeText}
 	t.Run("按模型定价返回应收积分，只算成功的那次", func(t *testing.T) {
 		r := newDramaMemory()
 		e := &dramaTextStreamer{outputs: []string{lostRef, good}}

@@ -2,7 +2,7 @@
 # 生产环境更新脚本（Linux / macOS），无需克隆仓库，可直接通过管道运行：
 #   curl -fsSL https://raw.githubusercontent.com/zaylora/video-canvas/master/scripts/update.sh | bash
 #
-# 流程：改 IMAGE_TAG → 取目标版本的 compose 文件 → 确保有 Agent 服务令牌 → 拉镜像 → 备份数据库和 Agent 的数据（在线）→ 重建 → 等新版本健康
+# 流程：检查磁盘 → 改 IMAGE_TAG → 取 Compose 文件 → 拉镜像 → 复核磁盘并备份 → 重建 → 等新版本健康 → 清理旧镜像
 # 任何一步失败都会退回更新前的 IMAGE_TAG 和 compose 文件。后台「一键升级」（updater 容器）调用的也是这个脚本。
 set -euo pipefail
 
@@ -12,7 +12,8 @@ ROOT=""
 TAG=""
 BACKUP=true
 KEEP_BACKUPS=3
-PRUNE=false
+PRUNE=""
+PRUNE_PREVIEW=false
 TIMEOUT=600
 STATUS_FILE=""
 ORPHANS="--remove-orphans"
@@ -23,7 +24,8 @@ usage() {
 
 部署目录按以下顺序确定：--dir 指定 > 当前目录（含 .env）> 脚本所在目录（含 .env）> ./video-canvas
 
-拉取镜像并重建 backend / plugin-runner / web，数据卷（数据库、素材）保持不变。
+检查 Docker 和备份目录的磁盘余量。可在 .env 设置 UPDATE_MIN_FREE_GIB（默认 5），另计本次备份空间。
+拉取镜像并重建 backend / plugin-runner / web / agent，保留数据卷。
 新版本 backend 启动时会自动执行数据库迁移；迁移只向前，所以重建前默认先备份数据库。
 任何一步失败都会自动退回更新前的版本。
 
@@ -37,7 +39,9 @@ usage() {
   --status-file PATH   每一步把进度写成 JSON（给后台一键升级读取）
   --keep-orphans       重建时不删除 compose 文件里已经没有的容器（后台一键升级用：回退到没有 updater 的旧版本时，
                        正在执行本脚本的 updater 容器不能被当成孤儿删掉）
-  --prune              完成后清理悬空镜像（会清掉本机所有项目的悬空镜像，默认不清）
+  --prune              就绪后清理本项目旧版本镜像（默认）
+  --no-prune           跳过本次旧镜像清理（.env 设置 UPDATE_PRUNE_OLD_IMAGES=false 可持续关闭）
+  --prune-preview      列出当前可清理的镜像，直接退出
   -h, --help           显示帮助
 
 备份位置：部署目录下的 backups/（pre-<版本>-<时间>.dump 是数据库；pre-<版本>-<时间>.agent.sqlite 是 Agent 服务的数据，
@@ -55,7 +59,8 @@ while [ $# -gt 0 ]; do
     --status-file)  STATUS_FILE="${2:?--status-file 需要参数}"; shift 2 ;;
     --prune)        PRUNE=true; shift ;;
     --keep-orphans) ORPHANS=""; shift ;;
-    --no-prune)     PRUNE=false; shift ;; # 兼容旧参数，现在默认就不清理
+    --no-prune)     PRUNE=false; shift ;;
+    --prune-preview) PRUNE_PREVIEW=true; shift ;;
     -h|--help)      usage; exit 0 ;;
     *) echo "[错误] 不支持的参数：$1" >&2; usage >&2; exit 2 ;;
   esac
@@ -159,11 +164,67 @@ latest_release() {
 
 OLD_TAG="$(env_value IMAGE_TAG)"
 OLD_TAG="${OLD_TAG:-latest}"
+
+release_tag() { [[ "${1#v}" =~ ^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$ ]]; }
+
+release_before() {
+  local major minor patch other_major other_minor other_patch
+  IFS=. read -r major minor patch <<< "${1#v}"
+  IFS=. read -r other_major other_minor other_patch <<< "${2#v}"
+  (( major < other_major || (major == other_major && (minor < other_minor || (minor == other_minor && patch < other_patch))) ))
+}
+
+RETENTION_FILE="$ROOT/.update-image-versions"
+
+prune_old_images() {
+  local mode="$1" current="$2" recorded previous refs rows containers used="" cutoff ref repo tag id found=false
+  if [ ! -r "$RETENTION_FILE" ] || ! read -r recorded previous < "$RETENTION_FILE" || [ "$recorded" != "$current" ] ||
+      ! release_tag "$current" || ! release_tag "$previous"; then
+    echo "==> 跳过镜像清理，当前版本没有可确认的上一个部署版本"
+    return 0
+  fi
+  cutoff="$current"
+  if release_before "$previous" "$current"; then cutoff="$previous"; fi
+  refs="$(docker compose --profile updater config --images)" || return 1
+  rows="$(docker image ls --no-trunc --format '{{.Repository}} {{.Tag}} {{.ID}}')" || return 1
+  containers="$(docker container ls -aq --no-trunc)" || return 1
+  if [ -n "$containers" ]; then
+    while IFS= read -r id; do
+      ref="$(docker container inspect --format '{{.Image}}' "$id")" || return 1
+      used="$used$ref"$'\n'
+    done <<< "$containers"
+  fi
+  while read -r repo tag id; do
+    case "${repo##*/}" in
+      video-canvas-backend|video-canvas-web|video-canvas-agent|video-canvas-updater) ;;
+      *) continue ;;
+    esac
+    grep -Fxq "$repo:$current" <<< "$refs" || continue
+    if ! release_tag "$tag" || ! release_before "$tag" "$cutoff"; then continue; fi
+    if grep -Fxq "$id" <<< "$used"; then continue; fi
+    found=true
+    if [ "$mode" = preview ]; then
+      printf '%s:%s\n' "$repo" "$tag"
+    else
+      docker image rm --no-prune "$repo:$tag" || echo "[提示] 未能清理 $repo:$tag，已继续。" >&2
+    fi
+  done <<< "$rows"
+  if [ "$found" = false ]; then echo "==> 没有可清理的旧版本镜像"; fi
+}
+
+if [ "$PRUNE_PREVIEW" = true ]; then
+  prune_old_images preview "$OLD_TAG"
+  exit
+fi
+
 if [ -z "$TAG" ]; then
   TAG="$(latest_release || true)"
   [ -n "$TAG" ] || fail failed "无法从 GitHub 获取最新版本号，请用 --tag 指定，如 --tag 0.4.0"
 fi
 NEW_TAG="$TAG"
+PRUNE="${PRUNE:-$(env_value UPDATE_PRUNE_OLD_IMAGES)}"
+PRUNE="${PRUNE:-true}"
+case "$PRUNE" in true|false) ;; *) fail failed "UPDATE_PRUNE_OLD_IMAGES 应为 true 或 false" ;; esac
 PG_USER="$(env_value POSTGRES_USER)"; PG_USER="${PG_USER:-postgres}"
 PG_DB="$(env_value POSTGRES_DB)"; PG_DB="${PG_DB:-video_canvas}"
 
@@ -189,6 +250,107 @@ health_version() {
   docker compose exec -T backend wget -qO- http://127.0.0.1:8080/health 2>/dev/null \
     | grep -o '"version":"[^"]*"' | head -n1 | cut -d'"' -f4 || true
 }
+
+# 上一次备份可补足服务不可探测的情况。Agent 临时文件和写到宿主机的备份可能同时占用一块盘。
+backup_budget_kib() {
+  [ "$BACKUP" = true ] || { echo 0; return; }
+  local pg_bytes agent_bytes pg_backup agent_backup
+  pg_bytes="$(docker compose exec -T postgres psql -U "$PG_USER" -d "$PG_DB" -Atc 'SELECT pg_database_size(current_database())' 2>/dev/null || true)"
+  agent_bytes="$(docker compose exec -T agent sh -c 'for f in /data/agent.sqlite /data/agent.sqlite-wal; do if [ -f "$f" ]; then wc -c < "$f"; fi; done' 2>/dev/null | awk '{total += $1} END {printf "%.0f\n", total}' || true)"
+  pg_backup="$(largest_backup_kib dump)"
+  agent_backup="$(largest_backup_kib agent.sqlite)"
+  [[ "$pg_bytes" =~ ^[0-9]+$ ]] || pg_bytes=0
+  [[ "$agent_bytes" =~ ^[0-9]+$ ]] || agent_bytes=0
+  awk -v pg="$pg_bytes" -v agent="$agent_bytes" -v pg_backup="$pg_backup" -v agent_backup="$agent_backup" '
+    BEGIN {
+      pg = int((pg + 1023) / 1024); agent = int((agent + 1023) / 1024)
+      if (pg < pg_backup) pg = pg_backup
+      if (agent < agent_backup) agent = agent_backup
+      printf "%.0f\n", pg + 2 * agent
+    }'
+}
+
+largest_backup_kib() {
+  local file
+  for file in "$ROOT"/backups/pre-*."$1"; do
+    if [ -f "$file" ]; then du -k "$file" || true; fi
+  done | awk '$1 > largest {largest = $1} END {printf "%.0f\n", largest}'
+}
+
+# 拉取前用当前部署镜像的大小估算下载和解压所需空间。同一镜像被多个服务复用时只计一次。
+current_images_kib() {
+  local ids id
+  local image_ids=()
+  ids="$(docker compose images -q 2>/dev/null | LC_ALL=C sort -u)" || return 1
+  while IFS= read -r id; do
+    if [ -n "$id" ]; then image_ids+=("$id"); fi
+  done <<< "$ids"
+  if [ ${#image_ids[@]} -eq 0 ]; then echo 0; return; fi
+  docker image inspect --format '{{.Size}}' "${image_ids[@]}" 2>/dev/null | awk '
+    /^[0-9]+$/ {bytes += $1} END {printf "%.0f\n", int((bytes + 1023) / 1024)}'
+}
+
+rotate_backups() {
+  local suffix="$1" newest="$2" file stamp
+  for file in "$ROOT"/backups/pre-*."$suffix"; do
+    if [ ! -f "$file" ] || [ "$file" = "$newest" ]; then continue; fi
+    stamp="${file##*-}"
+    stamp="${stamp%%.*}"
+    if [[ "$stamp" =~ ^[0-9]{14}$ ]]; then printf '%s\t%s\n' "$stamp" "$file"; fi
+  done | LC_ALL=C sort -r | tail -n +"$KEEP_BACKUPS" | cut -f2- | while IFS= read -r file; do
+    rm -f "$file" || echo "[提示] 无法删除旧备份 $file。" >&2
+  done
+}
+
+check_disk_space() {
+  local required="$1" backup_path="$ROOT" docker_root docker_df containerd_df
+  if [ -d "$ROOT/backups" ]; then backup_path="$ROOT/backups"; fi
+  check_df "部署目录 ($backup_path)" "$required" "$(df -Pk "$backup_path" 2>/dev/null || true)" || return 1
+  docker_root="$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)"
+  if [ -n "$docker_root" ] && [ -d "$docker_root" ] && docker_df="$(df -Pk "$docker_root" 2>/dev/null)"; then
+    check_df "Docker ($docker_root)" "$required" "$docker_df" || return 1
+    # Engine 使用 containerd 镜像存储时，镜像内容可与 Docker 数据目录分盘。
+    if [ -d /var/lib/containerd ] && [[ "$(docker info --format '{{.DriverStatus}}')" == *io.containerd.snapshotter.v1* ]]; then
+      containerd_df="$(df -Pk /var/lib/containerd 2>/dev/null || true)"
+      check_df "containerd (/var/lib/containerd)" "$required" "$containerd_df" || return 1
+    fi
+  else
+    # 后台 updater 和 Docker Desktop 不能直接读取守护进程的数据目录，从现有容器查看镜像存储余量。
+    docker_df="$(docker compose exec -T postgres df -Pk / 2>/dev/null || true)"
+    check_df "Docker 容器文件系统" "$required" "$docker_df" || return 1
+  fi
+}
+
+check_df() {
+  local label="$1" required="$2" available percent
+  read -r available percent < <(awk 'END {print $4, $5}' <<< "$3")
+  if ! [[ "$available" =~ ^[0-9]+$ ]]; then
+    printf '无法确认 %s 的可用空间，请检查 Docker 和文件系统。\n' "$label"
+    return 1
+  fi
+  if (( available < required )); then
+    awk -v label="$label" -v available="$available" -v required="$required" 'BEGIN {
+      printf "%s 空间不足，剩余 %.2f GiB，本次至少需要 %.2f GiB。\n", label, available / 1048576, required / 1048576
+    }'
+    return 1
+  fi
+  percent="${percent%\%}"
+  if [[ "$percent" =~ ^[0-9]+$ ]] && (( percent >= 80 )); then
+    echo "[提示] $label 已使用 ${percent}%。" >&2
+  fi
+}
+
+minimum_free_gib="${UPDATE_MIN_FREE_GIB:-$(env_value UPDATE_MIN_FREE_GIB)}"
+minimum_free_gib="${minimum_free_gib:-5}"
+[[ "$minimum_free_gib" =~ ^[1-9][0-9]{0,4}$ ]] || fail failed "UPDATE_MIN_FREE_GIB 应为正整数（GiB）"
+required_kib=$(( minimum_free_gib * 1048576 + $(backup_budget_kib) ))
+status prepare running "检查 Docker 和部署目录的磁盘余量"
+if ! images_kib="$(current_images_kib)"; then
+  echo "[提示] 无法估算当前镜像体积，使用配置的磁盘余量检查。" >&2
+  images_kib=0
+fi
+disk_error="$(check_disk_space "$(( required_kib + images_kib ))")" || fail failed "$disk_error"
+running_tag="$(health_version)"
 
 # wait_ready <版本>：等全部带健康检查的容器 healthy、web 在运行，且 backend 报告的版本就是目标版本
 wait_ready() {
@@ -282,6 +444,12 @@ if ! docker compose pull; then
   fail failed "拉取镜像失败，未改动运行中的服务"
 fi
 
+# 拉取后的磁盘可能已经接近下限，先复核再写备份或重建。
+if ! disk_error="$(check_disk_space "$required_kib")"; then
+  restore_files
+  fail failed "$disk_error"
+fi
+
 # ---------- 3. 备份数据库（拉取成功后才备份，镜像拉不下来就不白做） ----------
 
 if [ "$BACKUP" = true ]; then
@@ -294,10 +462,7 @@ if [ "$BACKUP" = true ]; then
     restore_files
     fail failed "备份数据库失败，已中止更新（服务未改动）；确认 postgres 容器在运行，或用 --no-backup 跳过备份"
   fi
-  # 只保留最近 KEEP_BACKUPS 份（文件名带时间，按名字排序即按时间）
-  ls -1 "$ROOT"/backups/pre-*.dump 2>/dev/null | sort -r | tail -n +"$((KEEP_BACKUPS + 1))" | while IFS= read -r old; do
-    rm -f "$old"
-  done
+  rotate_backups dump "$BACKUP_FILE"
 else
   echo "[提示] 已跳过数据库备份（--no-backup）。" >&2
 fi
@@ -328,9 +493,7 @@ backup_agent() {
     fail failed "备份 Agent 数据失败，已中止更新（服务未改动）；目标版本的镜像里需要有备份命令（dist/backup-cli.js），或用 --no-backup 跳过备份"
   fi
   mv -f "$tmp" "$AGENT_BACKUP_FILE"
-  ls -1 "$ROOT"/backups/pre-*.agent.sqlite 2>/dev/null | sort -r | tail -n +"$((KEEP_BACKUPS + 1))" | while IFS= read -r old; do
-    rm -f "$old"
-  done
+  rotate_backups agent.sqlite "$AGENT_BACKUP_FILE"
 }
 
 if [ "$BACKUP" = true ]; then
@@ -351,9 +514,13 @@ if ! wait_ready "$NEW_TAG"; then
 fi
 
 rm -f "$COMPOSE_FILE.bak"
+if [ "$NEW_TAG" != "$OLD_TAG" ] && release_tag "$NEW_TAG" && release_tag "$OLD_TAG" && [ "${running_tag#v}" = "$OLD_TAG" ]; then
+  if ! (printf '%s %s\n' "$NEW_TAG" "$OLD_TAG" > "$RETENTION_FILE.tmp" && mv -f "$RETENTION_FILE.tmp" "$RETENTION_FILE"); then
+    echo "[提示] 无法记录回退镜像版本。" >&2
+  fi
+fi
 if [ "$PRUNE" = true ]; then
-  echo "==> 清理悬空镜像"
-  docker image prune --force >/dev/null
+  prune_old_images apply "$NEW_TAG" || echo "[提示] 无法列出可清理的旧版本镜像。" >&2
 fi
 
 echo

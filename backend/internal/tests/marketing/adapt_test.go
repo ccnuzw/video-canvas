@@ -38,7 +38,7 @@ retention_analysis:
 detailed_description:
 The target video is a realistic vertical product video with soft daylight.
 [Shot 1] A medium shot shows <Subject 2> holding a woven basket with three bottles of <Subject 1>. <Subject 2> (S1) says to the camera: <d>[Chinese] 这瓶我真的是要说倦了</d>
-[Shot 2] At 00:09.300, the shot cuts to a close-up of one bottle of <Subject 1>. The presenter's voice (S1) says in an off-screen voiceover: <d>[Chinese] 正面红底白字，清楚吧？</d>
+[Shot 2] At 00:09.300, the shot cuts to a close-up of one bottle of <Subject 1>. <Subject 2> (S1) says in an off-screen voiceover: <d>[Chinese] 正面红底白字，清楚吧？</d>
 [Shot 3] At 00:11.900, the shot cuts to the lower half of the bottle. <Subject 2> (S1) says: <d>[Chinese] 下半部有凸起圆点。</d>
 
 overall_soundscape:
@@ -120,7 +120,8 @@ func TestAdapt_标签清单与提示词输入(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{marketing.AdaptDuty, "subject_definitions", "weak_reference", `"source_prompt"`, `"cut": "00:09.300"`, `"validation_error": "缺少段落 summary:"`} {
+	// 参考人物说画外音时沿用 <Subject N> (Sx) 并标明 off-screen（官方全参考指南 5.4）
+	for _, want := range []string{marketing.AdaptDuty, "subject_definitions", "weak_reference", `"source_prompt"`, `"cut": "00:09.300"`, `"validation_error": "缺少段落 summary:"`, "<Subject 2> (S1) says in an off-screen voiceover"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("转写提示词缺少 %q", want)
 		}

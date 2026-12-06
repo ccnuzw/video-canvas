@@ -62,7 +62,7 @@ func (s *DramaService) AdaptSegment(ctx context.Context, p *model.DramaProject, 
 		decoded, err := drama.DecodeOutput("adapt", []byte(res.Text))
 		if err == nil {
 			out := decoded.(drama.AdaptOutput).Prompt
-			if err = drama.ValidateAdapt(format, in.Source, out, in.Seconds); err == nil {
+			if err = drama.ValidateAdapt(format, in, out); err == nil {
 				return out, adaptCost(snap, chars, res), snap.Model.Key, nil
 			}
 		}

@@ -596,6 +596,18 @@ export interface UpdateSegmentInput {
 export interface AdaptSegmentInput {
   format: AdaptFormat;
   revision: number;
+  /** H3 写法：reference 全参考六段（这次会带参考素材）/ text 文生三字段；不传按原稿有没有引用推断 */
+  mode?: "reference" | "text";
+  /** 原稿引用在这次提交里带不带参考图、参考音频，只作转写提示 */
+  refs?: AdaptRefHint[];
+}
+
+/** 一个引用这次的素材情况 */
+export interface AdaptRefHint {
+  node_id: string;
+  type?: "character" | "scene" | "prop" | "audio";
+  image: boolean;
+  voice: boolean;
 }
 
 /** POST /dramas/:id/episodes/:no/segments 请求体 */

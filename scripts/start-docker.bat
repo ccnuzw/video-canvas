@@ -39,14 +39,15 @@ if defined BUILD (
   if errorlevel 1 exit /b 1
 )
 
-echo ==^> 清理悬空 Docker 镜像
-docker image prune --force
-if errorlevel 1 exit /b 1
-
 echo ==^> 启动 video-canvas Docker 开发环境
-docker compose -f "%COMPOSE_FILE%" up --remove-orphans %DETACH%
+docker compose -f "%COMPOSE_FILE%" up -d --no-build --remove-orphans
 if errorlevel 1 exit /b %errorlevel%
 
+echo ==^> 清理 video-canvas 悬空开发镜像
+docker image prune --force --filter label=io.video-canvas.dev=true
+if errorlevel 1 echo [提示] 未能清理悬空开发镜像。
+
+if not defined DETACH goto :attach
 if defined DETACH (
   echo.
   echo 前端：http://localhost:5173
@@ -54,6 +55,10 @@ if defined DETACH (
   echo 日志：docker compose -f docker-compose.dev.yml logs -f backend web
 )
 exit /b 0
+
+:attach
+docker compose -f "%COMPOSE_FILE%" up --no-build --no-recreate
+exit /b %errorlevel%
 
 :help
 echo 用法：start-docker.bat [选项]

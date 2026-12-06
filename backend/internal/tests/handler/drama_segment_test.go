@@ -111,9 +111,12 @@ func TestDramaSegmentHandler_Adapt(t *testing.T) {
 	}{
 		{"POST", base + "/adapt", `{"format":"seedance","revision":1}`, 400, 10001},
 		{"POST", base + "/adapt", `{"format":"h3"}`, 400, 10001},
+		{"POST", base + "/adapt", `{"format":"h3","revision":1,"mode":"image"}`, 400, 10001},
+		{"POST", base + "/adapt", `{"format":"h3","revision":1,"refs":[{"type":"character"}]}`, 400, 10001},
+		{"POST", base + "/adapt", `{"format":"h3","revision":1,"refs":[{"node_id":"n1","type":"music"}]}`, 400, 10001},
 		{"POST", base + "/adapt", `{"format":"h3","revision":9}`, 409, errcode.ErrCanvasConflict.Code},
 		{"PATCH", base, `{"revision":1,"adaptation":{"format":"h3","prompt":"手改"}}`, 400, errcode.ErrDramaAdaptMissing.Code},
-		{"POST", base + "/adapt", `{"format":"h3","revision":1}`, 200, 0},
+		{"POST", base + "/adapt", `{"format":"h3","revision":1,"mode":"text","refs":[{"node_id":"n1","type":"character","image":true,"voice":false}]}`, 200, 0},
 		{"PATCH", base, `{"revision":2,"adaptation":{"format":"h3","prompt":"手改"}}`, 200, 0},
 		{"PATCH", base, `{"revision":3,"adaptation":{"format":"sora","prompt":"x"}}`, 400, 10001},
 		{"POST", "/drama-segments/" + idcodec.Encode(255) + "/adapt", `{"format":"h3","revision":1}`, 404, 67009},

@@ -54,7 +54,13 @@ docker compose up -d
 ./update.sh --tag 0.4.0   # 升级或回退到指定版本
 ```
 
-它依次执行：改 `IMAGE_TAG` → 取目标版本的 compose 文件 → 拉镜像 → **备份数据库**到 `backups/`（保留最近 3 份）→ 重建 → 等 `/health` 报告目标版本。任何一步失败都会自动退回原来的版本；`./update.sh --help` 查看全部选项。`IMAGE_TAG=latest` 的部署无法确认版本、也无法自动回退，建议改成具体版本号。
+脚本先检查 Docker 和备份目录的可用空间，拉取目标镜像后再检查一次，然后备份到 `backups/`、重建服务并等待 `/health` 报告目标版本。启动失败时会尝试退回原版本。使用固定版本号（例如 `IMAGE_TAG=1.0.0`）可记录回退镜像。`./update.sh --help` 可以查看全部选项。
+
+### 磁盘空间与旧镜像
+
+- `.env` 中的 `UPDATE_MIN_FREE_GIB` 默认是 `5`，脚本会在此基础上加上预估的 Postgres 和 Agent 备份空间，包含 Agent 容器内的临时副本。首次检查还会加上当前镜像的大小，作为拉取和解压的估算。Docker 和备份目录都按同一个预算检查。实际峰值可用 `df -h` 和 `docker system df -v` 测量，据此调高余量。
+- 健康检查通过后，脚本保留当前版和上一个已确认运行的版本，仅清理指定应用仓库中比这两个版本都早的 `X.Y.Z` / `vX.Y.Z` 标签。被容器引用的镜像、浮动标签、数据卷和网络都保留。同一台机器有部署共用镜像仓库且各自需要独立保留回退版本时，可在各部署的 `.env` 设 `UPDATE_PRUNE_OLD_IMAGES=false`，或用 `--no-prune` 跳过单次清理。运行 `./update.sh --prune-preview` 可按当前保留记录预览候选镜像。
+- Docker 和备份盘达到 80% 时，升级日志会提示。宿主机监控也可以从 80% 开始告警，留出排查时间。常规盘点还应包括素材卷、应用日志和手动备份。生产 Compose 为各服务的 Docker 日志设置了 `100m × 5` 的轮转配置。
 
 不用脚本时，先手动备份（迁移只向前，没有自动回滚），再把 `.env` 里的 `IMAGE_TAG` 改成目标版本，执行 `docker compose pull && docker compose up -d`：
 
@@ -75,7 +81,7 @@ docker compose --profile updater up -d    # 启动 updater
 
 - updater 必须在宿主机的部署目录里启动：它把当前目录挂载为 `/deploy`。
 - 一键升级只能升到后台检查到的最新正式版本；回退只能退到最近一次一键升级之前的版本。部署用 `IMAGE_TAG=latest` 时不能一键升级。
-- 升级时 updater 自己不会被重建；要升级 updater 本身，在部署目录再执行一次 `docker compose --profile updater up -d`。
+- 升级时 updater 自己不会被重建。发布新版升级脚本后，在部署目录执行 `docker compose --profile updater pull updater` 和 `docker compose --profile updater up -d --no-deps updater`，让后台一键升级使用新脚本。
 - 停用：`docker compose --profile updater rm -sf updater`。
 
 ### 画布实时协作（内测）

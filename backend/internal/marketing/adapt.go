@@ -13,6 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"video-canvas/internal/h3format"
 	"video-canvas/internal/stepkit"
 )
 
@@ -116,9 +117,6 @@ func SourceHash(source string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// adaptSections 是 H3 全参考写法的六段，顺序固定。
-var adaptSections = []string{"subject_definitions", "summary", "retention_analysis", "detailed_description", "overall_soundscape", "non_diegetic_music"}
-
 var (
 	labelRe = regexp.MustCompile(`<(Picture|Video|Audio) (\d+)>`)
 	shotRe  = regexp.MustCompile(`\[Shot (\d+)\]( At (\d{2}):(\d{2})\.(\d{3}))?`)
@@ -130,7 +128,7 @@ func ValidateAdapt(in AdaptInput, out string) error {
 	if strings.TrimSpace(out) == "" {
 		return errors.New("prompt 不能为空")
 	}
-	if err := checkSections(out); err != nil {
+	if err := h3format.Check(out); err != nil {
 		return err
 	}
 	if err := checkLabels(in, out); err != nil {
@@ -146,34 +144,6 @@ func ValidateAdapt(in AdaptInput, out string) error {
 		return fmt.Errorf("全文 %d 字符，超过上限 %d，请精简描述（旁白不能删）", n, in.MaxLen)
 	}
 	return nil
-}
-
-// checkSections 要求六个段名各占一行开头、按顺序出现。
-func checkSections(out string) error {
-	last := -1
-	for _, name := range adaptSections {
-		i := sectionIndex(out, name)
-		if i < 0 {
-			return fmt.Errorf("缺少段落 %s（段名后要跟冒号）", name)
-		}
-		if i < last {
-			return fmt.Errorf("段落 %s 的顺序不对，六段必须按 %s 的顺序", name, strings.Join(adaptSections, " → "))
-		}
-		last = i
-	}
-	return nil
-}
-
-// sectionIndex 找段名出现在行首的位置；没有返回 -1。
-func sectionIndex(out, name string) int {
-	head := name + ":"
-	if strings.HasPrefix(out, head) {
-		return 0
-	}
-	if i := strings.Index(out, "\n"+head); i >= 0 {
-		return i + 1
-	}
-	return -1
 }
 
 // checkLabels 要求清单里的 <Picture N> / <Video 1> 都出现，且不出现清单外的标签、<Audio N> 和原稿的 @ 写法。
@@ -217,7 +187,7 @@ func refVideoCount(in AdaptInput) string {
 // checkShots 只看 detailed_description 段（其他段会以 [Shot N] 引用镜头）：镜头编号从 1 连续、镜头数与镜头表相同（镜头表为空时不比）；
 // 第二镜起带切点时间，严格递增且小于成片时长。
 func checkShots(in AdaptInput, out string) error {
-	body := out[sectionIndex(out, "detailed_description"):sectionIndex(out, "overall_soundscape")]
+	body := out[h3format.Index(out, "detailed_description"):h3format.Index(out, "overall_soundscape")]
 	seen := map[int]bool{}
 	prev := -1.0
 	for _, m := range shotRe.FindAllStringSubmatch(body, -1) {

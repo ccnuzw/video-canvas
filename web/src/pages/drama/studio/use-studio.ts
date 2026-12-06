@@ -46,6 +46,7 @@ import {
   type TargetFormat,
 } from "@/utils/drama/adaptation";
 import { boardRef, type BoardRef } from "@/utils/drama/board";
+import { adaptHints } from "@/utils/drama/h3-prompt";
 import { canvasEntryReducer, type CanvasEntry } from "@/utils/drama/canvas-entry";
 import { reloadSegments } from "@/utils/drama/segment-events";
 import type { RefAsset } from "@/utils/drama/segment-assets";
@@ -456,7 +457,27 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         await flushEditors();
         const current = latestOf(segment.id) ?? segment;
         if (!current.prompt.trim()) throw new Error("原稿是空的，先写好原稿再转写");
-        const next = await adaptSegment(segment.id, { format, revision: current.revision });
+        // H3 按这次会怎么提交选写法：会带参考素材写全参考六段，否则写文生三字段；引用带上有没有图和声音
+        const hints =
+          format === "h3"
+            ? adaptHints(
+                planSegmentInput({
+                  caps,
+                  prompt: current.prompt,
+                  seconds: current.seconds,
+                  ratio: drama.ratio,
+                  overrides: prefs.overrides,
+                  assets,
+                  board: boardRef(boardsNow().get(current.id), await sha256Hex(current.prompt)),
+                  boardOff: prefs.boardOff,
+                }),
+              )
+            : {};
+        const next = await adaptSegment(segment.id, {
+          format,
+          revision: current.revision,
+          ...hints,
+        });
         useDramaSegmentsStore.getState().apply(dramaId, no, next);
         return true;
       } catch (e) {
@@ -474,7 +495,21 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
         markAdapting(segment.id, false);
       }
     },
-    [adapting, dramaId, flushEditors, format, latestOf, markAdapting, no],
+    [
+      adapting,
+      assets,
+      boardsNow,
+      caps,
+      drama.ratio,
+      dramaId,
+      flushEditors,
+      format,
+      latestOf,
+      markAdapting,
+      no,
+      prefs.boardOff,
+      prefs.overrides,
+    ],
   );
 
   /**

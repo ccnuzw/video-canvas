@@ -68,19 +68,18 @@ if [ "$BUILD" = true ]; then
   docker compose -f "$COMPOSE_FILE" build
 fi
 
-# 构建会产生旧的悬空镜像；只清理未被标签引用的镜像，不影响运行中的服务。
-echo "==> 清理悬空 Docker 镜像"
-docker image prune --force
-
-CMD=(docker compose -f "$COMPOSE_FILE" up --remove-orphans)
-[ "$DETACH" = true ] && CMD+=(-d)
-
 echo "==> 启动 video-canvas Docker 开发环境"
-"${CMD[@]}"
+docker compose -f "$COMPOSE_FILE" up -d --no-build --remove-orphans
+
+# 新容器替换完成后，上一版开发镜像才可能成为悬空镜像。
+echo "==> 清理 video-canvas 悬空开发镜像"
+docker image prune --force --filter label=io.video-canvas.dev=true || echo "[提示] 未能清理悬空开发镜像。" >&2
 
 if [ "$DETACH" = true ]; then
   echo
   echo "前端：http://localhost:5173"
   echo "后端：http://localhost:8080/health"
   echo "日志：docker compose -f docker-compose.dev.yml logs -f backend web"
+else
+  exec docker compose -f "$COMPOSE_FILE" up --no-build --no-recreate
 fi

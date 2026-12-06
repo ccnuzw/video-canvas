@@ -12,6 +12,7 @@ import {
 } from "@/utils/tasks/capabilities";
 
 import { boardLine, promptLang, type BoardRef } from "./board";
+import { composeH3Reference, h3Form, h3VoiceOnlyRefs } from "./h3-prompt";
 import { hasInvalidVoice, type DramaAssetType, type RefAsset } from "./segment-assets";
 import { durationField, fitDuration, segmentParams } from "./video-models";
 
@@ -50,7 +51,10 @@ export type SegmentPlan = {
   deadLabels: string[];
   /** 故事板这次带没带、为什么 */
   board: BoardPlan;
-  /** 带入故事板时加在提示词最前面的说明（语言跟正文一致，片场原样预览）；没带入为空串 */
+  /**
+   * 带入故事板时提示词里的故事板说明（片场原样预览）：一般是加在提示词最前面的一行，语言跟正文一致；
+   * H3 全参考写法是写进 subject_definitions 和 retention_analysis 的两行（空格连接）。没带入为空串
+   */
   boardLine: string;
 };
 
@@ -163,6 +167,25 @@ function linkRefs(prompt: string, assets: readonly RefAsset[]): Linked {
   return { links, cited };
 }
 
+/**
+ * H3 全参考稿里只当声音参考的角色：只带它的音色，形象图不带（转写稿没有定义它们，带了就是没人指认的参考图），
+ * 也不再等正在生成的主图。返回换好的连线，和有形象图被拿掉的角色名
+ */
+function voiceOnlyLinks(
+  links: IncomingLink[],
+  voiceOnly: ReadonlySet<string>,
+): { links: IncomingLink[]; unusedLooks: string[] } {
+  const unusedLooks: string[] = [];
+  const out = links.map((link) => {
+    const role = link.character;
+    if (!role || !voiceOnly.has(link.sourceId)) return link;
+    if (role.avatarAssetId || role.extraAssetIds.length > 0) unusedLooks.push(role.name);
+    const { avatarPending: _pending, ...rest } = role;
+    return { ...link, character: { ...rest, avatarAssetId: "", extraAssetIds: [] } };
+  });
+  return { links: out, unusedLooks };
+}
+
 const deadLabelsOf = (linked: Linked): string[] =>
   linked.cited
     .filter(({ asset }) => isDead(asset) || hasInvalidVoice(asset))
@@ -262,7 +285,15 @@ export function planSegmentInput(args: {
   boardOff?: boolean;
 }): SegmentPlan {
   const { caps, prompt } = args;
-  const linked = linkRefs(prompt, args.assets);
+  // H3 全参考六段稿（官方 Ref2VA 写法）：素材编号、故事板和音色定义在组装后按实际素材填进各段，不加说明行。
+  // 旧的三字段稿遇到全能参考时照旧组装（说明行 + 通用展开），不拦，免得已有片段都要重转
+  const h3 = caps?.prompt_format === "h3" ? h3Form(prompt) : null;
+  const h3Reference = h3 === "reference";
+  const cited = linkRefs(prompt, args.assets);
+  const voiced = h3Reference
+    ? voiceOnlyLinks(cited.links, h3VoiceOnlyRefs(prompt))
+    : { links: cited.links, unusedLooks: [] };
+  const linked: Linked = { ...cited, links: voiced.links };
   const board = planBoard(caps, args.board, !!args.boardOff);
   const withBoard = (board.state === "image" || board.state === "stale") && args.board;
   const links: IncomingLink[] = withBoard
@@ -287,18 +318,63 @@ export function planSegmentInput(args: {
       ? "omni"
       : pickVideoOp(caps, { hasImages });
   // 说明行和正文同一种语言：提交的是英文转写稿（H3）就用英文
-  const line = withBoard ? boardLine(withBoard.shotCount, args.ratio, promptLang(prompt)) : "";
+  const line =
+    withBoard && !h3Reference ? boardLine(withBoard.shotCount, args.ratio, promptLang(prompt)) : "";
   const params = {
     prompt: line ? `${line}\n${prompt}` : prompt,
     ...segmentParams(caps, { seconds: args.seconds, ratio: args.ratio, overrides: args.overrides }),
   };
   const bindings = resolveBindings(caps, op, links, params);
-  const built = buildTaskInput(caps, params, bindings, op, links);
+  // 六段稿的字数按组装后的英文全文算，这里先不按通用展开的结果拦
+  const buildCaps =
+    h3Reference && caps ? { ...caps, prompt: { ...caps.prompt, max_length: 0 } } : caps;
+  const built = buildTaskInput(buildCaps, params, bindings, op, links);
+  let shownLine = line;
+  if (h3Reference && op !== "omni") {
+    built.errors = {
+      prompt:
+        "这份 H3 转写稿是全参考写法，要带参考图生成；这次没有可带入的参考图，请先生成资产图，或重新转写",
+      ...built.errors,
+    };
+  } else if (h3Reference && typeof built.input.prompt === "string") {
+    const composed = composeH3Reference({
+      prompt,
+      links: linked.links,
+      input: built.input,
+      board: withBoard
+        ? { assetId: withBoard.assetId, shotCount: withBoard.shotCount, ratio: args.ratio }
+        : null,
+    });
+    built.input.prompt = composed.prompt;
+    shownLine = composed.boardLine;
+    if (composed.lookless.length > 0) {
+      built.errors = {
+        prompt: `转写稿把「${composed.lookless.join("、")}」当外观参考，但这次没有带上它的形象图；请恢复角色图，或重新转写`,
+        ...built.errors,
+      };
+    }
+    if (composed.voiceless.length > 0) {
+      built.errors = {
+        prompt: `转写稿把「${composed.voiceless.join("、")}」当音色参考，但这次没有带上它的声音；请恢复音色或参考音频，或重新转写`,
+        ...built.errors,
+      };
+    }
+    const maxLength = caps?.prompt?.max_length ?? 0;
+    if (maxLength > 0 && [...composed.prompt].length > maxLength) {
+      built.errors = { prompt: `提示词不能超过 ${maxLength} 个字`, ...built.errors };
+    }
+  }
+  // 通用规则（buildTaskInput）只在一个引用都没有时拦全能参考；片场里引用了资产但都还没有图或声音时，
+  // 实际也是零素材提交，同样要拦（只支持全能参考的模型会走到这里）
+  const sentImages = Array.isArray(built.input.images) ? built.input.images : [];
+  const sentAudios = Array.isArray(built.input.audios) ? built.input.audios : [];
+  if (op === "omni" && sentImages.length === 0 && sentAudios.length === 0)
+    built.errors.images ??=
+      "全能参考需要至少 1 个参考素材；这次引用的资产都还没有图或声音，请先生成资产图或准备参考音频";
   if (withBoard && built.errors.images) {
     built.errors.images = `${built.errors.images}（含故事板 1 张，可以在参考素材里关掉故事板）`;
   }
   // 模型不收参考音频时音频会被静默丢掉，旁白就变成没有音色的普通文字
-  const sentAudios = Array.isArray(built.input.audios) ? built.input.audios : [];
   const narrator = readyAudio.filter((link) => sentAudios.includes(toAssetNumber(audioIdOf(link))));
   if (caps && narrator.length < readyAudio.length)
     built.errors.audios ??=
@@ -310,6 +386,10 @@ export function planSegmentInput(args: {
     built.errors.generate_audio ??= "使用参考音频时请开启声音生成";
 
   const notices = [...bindings.notices];
+  if (voiced.unusedLooks.length > 0)
+    notices.push(
+      `转写稿只把「${voiced.unusedLooks.join("、")}」当音色参考，它的形象图这次不带入；要用形象图请重新转写`,
+    );
   if (board.state === "stale") notices.push("故事板已过期，原稿在出图之后改过");
   const duration = durationField(caps);
   if (duration) {
@@ -330,6 +410,6 @@ export function planSegmentInput(args: {
     audioMax: caps?.refs?.audio?.max ?? 0,
     deadLabels: deadLabelsOf(linked),
     board,
-    boardLine: line,
+    boardLine: shownLine,
   };
 }

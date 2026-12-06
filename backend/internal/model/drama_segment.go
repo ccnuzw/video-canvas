@@ -84,6 +84,18 @@ type DramaSegmentAdaptationEdit struct {
 type AdaptDramaSegmentReq struct {
 	Format   string `json:"format" binding:"required,oneof=h3 generic" label:"转写格式"`
 	Revision int64  `json:"revision" binding:"required,min=1" label:"版本"`
+	// Mode 是 H3 写法：reference 全参考（这次会带参考素材）/ text 文生；不传按原稿有没有引用推断
+	Mode string `json:"mode" binding:"omitempty,oneof=reference text" label:"写法"`
+	// Refs 是原稿引用在这次提交里的素材情况（前端按当前资产算），只作转写提示
+	Refs []AdaptRefHint `json:"refs" binding:"omitempty,max=64,dive" label:"引用"`
+}
+
+// AdaptRefHint 是一个引用这次带不带参考图、参考音频。
+type AdaptRefHint struct {
+	NodeID string `json:"node_id" binding:"required,max=128" label:"节点"`
+	Type   string `json:"type" binding:"omitempty,oneof=character scene prop audio" label:"资产类型"`
+	Image  bool   `json:"image"`
+	Voice  bool   `json:"voice"`
 }
 
 // OrderDramaSegmentsReq 必须包含该集完整且不重复的片段集合。

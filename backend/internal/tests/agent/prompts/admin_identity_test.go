@@ -1,10 +1,12 @@
 package prompts_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
 	"video-canvas/internal/agent/prompts"
+	"video-canvas/internal/provider/pluginproto"
 )
 
 // 后台助手和画布助手是同一个 Agent「小镜」：身份一致，只是知道自己此刻在后台、手里是后台的工具。
@@ -32,6 +34,14 @@ func TestAdmin_KnowsCanvasWorkHappensOnCanvas(t *testing.T) {
 	got := prompts.Admin([]byte(`{}`))
 	if !strings.Contains(got, "画布") {
 		t.Fatal("后台提示词应说明画布上的事要到画布里找小镜")
+	}
+}
+
+func TestAdmin_PrepareRequestLimitMatchesHost(t *testing.T) {
+	got := prompts.Admin([]byte(`{}`))
+	want := fmt.Sprintf("buildPrepareRequests 一次最多返回 %d 个请求描述", pluginproto.MaxPrepareRequests)
+	if !strings.Contains(got, want) {
+		t.Fatalf("后台提示词缺少当前宿主限制：%s", want)
 	}
 }
 

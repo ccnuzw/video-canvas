@@ -175,6 +175,10 @@ describe("协议插件编写提示词：核心 + 进阶附录", () => {
     expect(addendum).toContain("其他地址不会带 Key");
   });
 
+  test("附录里的准备请求上限与插件契约一致", () => {
+    expect(addendum).toContain("buildPrepareRequests(ctx) 返回请求描述数组（≤16 个）");
+  });
+
   test("文本里没有反引号和 ${，不会破坏模板字符串", () => {
     expect(PLUGIN_AUTHORING_PROMPT).not.toContain("`");
     expect(PLUGIN_AUTHORING_PROMPT).not.toContain("${");

@@ -15,6 +15,8 @@ import (
 // update.sh 是升级和回退的唯一入口，出错时直接影响线上数据，所以用一个假的 docker 命令把它整条流程跑一遍：
 // 假 docker 记下每次调用，按测试设定的文件决定拉镜像、备份、健康检查的结果，不需要 Docker 环境。
 
+const diskSpace = "Filesystem 1024-blocks Used Available Capacity Mounted on\noverlay 40000000 10000000 30000000 25% /\n"
+
 const fakeDocker = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_DIR/calls.log"
 rc() { cat "$FAKE_DIR/$1" 2>/dev/null || echo "${2:-0}"; }
@@ -33,6 +35,7 @@ case "$1" in
         esac ;;
       exec)
         case "$*" in
+          'exec -T postgres df -Pk /') printf '%s' '` + diskSpace + `' ;;
           *pg_dump*) printf 'PGDMP-fake-dump' ;;
           *wget*) cat "$FAKE_DIR/health_json" ;;
         esac ;;
@@ -66,6 +69,8 @@ func newEnv(t *testing.T) *env {
 	}
 	write(filepath.Join(e.bin, "docker"), fakeDocker, 0o755)
 	write(filepath.Join(e.bin, "curl"), "#!/bin/sh\nexit 22\n", 0o755) // 取不到新版 compose 文件：沿用本地的
+	// 升级前检查部署盘的余量，测试使用固定值以免受宿主机磁盘用量影响。
+	write(filepath.Join(e.bin, "df"), "#!/bin/sh\nprintf '%s' '"+diskSpace+"'\n", 0o755)
 	envFile := "IMAGE_TAG=1.0.0\nPOSTGRES_USER=postgres\nPOSTGRES_DB=video_canvas\nAGENT_SERVICE_TOKEN=" + strings.Repeat("a", 64) + "\n"
 	write(filepath.Join(e.root, ".env"), envFile, 0o644)
 	write(filepath.Join(e.root, "docker-compose.yml"), "services: {}\n", 0o644)

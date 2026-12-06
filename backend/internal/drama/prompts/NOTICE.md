@@ -7,7 +7,8 @@
 - shuohao-skills：<https://github.com/eternityspring/shuohao-skills>；大纲、分集剧本、人物与音色字段设计参考；Apache License, Version 2.0。许可证原文：<https://github.com/eternityspring/shuohao-skills/blob/main/LICENSE>，标准许可文本：<https://www.apache.org/licenses/LICENSE-2.0>。本项目重写了相关表达，并改用本项目结构化输入输出；未复制上游文件或模板。
 
 - manju-laoli-skill：<https://github.com/lixiaoxiao9888-create/manju-laoli-skill>；短剧剧本格式与对白口语化、角色 / 场景 / 道具三表提取与复用判定、资产图构图，以及 Seedance 站位声明、光影单一基准、禁比喻修辞、对白语气位和 MiniMax H3 字段与硬约束的思路参考（`storyboard_draft.md`、`storyboard_format.md`、`adapt_h3.md`、`adapt_generic.md`、`scripts_draft.md`、`breakdown_draft.md`、`breakdown_format.md`、`asset_prompts_draft.md`、`asset_prompts_format.md`）；MIT License。版权声明：Copyright (c) 2026 Short-Drama Director Suite contributors。许可证原文：<https://github.com/lixiaoxiao9888-create/manju-laoli-skill/blob/main/LICENSE>。本项目用自己的话重写，改用本项目 JSON 契约，未复制上游文件。确认许可证日期：2026-11-04。
-- 另有本机 h3-prompt-writing 技能与 dexhunter/seedance2-skill 仅用于对照字段结构和写法思路，许可证未确认，未复制其文本。
+- MiniMax H3 官方写作指南：<https://github.com/MiniMax-AI/MiniMax-H3/tree/main/skills/h3-prompt-writing>（`references/base-en.txt` 文生 / 首尾帧模式、`references/ref-en.txt` 全参考模式；与 HuggingFace `MiniMaxAI/MiniMax-H3` 的 `docs/VIDEO_PROMPT_WRITING_GUIDE_{base,ref}_en.md` 内容一致，核对日期：2026-11-26）。`adapt_h3.md` 的两种写法、段落顺序、标签与写法规则依据该指南，用本项目的话重写并改用本项目 JSON 契约，未复制指南正文；字段名、段名、`<Subject N>` 等标签和 `fully_preserved` 等关系标记是 H3 的输入格式，按原样使用。该仓库随模型以 MiniMax H3 Community License Agreement 发布：<https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE>。
+- dexhunter/seedance2-skill 仅用于对照字段结构和写法思路，许可证未确认，未复制其文本。
 
 huobao-drama 使用 CC BY-NC-SA 4.0；本目录不使用、不改编、不复制该项目的任何文本。
 

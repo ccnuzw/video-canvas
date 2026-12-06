@@ -71,7 +71,7 @@ non_diegetic_music:
 - 每镜写足：构图与景别、主体外貌与位置、动作的发力过程、场景与光线、运镜（Push In / Pull Out / Pan / Tilt / Tracking Shot / Static Shot 等，加幅度和速度）、此刻的声音。
 - 商品第一次清楚出现时写 `<Subject 1>` 并点明外观来自商品图；画面里每一件商品都是 `<Subject 1>`，件数照原稿写明。
 - 有模特图时，出镜人物就是 `<Subject 2>`，第一次出现写清外貌来自模特图，之后沿用标签。
-- 旁白：人物面向镜头说话的镜头写 `<Subject 2> (S1) says to the camera: <d>[Chinese] 原文</d>`；人物没在说话的镜头写 `The presenter's voice (S1) says in an off-screen voiceover: <d>[Chinese] 原文</d>`，并写明画面中人物嘴唇闭合。没有模特图时用稳定的嗓音描述加 `(S1)`。全片只有 S1 一个开口者，首次出现写清嗓音（性别、年龄感、音色、语速）。旁白原文一字不改。
+- 旁白：人物面向镜头说话的镜头写 `<Subject 2> (S1) says to the camera: <d>[Chinese] 原文</d>`；人物没在说话的镜头写 `<Subject 2> (S1) says in an off-screen voiceover: <d>[Chinese] 原文</d>`，并写明画面中人物嘴唇闭合。没有模特图时用稳定的嗓音描述加 `(S1)`，画外音写成 `The presenter with a warm, clear female voice (S1) says in an off-screen voiceover: <d>[Chinese] 原文</d>`。全片只有 S1 一个开口者，首次出现写清嗓音（性别、年龄感、音色、语速）。旁白原文一字不改。
 - 只写画面与声音里有什么，不写否定句，不写工作流用语，不用比喻。成片没有字幕：画面里除商品包装本身印的字以外没有任何文字。
 
 ### overall_soundscape

@@ -66,9 +66,10 @@ func (s *DramaSegmentService) Adapt(ctx context.Context, userID, sid uint64, req
 	defer s.adapting.Delete(key)
 	// 转写是一次同步运行：开始、每次模型调用、结束都进日志，run_id 是片段编号
 	ctx, run := logger.BeginRun(ctx, logger.RunRef{Kind: "adapt", ID: idcodec.Encode(sid), UserID: userID})
-	run.Start(zap.String("format", req.Format), zap.Int("seconds", row.Seconds), zap.String("drama_id", idcodec.Encode(p.ID)))
+	run.Start(zap.String("format", req.Format), zap.String("mode", req.Mode), zap.Int("seconds", row.Seconds), zap.String("drama_id", idcodec.Encode(p.ID)))
 	source := row.Prompt
-	out, credits, modelKey, err := s.adapter.AdaptSegment(ctx, p, req.Format, drama.AdaptInput{Source: source, Seconds: row.Seconds, Ratio: p.Ratio})
+	in := drama.AdaptInput{Source: source, Seconds: row.Seconds, Ratio: p.Ratio, Mode: req.Mode, Refs: adaptRefs(req.Refs)}
+	out, credits, modelKey, err := s.adapter.AdaptSegment(ctx, p, req.Format, in)
 	if err != nil {
 		endAdapt(run, err)
 		return nil, err
@@ -104,6 +105,18 @@ func (s *DramaSegmentService) Adapt(ctx context.Context, userID, sid uint64, req
 	run.End(logger.StatusSucceeded, zap.Int("credits", credits))
 	// 5. 推送完整视图：转写可能耗时几十秒，用户离开片段再回来也能看到结果
 	return s.changedView(ctx, userID, sid)
+}
+
+// adaptRefs 把请求里的引用提示换成转写输入；没传为 nil。
+func adaptRefs(hints []model.AdaptRefHint) []drama.AdaptAsset {
+	if len(hints) == 0 {
+		return nil
+	}
+	out := make([]drama.AdaptAsset, len(hints))
+	for i, h := range hints {
+		out[i] = drama.AdaptAsset{NodeID: h.NodeID, Type: h.Type, Image: h.Image, Voice: h.Voice}
+	}
+	return out
 }
 
 // editAdaptation 手改一份已有的转写稿：标记 edited，指纹保持不变（过期与否仍按原稿判断）。
