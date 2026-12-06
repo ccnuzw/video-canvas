@@ -112,7 +112,7 @@ export const buildAvatarForm = (file: Blob, fileName: string) => {
 export const getMe = async () => mapMe(await service.get<BackendMeDto>("/me"));
 
 export const getMeStorageUsage = async () => {
-  const usage = await service.get<StorageUsage | null>("/me/storage");
+  const usage = await service.get<StorageUsage | null>("/me/storage", undefined, { silent: true });
   if (
     !usage ||
     typeof usage.used_bytes !== "string" ||

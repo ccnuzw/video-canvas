@@ -3,6 +3,7 @@ package repository_test
 import (
 	"context"
 	"errors"
+	"reflect"
 	"sync"
 	"testing"
 	"time"
@@ -203,7 +204,11 @@ func TestUserRepository_ListAdmin(t *testing.T) {
 		if ra.Balance != 50 || ra.Frozen != 8 || !ra.HasCreditAccount || ra.ActiveTasks != 2 {
 			t.Fatalf("alice 视图不对：%+v", ra)
 		}
-		if ra.StorageUsage != (model.StorageUsage{UsedBytes: 4196, AssetCount: 1}) || rows[0].StorageUsage != (model.StorageUsage{}) {
+		aliceUsage := model.StorageUsage{UsedBytes: 4196, AssetCount: 1, Breakdown: &model.StorageUsageBreakdown{
+			Categories: []model.StorageUsageCategory{{Kind: "other", UsedBytes: 4196, AssetCount: 1}},
+		}}
+		emptyUsage := model.StorageUsage{Breakdown: &model.StorageUsageBreakdown{Categories: []model.StorageUsageCategory{}}}
+		if !reflect.DeepEqual(ra.StorageUsage, aliceUsage) || !reflect.DeepEqual(rows[0].StorageUsage, emptyUsage) {
 			t.Fatalf("列表用量：%+v", rows)
 		}
 		if rows[0].HasCreditAccount || rows[0].Balance != 0 || rows[0].MaxActiveTasks == nil || *rows[0].MaxActiveTasks != 4 {

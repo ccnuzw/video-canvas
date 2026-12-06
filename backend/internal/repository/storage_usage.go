@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"math"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -14,25 +15,57 @@ func assetUsageBy(db *gorm.DB, column string, ids []uint64) (map[uint64]model.St
 	if len(ids) == 0 {
 		return usage, nil
 	}
-	var rows []struct {
-		ID                 uint64
-		model.StorageUsage `gorm:"embedded"`
-	}
+	var rows []storageUsageRow
 	err := db.Model(&model.Asset{}).
-		Select(column+` AS id,
-			COALESCE(SUM(byte_size) FILTER (WHERE byte_size > 0), 0) AS used_bytes,
+		Select(column+` AS id, CASE
+			WHEN public_url <> '' THEN 'external'
+			WHEN kind IN ('image', 'video', 'audio') THEN kind
+			WHEN kind IN ('text', 'document') THEN 'text'
+			ELSE 'other' END AS category,
+			LEAST(COALESCE(SUM(byte_size) FILTER (WHERE byte_size > 0), 0), 9223372036854775807)::bigint AS used_bytes,
 			COUNT(*) AS asset_count,
 			COUNT(*) FILTER (WHERE byte_size <= 0) AS unknown_size_count`).
 		Where(clause.IN{Column: clause.Column{Name: column}, Values: storageUsageIDs(ids)}).
-		Where("public_url = '' AND source <> ?", model.AssetSourceOfficial).
-		Group(column).Scan(&rows).Error
+		Where("public_url <> '' OR (public_url = '' AND source <> ?)", model.AssetSourceOfficial).
+		Group(column + ", category").Order("category").Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}
+	for _, id := range ids {
+		usage[id] = model.StorageUsage{Breakdown: &model.StorageUsageBreakdown{Categories: []model.StorageUsageCategory{}}}
+	}
 	for _, row := range rows {
-		usage[row.ID] = row.StorageUsage
+		usage[row.ID] = addStorageUsageRow(usage[row.ID], row)
 	}
 	return usage, nil
+}
+
+type storageUsageRow struct {
+	ID                 uint64
+	Category           string
+	model.StorageUsage `gorm:"embedded"`
+}
+
+func addStorageUsageRow(usage model.StorageUsage, row storageUsageRow) model.StorageUsage {
+	if row.Category == "external" {
+		usage.Breakdown.ExternalReferenceCount = row.AssetCount
+		return usage
+	}
+	usage.UsedBytes += min(math.MaxInt64-usage.UsedBytes, row.UsedBytes)
+	usage.AssetCount += row.AssetCount
+	usage.UnknownSizeCount += row.UnknownSizeCount
+	usage.Breakdown.Categories = append(usage.Breakdown.Categories, model.StorageUsageCategory{
+		Kind: row.Category, UsedBytes: row.UsedBytes, AssetCount: row.AssetCount, UnknownSizeCount: row.UnknownSizeCount,
+	})
+	return usage
+}
+
+func accountStorageBreakdown(db *gorm.DB, userID uint64, usage *model.StorageUsage) error {
+	byUser, err := assetUsageBy(db, "user_id", []uint64{userID})
+	if err == nil {
+		usage.Breakdown = byUser[userID].Breakdown
+	}
+	return err
 }
 
 func storageUsageIDs(ids []uint64) []any {
