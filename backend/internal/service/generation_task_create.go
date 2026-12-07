@@ -80,6 +80,10 @@ func (s *GenerationTaskService) Create(ctx context.Context, userID uint64, idemp
 	if err != nil {
 		return nil, err
 	}
+	snap, err = s.requireGenerationFiling(inputCtx, userID, snap, input, req.RequiredFiledImageIDs)
+	if err != nil {
+		return nil, err
+	}
 
 	// 5. 生成数量必须与节点数一致；计价（每个任务的积分）在拆分前算，生成数量参数本身不交给插件
 	caps := snap.Model.Capabilities
@@ -141,7 +145,7 @@ func sameCollaborationGenerationNode(nodes []string) bool {
 
 // collaborationGenerationRequestHash 固定协作生成的原始请求正文，模型下线后仍可验证重试。
 func collaborationGenerationRequestHash(req *model.CreateGenerationTaskReq) (string, error) {
-	if req.Collaboration == nil {
+	if req.Collaboration == nil && len(req.RequiredFiledImageIDs) == 0 {
 		return "", nil
 	}
 	body, err := json.Marshal(req)
@@ -154,8 +158,8 @@ func collaborationGenerationRequestHash(req *model.CreateGenerationTaskReq) (str
 
 // matchCollaborationGenerationRequest 拒绝跨画布、跨版本或使用不同输入的幂等键重用。
 func matchCollaborationGenerationRequest(task *model.GenerationTask, hash string) error {
-	if task != nil && (hash != "" || task.CollaborationEpoch != 0) && task.CollaborationRequestHash != hash {
-		return errcode.ErrCanvasConflict.WithMsg("生成请求编号已用于不同的协作生成内容")
+	if task != nil && task.CollaborationRequestHash != hash {
+		return errcode.ErrCanvasConflict.WithMsg("生成请求编号已用于不同的生成内容")
 	}
 	return nil
 }

@@ -14,6 +14,8 @@ import type { CanvasEdge, CanvasNode, FlowNode } from "@/types";
 
 import { CutEditorProvider } from "./cut-editor";
 import { CanvasZoomRuler } from "./canvas-zoom-ruler";
+import { CanvasFilingProvider } from "./canvas-filing";
+import { ImageFilingBadgeViewport } from "./image-filing-badge";
 import { canvasEdgeTypes, canvasNodeTypes } from "./renderers";
 import { CANVAS_MIN_ZOOM } from "./viewport";
 
@@ -22,6 +24,7 @@ export function CanvasWorkspace({
   tool,
   aside,
   contentNodes,
+  filing,
   children,
   ...rootProps
 }: ComponentProps<"div"> & {
@@ -29,6 +32,7 @@ export function CanvasWorkspace({
   tool?: string;
   aside?: ReactNode;
   contentNodes?: CanvasNode[];
+  filing?: { nodes: FlowNode[]; locate: (id: string) => boolean };
 }) {
   const audioIds = useMemo(() => audioIdsOfNodes(contentNodes ?? []), [contentNodes]);
   const unavailableAudio = useAudioAvailability(audioIds, contentNodes !== undefined);
@@ -41,7 +45,13 @@ export function CanvasWorkspace({
           data-canvas-root
           className="bg-canvas relative h-full min-w-0 flex-1 overflow-hidden"
         >
-          <CutEditorProvider>{children}</CutEditorProvider>
+          <CutEditorProvider>
+            {filing ? (
+              <CanvasFilingProvider {...filing}>{children}</CanvasFilingProvider>
+            ) : (
+              children
+            )}
+          </CutEditorProvider>
         </div>
         {aside}
       </div>
@@ -79,6 +89,7 @@ export function CanvasFlowSurface({
     >
       <CanvasBackgroundLayer background={background} />
       <CanvasZoomRuler />
+      <ImageFilingBadgeViewport />
       {children}
       {minimap && (
         <div

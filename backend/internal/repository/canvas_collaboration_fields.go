@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"math"
 	"reflect"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -24,6 +25,7 @@ type collaborationFields struct {
 }
 
 const collaborationOutputField = "data.activeOutputId"
+const collaborationFiledImages = "data.filedImageRefs"
 
 func validateCollaborationBatch(batch CanvasCollaborationBatch) error {
 	if batch.GuardGenerationInputs && !singleGenerationConfirmation(batch.Changes) {
@@ -125,6 +127,8 @@ func validCollaborationField(kind, name string, value json.RawMessage) bool {
 		return kind == "node" && validCollaborationText(value, 255)
 	case "data.params":
 		return kind == "node" && validCollaborationParams(value)
+	case collaborationFiledImages:
+		return kind == "node" && validCollaborationFiledImages(value)
 	case "data.character", "data.scene", "data.storyboard", collaborationTimelineField, collaborationManualReferences:
 		return kind == "node" && validCollaborationStructured(name, value)
 	case collaborationAssetField:
@@ -145,6 +149,30 @@ func validCollaborationField(kind, name string, value json.RawMessage) bool {
 	default:
 		return false
 	}
+}
+
+func validCollaborationFiledImages(value json.RawMessage) bool {
+	var refs []string
+	if json.Unmarshal(value, &refs) != nil || len(refs) > model.MaxFilingBatchSize*4 {
+		return false
+	}
+	for _, ref := range refs {
+		kind, key, _ := strings.Cut(ref, ":")
+		switch kind {
+		case "source":
+			if !validCollaborationRecordID(key) {
+				return false
+			}
+		case "asset":
+			id, err := strconv.ParseUint(key, 10, 64)
+			if err != nil || id == 0 || key != strconv.FormatUint(id, 10) {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func validCollaborationParams(value json.RawMessage) bool {

@@ -188,6 +188,7 @@ func (e *Executor) Submit(ctx context.Context, snap *provider.Snapshot, in provi
 			req.timeout = d
 		}
 	}
+	o.requiredFiled = requiredFiledImages(snap.RequiredFiledImageIDs)
 	resp, err := o.execute(ctx, req, "submit")
 	if err != nil {
 		return nil, err
@@ -585,6 +586,9 @@ func (o *operation) execute(ctx context.Context, b *builtRequest, phase string) 
 		return hookResponse{}, err
 	}
 	defer cleanup()
+	if err := o.checkRequiredFiledImages(); err != nil {
+		return hookResponse{}, err
+	}
 	resp, err := o.e.client().Do(req)
 	if err != nil {
 		if sent.Load() {
@@ -1040,6 +1044,9 @@ func (o *operation) resolveRef(ctx context.Context, ref fileRef) (any, error) {
 	id, ok := o.media[ref.field]
 	if !ok {
 		return nil, pluginFaultf("文件引用 input:%s 不是任务输入中的媒体字段", ref.field)
+	}
+	if _, required := o.requiredFiled[id]; required && strings.HasPrefix(ref.field, "images.") {
+		return o.resolveRequiredFiledImage(ctx, ref, id)
 	}
 	// 插件声明这里接受上游素材引用（filed）时，真人库里备案可用的图片直接换成 asset://：
 	// 方舟对含真人人脸的参考图只认已备案素材，传普通地址会被输入风控拦下。没备案的照常往下走。

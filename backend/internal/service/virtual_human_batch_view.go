@@ -153,6 +153,9 @@ func makeFilingBatchItemView(batch model.FilingBatch, item model.FilingBatchItem
 	case image.ID == 0:
 		view.State = "removed"
 	default:
+		if image.AssetID != item.AssetID {
+			view.CurrentAssetID = image.AssetID
+		}
 		status := filingImageView(image, nil)
 		view.State, view.NextAt, view.UpdatedAt, view.Diagnostic = filingBatchState(batch, image), status.NextAt, &image.UpdatedAt, status.Diagnostic
 		view.Phase = image.FilingPhase

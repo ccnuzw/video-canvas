@@ -190,6 +190,7 @@ func NewApp(cfg *config.Config) (*App, error) {
 	// 生成任务：提交 / 对账 / 取消 / 积分事务
 	taskRepo := repository.NewGenerationTaskRepository(db)
 	taskSvc := service.NewGenerationTaskService(service.GenerationTaskDeps{
+		FiledAssets: filedAssets,
 		Repo:        taskRepo,
 		Registry:    aiCfgSvc,
 		Executor:    executor,
@@ -324,7 +325,8 @@ func NewApp(cfg *config.Config) (*App, error) {
 	aiChannelSvc.UseFilingGroups(arkAssets, arkAssets)
 	filedAssets.UseFiling(aiChannelSvc, arkAssets)
 	virtualHumans := service.NewVirtualHumanService(service.VirtualHumanDeps{
-		Repo: virtualHumanRepo, Canvases: canvasProjectRepo, Assets: assetSvc, AssetRows: assetRepo, Views: assetSvc,
+		Registry: aiCfgSvc,
+		Repo:     virtualHumanRepo, Canvases: canvasProjectRepo, Assets: assetSvc, AssetRows: assetRepo, Views: assetSvc,
 		Filing: aiChannelSvc, Client: arkAssets,
 		Batches:  virtualHumanRepo,
 		Workflow: &service.FilingWorkflow{Store: virtualHumanRepo, Client: arkAssets, LoadTargetKeys: aiChannelSvc.LoadFilingKeys},

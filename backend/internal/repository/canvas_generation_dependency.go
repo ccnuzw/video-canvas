@@ -52,7 +52,7 @@ func generationDependencyChanged(record model.CanvasCollaborationRecord, target 
 	}
 	keys := []string{"$created", "$restored", "data.text", "data.assetId", "data.activeOutputId", "data.character", "data.status"}
 	if record.RecordID == target {
-		keys = []string{"$created", "$restored", "data.prompt", "data.model", "data.params", "data.character", collaborationManualReferences}
+		keys = []string{"$created", "$restored", "data.prompt", "data.model", "data.params", "data.character", collaborationManualReferences, collaborationFiledImages}
 	}
 	for _, field := range keys {
 		if versions[field] > revision {

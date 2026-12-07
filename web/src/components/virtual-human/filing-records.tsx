@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import type { AssetDto } from "@/api/asset/type";
 import {
   actOnFilingBatch,
   exportFilingBatch,
@@ -11,6 +12,7 @@ import {
   type FilingBatchPage,
 } from "@/api/virtual-human/filing-batch";
 import { DialogSession } from "@/components/dialog-session";
+import { AssetCover } from "@/components/assets/asset-card";
 import { Button } from "@/components/ui/button";
 import { HumanDetailDialog } from "@/components/virtual-human/human-detail-dialog";
 import type { useVirtualHumans } from "@/hooks/use-virtual-humans";
@@ -35,6 +37,9 @@ type FilingRecordsProps = {
   onClose: () => void;
   onHuman?: (id: string, replaceImageId?: string) => void;
   humans?: ReturnType<typeof useVirtualHumans>;
+  /** 按素材 ID 查找批次图片的缩略图。 */
+  previewAssets?: ReadonlyMap<string, AssetDto>;
+  onImageReplaced?: (previous: AssetDto, next: AssetDto) => void;
 };
 
 const filters: { id: FilingBatchFilter; label: string }[] = [
@@ -44,7 +49,15 @@ const filters: { id: FilingBatchFilter; label: string }[] = [
   { id: "finished", label: "已完成" },
 ];
 
-export function FilingRecords({ open, onClose, onHuman, humans, seed }: FilingRecordsProps) {
+export function FilingRecords({
+  open,
+  onClose,
+  onHuman,
+  humans,
+  seed,
+  previewAssets,
+  onImageReplaced,
+}: FilingRecordsProps) {
   const [destination, setDestination] = useState<{ id: string; imageId?: string } | null>(null);
   const list = humans?.humans ?? [];
   const openHuman = humans
@@ -59,7 +72,12 @@ export function FilingRecords({ open, onClose, onHuman, humans, seed }: FilingRe
       <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
         <SheetContent className="w-full max-w-full sm:w-[33rem] sm:max-w-[33rem]">
           <DialogSession open={open}>
-            <FilingRecordsBody seed={seed} onHuman={openHuman} open={open} />
+            <FilingRecordsBody
+              seed={seed}
+              onHuman={openHuman}
+              open={open}
+              previewAssets={previewAssets}
+            />
           </DialogSession>
         </SheetContent>
       </Sheet>
@@ -72,6 +90,13 @@ export function FilingRecords({ open, onClose, onHuman, humans, seed }: FilingRe
           replaceImageId={destination?.imageId}
           onClose={() => setDestination(null)}
           onChange={humans.upsert}
+          onImageReplaced={
+            onImageReplaced &&
+            ((previous, next) => {
+              setDestination(null);
+              onImageReplaced(previous, next);
+            })
+          }
           onRemoved={(id) => {
             setDestination(null);
             humans.drop(id);
@@ -82,7 +107,14 @@ export function FilingRecords({ open, onClose, onHuman, humans, seed }: FilingRe
   );
 }
 
-function FilingRecordsBody({ open, seed, onHuman }: Omit<FilingRecordsProps, "onClose">) {
+export function FilingRecordsBody({
+  open,
+  seed,
+  onHuman,
+  previewAssets,
+  assetIds,
+  embedded,
+}: Omit<FilingRecordsProps, "onClose"> & { assetIds?: ReadonlySet<string>; embedded?: boolean }) {
   const [batch, setBatch] = useState(seed ?? null);
   const [page, setPage] = useState<FilingBatchPage | null>(null);
   const [filter, setFilter] = useState<FilingBatchFilter>("all");
@@ -91,10 +123,28 @@ function FilingRecordsBody({ open, seed, onHuman }: Omit<FilingRecordsProps, "on
   const [refresh, setRefresh] = useState(0);
   const id = batch?.id;
   const summary = batch && filingBatchSummary(batch.items);
+  const visibleBatches = page?.items.filter(
+    (item) => !assetIds || item.items.some((row) => assetIds.has(row.asset_id)),
+  );
   const running =
     summary &&
     (summary.running - summary.processingAwaitingRefresh > (batch.paused ? summary.queued : 0) ||
       summary.uncertain + summary.processingAwaitingRefresh > summary.refresh);
+
+  useEffect(() => {
+    if (!open || !seed) return;
+    let active = true;
+    getFilingBatch(seed.id, true)
+      .then((next) => {
+        if (active) setBatch((current) => (current === seed ? next : current));
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, seed]);
 
   useEffect(() => {
     if (!open || id) return;
@@ -173,12 +223,16 @@ function FilingRecordsBody({ open, seed, onHuman }: Omit<FilingRecordsProps, "on
 
   return (
     <>
-      <SheetHeader>
-        <SheetTitle>备案记录</SheetTitle>
-        <SheetDescription>
-          {batch ? `提交于 ${formatTime(batch.created_at)}` : "查看已提交的批次和需要处理的图片。"}
-        </SheetDescription>
-      </SheetHeader>
+      {!embedded && (
+        <SheetHeader>
+          <SheetTitle>备案记录</SheetTitle>
+          <SheetDescription>
+            {batch
+              ? `提交于 ${formatTime(batch.created_at)}`
+              : "查看已提交的批次和需要处理的图片。"}
+          </SheetDescription>
+        </SheetHeader>
+      )}
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-4 pb-4">
         {failed && (
           <Button
@@ -269,7 +323,7 @@ function FilingRecordsBody({ open, seed, onHuman }: Omit<FilingRecordsProps, "on
                 </Button>
               )}
             </div>
-            <FilingResultRows batch={batch} onHuman={onHuman} />
+            <FilingResultRows batch={batch} onHuman={onHuman} previewAssets={previewAssets} />
           </>
         ) : (
           <>
@@ -293,11 +347,11 @@ function FilingRecordsBody({ open, seed, onHuman }: Omit<FilingRecordsProps, "on
               ))}
             </div>
             {!page && !failed && <p className="text-muted-foreground text-sm">正在加载记录…</p>}
-            {page?.items.length === 0 && (
+            {visibleBatches?.length === 0 && (
               <p className="text-muted-foreground text-sm">没有符合条件的记录。</p>
             )}
             <ul className="divide-y">
-              {page?.items.map((row) => (
+              {visibleBatches?.map((row) => (
                 <li key={row.id}>
                   <button
                     className="hover:bg-muted focus-visible:ring-ring w-full rounded p-2 text-left text-sm focus-visible:ring-2"
@@ -325,9 +379,12 @@ function FilingRecordsBody({ open, seed, onHuman }: Omit<FilingRecordsProps, "on
 export function FilingResultRows({
   batch,
   onHuman,
+  previewAssets,
 }: {
   batch: FilingBatch;
   onHuman?: (id: string, replaceImageId?: string) => void;
+  /** 素材缩略图，可从当前角色形象或真人库取得。 */
+  previewAssets?: ReadonlyMap<string, AssetDto>;
 }) {
   const [only, setOnly] = useState<"all" | "attention" | "running">("all");
   const rows = batch.items
@@ -362,39 +419,58 @@ export function FilingResultRows({
       </div>
       {rows.length === 0 && <p className="text-muted-foreground text-sm">没有符合条件的图片。</p>}
       <ul className="divide-y text-sm">
-        {rows.map(({ item, index }) => (
-          <li key={`${item.asset_id}-${index}`} className="space-y-1.5 py-2.5">
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="font-medium">
-                {item.name || item.asset_id}
-                {item.channel ? ` · ${item.channel}` : ""}
-              </span>
-              <span>
-                {filingItemLabel(item.state === "failed" ? (item.phase ?? item.state) : item.state)}
-              </span>
-            </div>
-            <FilingResultDetail item={item} />
-            {item.human_id && item.state !== "removed" && onHuman && (
-              <Button variant="ghost" size="sm" onClick={() => onHuman(item.human_id!)}>
-                查看真人
-              </Button>
-            )}
-            {onHuman &&
-              item.human_id &&
-              item.image_id &&
-              item.state === "failed" &&
-              item.can_replace !== false &&
-              !item.can_retry && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onHuman(item.human_id!, item.image_id)}
-                >
-                  换图
+        {rows.map(({ item, index }) => {
+          const asset = previewAssets?.get(item.current_asset_id ?? item.asset_id);
+          return (
+            <li key={`${item.asset_id}-${index}`} className="space-y-1.5 py-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {asset && (
+                  <div
+                    aria-hidden="true"
+                    className="bg-muted relative size-10 shrink-0 overflow-hidden rounded"
+                  >
+                    <AssetCover asset={asset} />
+                  </div>
+                )}
+                <span className="font-medium">
+                  {item.name || item.asset_id}
+                  {item.channel ? ` · ${item.channel}` : ""}
+                  {item.current_asset_id && (
+                    <span className="text-muted-foreground text-xs">
+                      {" "}
+                      · 已换图（原素材 {item.asset_id}）
+                    </span>
+                  )}
+                </span>
+                <span className="ml-auto">
+                  {filingItemLabel(
+                    item.state === "failed" ? (item.phase ?? item.state) : item.state,
+                  )}
+                </span>
+              </div>
+              {(item.state !== "active" || !previewAssets) && <FilingResultDetail item={item} />}
+              {item.human_id && item.state !== "removed" && onHuman && (
+                <Button variant="ghost" size="sm" onClick={() => onHuman(item.human_id!)}>
+                  查看真人
                 </Button>
               )}
-          </li>
-        ))}
+              {onHuman &&
+                item.human_id &&
+                item.image_id &&
+                item.state === "failed" &&
+                item.can_replace === true &&
+                !item.can_retry && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onHuman(item.human_id!, item.image_id)}
+                  >
+                    换图
+                  </Button>
+                )}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

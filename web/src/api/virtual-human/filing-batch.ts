@@ -7,6 +7,8 @@ export type FilingBatchInput = {
   request_key?: string;
   /** 选定渠道，省略时使用所有可用渠道。 */
   channels?: string[];
+  /** 使用此模型当前的生成渠道。 */
+  model_key?: string;
   mode: FilingBatchMode;
   human_id?: string;
   name?: string;
@@ -33,6 +35,8 @@ export type FilingBatchItem = {
   /** 这条备案记录所在渠道。 */
   channel?: string;
   asset_id: string;
+  /** 换图后的素材，原始提交的素材仍保留在 asset_id。 */
+  current_asset_id?: string;
   image_id?: string;
   human_id?: string;
   name: string;

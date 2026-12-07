@@ -17,9 +17,13 @@ const SHORT_FLAGS: Record<string, string> = { o: "output" };
 const MULTI_FLAGS = new Set<string>([
   "param",
   "ref-image",
+  "require-filed-image",
   "ref-video",
   "ref-audio",
   "assets",
+  "asset-ids",
+  "channel",
+  "image",
   "seqs",
   "to",
   "mention",

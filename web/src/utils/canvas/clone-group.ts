@@ -17,6 +17,15 @@ function cloneData(data: CanvasNodeData): CanvasNodeData {
   return next;
 }
 
+function remapFilingRefs(data: CanvasNodeData, sources: Map<string, string> | undefined) {
+  if (!data.filedImageRefs) return;
+  data.filedImageRefs = data.filedImageRefs.flatMap((ref) => {
+    if (!ref.startsWith("source:")) return [ref];
+    const source = sources?.get(ref.slice("source:".length));
+    return source ? [`source:${source}`] : [];
+  });
+}
+
 /**
  * 把一组节点和它们之间的连线复制一份，整体平移 offset，新副本处于选中状态。
  * 给了 onCanvas（画布上眼下的节点）就按「X 副本」「X 副本二」起名，避开已有的名字；
@@ -31,6 +40,27 @@ export function cloneGroup(
 ) {
   const ids = new Map(source.nodes.map((node) => [node.id, crypto.randomUUID()]));
   const used = onCanvas?.map((node) => node.data.label) ?? [];
+  const alive = onCanvas && new Set(onCanvas.map((node) => node.id));
+  const incoming = new Map<string, Map<string, string>>();
+  const edges = source.edges.flatMap((edge) => {
+    const target = ids.get(edge.target);
+    const clonedSource = ids.get(edge.source);
+    if (!target || (!clonedSource && alive && !alive.has(edge.source))) return [];
+    const nextSource = clonedSource ?? edge.source;
+    const sources = incoming.get(target) ?? new Map<string, string>();
+    sources.set(edge.source, nextSource);
+    incoming.set(target, sources);
+    return [
+      {
+        ...edge,
+        ...ANIMATED_EDGE_OPTIONS,
+        id: crypto.randomUUID(),
+        source: nextSource,
+        target,
+        selected: false,
+      },
+    ];
+  });
   const nodes = source.nodes.map((node): FlowNode => {
     const id = ids.get(node.id) as string;
     const label = onCanvas ? copyLabels(node.data.label, used, 1)[0] : node.data.label;
@@ -53,6 +83,7 @@ export function cloneGroup(
       };
     }
     const data = cloneData(node.data);
+    remapFilingRefs(data, incoming.get(id));
     data.label = label;
     return {
       id,
@@ -63,18 +94,6 @@ export function cloneGroup(
       data,
     };
   });
-  // 引用连线：源头不在这次复制里，副本仍连回原来的源头；画布上已经没有那个源头就不连
-  const alive = onCanvas && new Set(onCanvas.map((node) => node.id));
-  const edges = source.edges
-    .filter((edge) => ids.has(edge.source) || !alive || alive.has(edge.source))
-    .map((edge) => ({
-      ...edge,
-      ...ANIMATED_EDGE_OPTIONS,
-      id: crypto.randomUUID(),
-      source: ids.get(edge.source) ?? edge.source,
-      target: ids.get(edge.target) as string,
-      selected: false,
-    }));
   // xyflow 要求父节点在子节点之前
   return {
     nodes: [...nodes.filter(isGroupNode), ...nodes.filter((node) => !isGroupNode(node))],

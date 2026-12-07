@@ -17,6 +17,11 @@ import { ANIMATED_EDGE_OPTIONS, REMOTE_KIND_OF_NODE } from "@/constants/canvas";
 import { useCreditsStore } from "@/store/credits";
 import { useTask, useTasksStore } from "@/store/tasks";
 import type { CanvasEdge, CanvasNode, CanvasNodeData, ParamAsset } from "@/types";
+import {
+  canvasFilingImages,
+  isCanvasFilingRequired,
+  type CanvasFilingImage,
+} from "@/utils/virtual-human/canvas-filing";
 import { isGenerating } from "@/utils/canvas/outputs";
 import { mentionableNodes, opForLink, unlinkSource } from "@/utils/canvas/link-rule";
 import { withoutOutpaintSource } from "@/utils/canvas/outpaint-node";
@@ -425,6 +430,9 @@ export function useTaskNode(
       const outcome = await generation.submit({
         modelKey: model.key,
         input,
+        requiredFiledImageIds: canvasFilingImages(input, bindings.images)
+          .filter((image) => isCanvasFilingRequired(image, data.filedImageRefs))
+          .map((image) => image.id),
         currentSrc: data.src,
         count: price?.count ?? 1,
         // Token 计费的预估不含固定系统提示（画布拿不到），和后端本来就会不同，不比对
@@ -435,7 +443,16 @@ export function useTaskNode(
       setSubmitError(outcome.error.message);
       return outcome.error.message;
     },
-    [blockedReason, built.input, data.src, generation, model, price],
+    [
+      blockedReason,
+      built.input,
+      bindings.images,
+      data.filedImageRefs,
+      data.src,
+      generation,
+      model,
+      price,
+    ],
   );
 
   /** 取消本节点全部进行中的任务（一批任务时是 pendingTaskIds，否则是 taskId）；已出的图保留 */
@@ -492,7 +509,7 @@ export function useTaskNode(
 
   /** 手动添加一个参考素材（上传或选画布素材）；已有同一个素材时不重复添加 */
   const addRef = useCallback(
-    (key: RefKey, assetId: string | number, asset: ParamAsset) => {
+    (key: RefKey, assetId: string | number, asset: ParamAsset, requireFiling = false) => {
       setSubmitError(null);
       updateNodeData(id, (node) => {
         const existing = manualRefs(node.data.params ?? {}, key).map(String);
@@ -503,6 +520,9 @@ export function useTaskNode(
             [key]: existing.includes(nextId) ? existing : [...existing, nextId],
           },
           paramAssets: { ...node.data.paramAssets, [nextId]: asset },
+          ...(requireFiling && {
+            filedImageRefs: [...new Set([...(node.data.filedImageRefs ?? []), `asset:${nextId}`])],
+          }),
         };
       });
     },
@@ -522,7 +542,11 @@ export function useTaskNode(
         const params = { ...node.data.params };
         if (rest.length > 0) params[key] = rest;
         else delete params[key];
-        return { params, paramAssets: assets };
+        return {
+          params,
+          paramAssets: assets,
+          filedImageRefs: node.data.filedImageRefs?.filter((ref) => ref !== `asset:${target}`),
+        };
       });
     },
     [id, updateNodeData],
@@ -626,6 +650,16 @@ export function useTaskNode(
     setOp,
     refKinds,
     addRef,
+    filingImages: canvasFilingImages(built.input, bindings.images),
+    setFilingRequired: (image: CanvasFilingImage, required: boolean) => {
+      setSubmitError(null);
+      updateNodeData(id, (node) => {
+        const refs = new Set(node.data.filedImageRefs ?? []);
+        if (required) refs.add(image.key);
+        else for (const key of image.keys) refs.delete(key);
+        return { filedImageRefs: [...refs] };
+      });
+    },
     removeRef,
     params,
     bindings,

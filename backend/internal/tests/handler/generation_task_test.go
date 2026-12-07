@@ -240,6 +240,12 @@ func (fakeGenTaskAssets) Open(context.Context, uint64, uint64) (*provider.AssetF
 	return nil, provider.ErrAssetNotFound
 }
 
+type fakeGenTaskFiling struct{}
+
+func (fakeGenTaskFiling) StrictFiledAsset(context.Context, uint64, uint64, provider.ChannelSnapshot) (string, string, error) {
+	return "", "supported", nil
+}
+
 // ---------------------------------------------------------------------------
 // 测试装配
 // ---------------------------------------------------------------------------
@@ -289,6 +295,7 @@ func newGenTaskEnv(t *testing.T) *genTaskEnv {
 	}
 	env.svc = service.NewGenerationTaskService(service.GenerationTaskDeps{
 		Repo: env.repo, Registry: env.registry, Executor: fakeGenTaskExecutor{}, Assets: fakeGenTaskAssets{},
+		FiledAssets: fakeGenTaskFiling{},
 		Broadcaster: ws.NopBroadcaster{},
 		Limits:      genTaskLimits{maxActive: 2, initial: 50},
 	},
@@ -306,6 +313,7 @@ func newGenTaskEnv(t *testing.T) *genTaskEnv {
 	r.Use(func(c *gin.Context) { c.Set(middleware.CtxUserIDKey, env.userID); c.Next() })
 	v1 := r.Group("/api/v1")
 	v1.POST("/generation-tasks", h.Create)
+	v1.POST("/generation-tasks/filing-check", h.CheckFiling)
 	v1.GET("/generation-tasks", h.List)
 	v1.GET("/generation-tasks/:id", h.Get)
 	v1.POST("/generation-tasks/:id/cancel", h.Cancel)
@@ -336,6 +344,42 @@ func (e *genTaskEnv) call(t *testing.T, method, path, body string, headers map[s
 func genTaskRespCode(resp map[string]any) int {
 	c, _ := resp["code"].(float64)
 	return int(c)
+}
+
+func TestGenerationTaskCheckFiling(t *testing.T) {
+	const path = "/api/v1/generation-tasks/filing-check"
+	t.Run("按实际渠道返回逐图状态", func(t *testing.T) {
+		env := newGenTaskEnv(t)
+		env.registry.snap.Channel = provider.ChannelSnapshot{Key: "ark", PluginKey: "doubao-video", BaseURL: "https://ark.cn-beijing.volces.com/api/v3"}
+		status, resp := env.call(t, http.MethodPost, path, `{"model_key":"m1","asset_ids":["9007199254740993"]}`, nil)
+		if status != http.StatusOK || responseCode(t, resp) != 0 {
+			t.Fatalf("status=%d resp=%v", status, resp)
+		}
+		data := responseData(t, resp)
+		images, _ := data["images"].([]any)
+		if data["supported"] != true || data["channel"] != "ark" || data["site"] != "cn-beijing" || len(images) != 1 {
+			t.Fatalf("备案预检结果 = %v", data)
+		}
+		image, _ := images[0].(map[string]any)
+		if image["asset_id"] != "9007199254740993" || image["state"] != "unavailable" {
+			t.Fatalf("参考图状态 = %v", image)
+		}
+	})
+	t.Run("缺少模型时返回参数错误", func(t *testing.T) {
+		env := newGenTaskEnv(t)
+		status, resp := env.call(t, http.MethodPost, path, `{"asset_ids":["123"]}`, nil)
+		if status != http.StatusBadRequest || responseCode(t, resp) != errcode.ErrInvalidParams.Code {
+			t.Fatalf("status=%d resp=%v", status, resp)
+		}
+	})
+	t.Run("模型不可用时返回业务错误", func(t *testing.T) {
+		env := newGenTaskEnv(t)
+		env.registry.err = provider.ErrModelUnavailable
+		status, resp := env.call(t, http.MethodPost, path, `{"model_key":"m1"}`, nil)
+		if status != http.StatusBadRequest || responseCode(t, resp) != errcode.ErrModelUnavailable.Code {
+			t.Fatalf("status=%d resp=%v", status, resp)
+		}
+	})
 }
 
 var genTaskValidBody = `{"kind":"video","model_id":"m1","canvas_id":"` + idcodec.Encode(3) + `","node_id":"n1","input":{"prompt":"一只猫"}}`

@@ -21,13 +21,14 @@ const redactedSecret = "***"
 
 // operation 是一次 Executor 调用（Submit / Query / Cancel / Check / Import / DryRun）的执行上下文，不跨调用共享。
 type operation struct {
-	e     *Executor
-	rt    *provider.ChannelRuntime
-	model *provider.ModelSnapshot // Check / Import 为 nil
-	task  provider.TaskRef
-	base  *url.URL // 渠道 base_url
-	trace *provider.Trace
-	red   redactor
+	requiredFiled map[uint64]bool
+	e             *Executor
+	rt            *provider.ChannelRuntime
+	model         *provider.ModelSnapshot // Check / Import 为 nil
+	task          provider.TaskRef
+	base          *url.URL // 渠道 base_url
+	trace         *provider.Trace
+	red           redactor
 
 	input map[string]any    // 规范化后的输入（媒体字段是 asset id）；Check / Import 为 nil
 	media map[string]uint64 // 已填写的媒体字段 → asset id，文件引用只能指向这里

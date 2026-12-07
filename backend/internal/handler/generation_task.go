@@ -21,6 +21,23 @@ func NewGenerationTaskHandler(svc *service.GenerationTaskService) *GenerationTas
 	return &GenerationTaskHandler{svc: svc}
 }
 
+// CheckFiling 返回模型当前渠道的逐图备案状态。
+func (h *GenerationTaskHandler) CheckFiling(c *gin.Context) {
+	var req struct {
+		ModelKey string   `json:"model_key" binding:"required,max=128"`
+		AssetIDs []string `json:"asset_ids" binding:"omitempty,max=20,dive,required,max=20"`
+	}
+	if !BindJSON(c, &req) {
+		return
+	}
+	view, err := h.svc.CheckGenerationFiling(c.Request.Context(), currentUserID(c), req.ModelKey, req.AssetIDs)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, view)
+}
+
 // 提交生成任务：请求头 Idempotency-Key 保证重复提交只创建一个任务；返回 202 + 任务快照
 func (h *GenerationTaskHandler) Create(c *gin.Context) {
 	var req model.CreateGenerationTaskReq

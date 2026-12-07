@@ -173,6 +173,10 @@ func (r *restorer) restoreNode(id string, node map[string]any) {
 	}
 	r.restoreOutputs(data, mainMissing)
 	r.restoreParams(data)
+	rewriteFilingRefs(data, func(hash string) (string, bool) {
+		asset, exists := r.in.Assets[hash]
+		return asset.ID, exists
+	})
 	r.restoreParamAssets(data)
 	r.restoreScene(data)
 	r.restoreCharacter(data)

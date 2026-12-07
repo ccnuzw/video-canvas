@@ -82,6 +82,7 @@ type FilingClient interface {
 
 // VirtualHumanDeps 是真人库服务的依赖。
 type VirtualHumanDeps struct {
+	Registry  provider.Registry
 	Repo      VirtualHumanRepo
 	Canvases  VirtualHumanCanvases
 	Assets    provider.AssetStore // 校验素材归属并拿到方舟能访问的地址
@@ -97,6 +98,7 @@ type VirtualHumanDeps struct {
 // VirtualHumanService 是真人库的业务：只在个人资产库里加入 / 移除真人，每张图片单独在方舟虚拟人像库备案；
 // 角色卡等其他地方只是引用这些图片（素材 ID），生成时由 FiledAssetResolver 把可用的图片换成 asset://。
 type VirtualHumanService struct {
+	registry  provider.Registry
 	repo      VirtualHumanRepo
 	canvases  VirtualHumanCanvases
 	assets    provider.AssetStore
@@ -119,7 +121,8 @@ func NewVirtualHumanService(d VirtualHumanDeps) *VirtualHumanService {
 		now = time.Now
 	}
 	return &VirtualHumanService{
-		repo: d.Repo, canvases: d.Canvases, assets: d.Assets, assetRows: d.AssetRows, views: d.Views,
+		registry: d.Registry,
+		repo:     d.Repo, canvases: d.Canvases, assets: d.Assets, assetRows: d.AssetRows, views: d.Views,
 		filing: d.Filing, client: d.Client, workflow: d.Workflow, batches: d.Batches, now: now, lastRefresh: map[uint64]time.Time{},
 	}
 }

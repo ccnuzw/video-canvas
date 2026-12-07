@@ -17,13 +17,14 @@ const (
 
 // 统一错误码（generation_tasks.error_code）。
 const (
-	codeModeration      = "moderation"
-	codeProviderBalance = "provider_balance"
-	codeSubmitUnknown   = "submit_unknown"
-	codeProviderError   = "provider_error"
-	codeTimeout         = "timeout"
-	codeTransferFailed  = "transfer_failed"
-	codeInvalidParam    = "invalid_param"
+	codeModeration              = "moderation"
+	codeProviderBalance         = "provider_balance"
+	codeSubmitUnknown           = "submit_unknown"
+	codeProviderError           = "provider_error"
+	codeTimeout                 = "timeout"
+	codeTransferFailed          = "transfer_failed"
+	codeInvalidParam            = "invalid_param"
+	codePortraitInputRestricted = "portrait_input_restricted"
 )
 
 // failureFor 把错误分类映射成（统一错误码，给用户看的文案）。
@@ -41,10 +42,14 @@ func failureFor(class provider.ErrorClass, platformCode, upstream string) (code,
 	}
 	code, message = codeProviderError, "平台繁忙，请稍后重试"
 	switch {
+	case class == provider.ClassModeration && platformCode == "InputImageSensitiveContentDetected.PrivacyInformation":
+		code, message = codePortraitInputRestricted, "渠道限制使用这张人像参考图，请检查本镜头的参考图"
 	case class == provider.ClassModeration:
 		code, message = codeModeration, "内容未通过审核"
 	case class == provider.ClassProviderBalance:
 		code, message = codeProviderBalance, "服务繁忙，请稍后再试"
+	case class == provider.ClassTerminal && platformCode == provider.CodeFiledImageUnavailable:
+		return provider.CodeFiledImageUnavailable, "参考图的备案引用不可用，请检查本镜头的参考图"
 	case platformCode == codeInvalidParam:
 		code, message = codeInvalidParam, "参数不合法，请调整后重试"
 	}

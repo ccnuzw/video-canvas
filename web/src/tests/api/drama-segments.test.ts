@@ -47,6 +47,7 @@ const rawSegment = (patch: Partial<BackendSegmentView> = {}): BackendSegmentView
       task_id: "124",
       status: "failed",
       asset: null,
+      error_code: "moderation",
       error_message: "内容审核未通过",
       created_at: "2026-10-28T10:05:00Z",
     },
@@ -76,6 +77,7 @@ describe("api/drama：片段 mapper（契约 §9）", () => {
     expect(seg.takes[0].asset?.id).toBe("9");
     expect(seg.takes[1]).toMatchObject({ taskId: "124", status: "failed", asset: null });
     expect(seg.takes[1].errorMessage).toBe("内容审核未通过");
+    expect(seg.takes[1].errorCode).toBe("moderation");
   });
 
   test("takes 为 null、task_id 是数字时兜底", () => {

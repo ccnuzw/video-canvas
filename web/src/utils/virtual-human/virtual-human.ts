@@ -114,8 +114,14 @@ export function humanOfAsset(humans: VirtualHumanDto[]): Map<string, VirtualHuma
  * @param human 真人
  * @returns 可用且素材还在的图片
  */
-export function readyImages(human: VirtualHumanDto): VirtualHumanImageDto[] {
-  return human.images.filter((img) => img.status === "active" && img.asset !== null);
+export function readyImages(human: VirtualHumanDto, channel?: string): VirtualHumanImageDto[] {
+  return human.images.filter(
+    (img) =>
+      img.asset !== null &&
+      (channel
+        ? img.filings?.some((filing) => filing.channel === channel && filing.status === "active")
+        : img.status === "active"),
+  );
 }
 
 /** 资产库弹框「真人库」来源里的一张图 */
@@ -172,7 +178,7 @@ export function humanPickGroups(humans: VirtualHumanDto[], q: string): HumanPick
 export function enrollTarget(item: AssetItem): AssetDto | null {
   const { data } = item;
   if (item.type !== "character" || item.status !== "done") return null;
-  if (!data.assetId || !data.src || data.mediaType === "video") return null;
+  if (!data.assetId || !data.src || (data.mediaType && data.mediaType !== "image")) return null;
   return {
     id: data.assetId,
     url: data.src,

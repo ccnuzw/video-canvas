@@ -57,3 +57,35 @@ func TestFilingBatchKeepsChannelsIndependent(t *testing.T) {
 		t.Fatalf("同渠道重复登记应被拒绝：%v", err)
 	}
 }
+
+func TestFilingBatchAddsChannelToExistingImage(t *testing.T) {
+	repo := filingBatchRepository(t)
+	ctx := context.Background()
+	first := filingBatchImage(51)
+	first.Status, first.ArkAssetID = model.FilingActive, "ark-original"
+	input := model.FilingBatchWrite{UserID: 1, RequestKey: "original", Mode: model.FilingBatchEach,
+		Entries: []model.FilingBatchWriteItem{{AssetID: 51, Name: "原角色", Image: first}}}
+	if _, err := repo.CommitFilingBatch(ctx, input); err != nil {
+		t.Fatal(err)
+	}
+	prior, err := repo.GetImageByAsset(ctx, 1, 51)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := filingBatchImage(51)
+	second.ID, second.ChannelKey = prior.ID, "byteplus"
+	input.RequestKey = "additional"
+	input.Entries[0].Image = second
+	batch, err := repo.CommitFilingBatch(ctx, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs, err := repo.ListFilingBatchImages(ctx, 1, batch.ID)
+	if err != nil || len(jobs) != 1 || jobs[0].ID != prior.ID || jobs[0].ChannelKey != "byteplus" {
+		t.Fatalf("新批次应只排同一张图的新渠道：%+v %v", jobs, err)
+	}
+	resolver := service.NewFiledAssetResolver(repo)
+	if uri, ok := resolver.FiledAssetURI(ctx, 1, 51, "ark"); !ok || uri != "asset://ark-original" {
+		t.Fatalf("原渠道应继续可用：%s %v", uri, ok)
+	}
+}

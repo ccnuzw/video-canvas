@@ -48,6 +48,19 @@ describe("cloneGroup：引用连线", () => {
     expect(ids).toContain(got.edges[0].target);
   });
 
+  test("备案要求随复制后的连线迁移，保留直接素材引用", () => {
+    const target = node("down");
+    target.data.filedImageRefs = ["source:up", "source:removed", "asset:123"];
+    const source = { nodes: [node("up"), target], edges: [edge("a", "up", "down")] };
+    const got = cloneGroup(source, offset);
+    const copiedTarget = got.nodes.find((item) => item.id === got.edges[0].target);
+    expect(copiedTarget?.data.filedImageRefs).toEqual([
+      `source:${got.edges[0].source}`,
+      "asset:123",
+    ]);
+    expect(target.data.filedImageRefs).toEqual(["source:up", "source:removed", "asset:123"]);
+  });
+
   test("上游已不在画布上（跨画布粘贴）：不连", () => {
     const source = { nodes: [node("down")], edges: [edge("a", "up", "down")] };
     expect(cloneGroup(source, offset, [node("other")]).edges).toHaveLength(0);

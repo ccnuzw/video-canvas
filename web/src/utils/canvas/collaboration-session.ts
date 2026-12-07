@@ -59,6 +59,7 @@ const generationFields = new Set([
   "data.model",
   "data.params",
   "data.manualReferences",
+  "data.filedImageRefs",
   "data.character",
   "data.generationInput",
 ]);

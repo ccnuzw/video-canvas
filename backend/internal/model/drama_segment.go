@@ -38,6 +38,7 @@ type DramaSegmentTakeView struct {
 	TaskID       idcodec.ID `json:"task_id"`
 	Status       string     `json:"status"`
 	Asset        *AssetView `json:"asset"`
+	ErrorCode    string     `json:"error_code,omitempty"`
 	ErrorMessage string     `json:"error_message"`
 	CreatedAt    time.Time  `json:"created_at"`
 }
@@ -105,9 +106,10 @@ type OrderDramaSegmentsReq struct {
 
 // GenerateDramaSegmentReq 复用生成任务的输入结构，种类、画布与节点由服务指定。
 type GenerateDramaSegmentReq struct {
-	EditorPrompt *string        `json:"editor_prompt" binding:"omitempty,max=65536"` // 提交时的可编辑正文，含画布引用。
-	ModelID      string         `json:"model_id" binding:"required,max=128" label:"模型"`
-	Input        map[string]any `json:"input" binding:"required" label:"生成参数"`
+	EditorPrompt          *string        `json:"editor_prompt" binding:"omitempty,max=65536"` // 提交时的可编辑正文，含画布引用。
+	RequiredFiledImageIDs []string       `json:"required_filed_image_ids,omitempty" binding:"omitempty,max=20,dive,required,max=20"`
+	ModelID               string         `json:"model_id" binding:"required,max=128" label:"模型"`
+	Input                 map[string]any `json:"input" binding:"required" label:"生成参数"`
 }
 
 // GenerateDramaBoardReq 片场生成故事板：前端按片段原稿和项目设置拼好的节点内容与任务输入，

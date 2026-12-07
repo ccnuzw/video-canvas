@@ -2,6 +2,8 @@ import { useCallback, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { NodeToolbar, Position, useStore } from "@xyflow/react";
 import { toast } from "sonner";
+import { ScanFace } from "lucide-react";
+import { ChromeButton, ChromeTooltip } from "@/components/canvas/chrome/chrome";
 
 import { FolderPickerDialog } from "@/components/assets/folder-picker-dialog";
 import { NodeActionBar } from "@/components/canvas/node-action-bar";
@@ -39,7 +41,9 @@ import { canAddToLibrary } from "@/utils/canvas/library-entry";
 import { toolbarGate } from "@/utils/canvas/node-toolbar-state";
 import { outpaintModels } from "@/utils/canvas/outpaint-node";
 import { supportsTrim, UNSUPPORTED_TRIM_MESSAGE } from "@/utils/canvas/trim-engine";
+import { IMAGE_FILING_SUMMARY_LABELS } from "@/utils/virtual-human/canvas-filing";
 
+import { useCanvasFiling } from "./canvas-filing";
 import { resolveToolbar, useNodeExtensions } from "./extensions";
 import { useNodePreview } from "./preview-context";
 
@@ -116,7 +120,13 @@ export function NodeOverlays({
   /** 「加入资产库」的文件夹选择器是否打开 */
   const [pickingFolder, setPickingFolder] = useState(false);
   const [vocalSource, setVocalSource] = useState<string | null>(null);
+  const filing = useCanvasFiling();
   const imageModels = useRemoteModels("image", data.kind === "image");
+  const filingImage = data.kind === "image" && data.status !== "running" ? data.assetId : undefined;
+  const summaries = filing?.imageSummaries;
+  const summary =
+    filingImage && summaries !== "unavailable" ? summaries?.get(filingImage) : undefined;
+  const filingStatus = summary ? IMAGE_FILING_SUMMARY_LABELS[summary] : "";
 
   const config = NODE_TOOLBAR[data.kind];
   const gate = toolbarGate(data);
@@ -272,7 +282,37 @@ export function NodeOverlays({
               onTail={onTail}
               libraryDisabledReason={library?.disabledReason}
               onGridPick={startGridSplit}
-              extra={toolbarExtra?.({ id, data })}
+              extra={
+                filing && filingImage ? (
+                  <>
+                    {toolbarExtra?.({ id, data })}
+                    <ChromeTooltip label={filingStatus ? "查看人像备案" : "备案虚拟人像"}>
+                      <ChromeButton
+                        aria-label={filingStatus ? `查看人像备案，${filingStatus}` : "备案虚拟人像"}
+                        aria-haspopup="dialog"
+                        onClick={() =>
+                          filingStatus
+                            ? filing.show(filingImage)
+                            : filing.start({ ids: [filingImage] })
+                        }
+                      >
+                        <ScanFace />
+                        {filingStatus && (
+                          <span
+                            className={
+                              summary === "active" ? "text-status-success text-xs" : "text-xs"
+                            }
+                          >
+                            {filingStatus}
+                          </span>
+                        )}
+                      </ChromeButton>
+                    </ChromeTooltip>
+                  </>
+                ) : (
+                  toolbarExtra?.({ id, data })
+                )
+              }
             />
           </motion.div>
         </NodeToolbar>

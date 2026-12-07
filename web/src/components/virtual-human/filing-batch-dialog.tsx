@@ -31,6 +31,10 @@ type FilingBatchDialogProps = {
   channels?: FilingChannelOption[];
   humans: VirtualHumanDto[];
   fixedHuman?: VirtualHumanDto;
+  modelKey?: string;
+  skippedLabels?: string[];
+  /** 有图片入队时直接打开备案记录。 */
+  openRecordsOnSubmit?: boolean;
   onClose: () => void;
   onAccepted?: (batch: FilingBatch) => void;
   onDone: (batch: FilingBatch) => void;
@@ -55,6 +59,9 @@ function FilingBatchForm({
   assets,
   humans,
   fixedHuman,
+  modelKey,
+  skippedLabels,
+  openRecordsOnSubmit,
   channels = [],
   onClose,
   onAccepted,
@@ -91,6 +98,7 @@ function FilingBatchForm({
     const input: FilingBatchInput = {
       mode,
       channels: selectedChannels,
+      model_key: modelKey,
       human_id: mode === "existing" ? humanId : undefined,
       name: mode === "new" ? name : undefined,
       items: assets.map((asset, index) => ({
@@ -112,8 +120,13 @@ function FilingBatchForm({
         items: filingSubmissionItems(input.items, preview),
         request_key: key,
       });
-      setResult(batch);
-      if (batch.items.some((item) => item.image_id)) onAccepted?.(batch);
+      const accepted = batch.items.some((item) => item.image_id && item.state !== "skipped");
+      if (accepted) onAccepted?.(batch);
+      if (accepted && openRecordsOnSubmit) {
+        onDone(batch);
+      } else {
+        setResult(batch);
+      }
     } catch (error) {
       if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
         resetPreview();
@@ -166,7 +179,14 @@ function FilingBatchForm({
 
   return (
     <>
-      <DialogTitle>批量备案</DialogTitle>
+      <DialogTitle>{assets.length === 1 ? "备案虚拟人像" : "批量备案"}</DialogTitle>
+      {!!skippedLabels?.length && (
+        <ul className="text-muted-foreground max-h-24 overflow-auto text-xs">
+          {skippedLabels.map((label, index) => (
+            <li key={`${index}:${label}`}>跳过 · {label}</li>
+          ))}
+        </ul>
+      )}
       <DialogDescription>
         已选 {assets.length} 张{free === null ? "" : ` · 可用名额 ${free} 张`}
       </DialogDescription>

@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { EnrollDialog } from "@/components/virtual-human/enroll-dialog";
 import { FilingBatchDialog } from "@/components/virtual-human/filing-batch-dialog";
 import { FilingRecords } from "@/components/virtual-human/filing-records";
+import { HumanDetailDialog } from "@/components/virtual-human/human-detail-dialog";
 import { FILING_BATCH_LIMIT, type FilingBatch } from "@/api/virtual-human/filing-batch";
 import { useRemoteModels } from "@/hooks/use-models";
 import { useVirtualHumans } from "@/hooks/use-virtual-humans";
@@ -52,6 +53,7 @@ import { isActiveJob, writingAssetPrompts } from "@/utils/drama/jobs";
 import { planFileDrop } from "@/utils/canvas/fill-upload";
 import { lowestUnit } from "@/utils/pricing/quote";
 import { enrollTarget, humanOfAsset } from "@/utils/virtual-human/virtual-human";
+import { roleFilingSummary } from "@/utils/drama/role-filing";
 import type { AssetDto } from "@/api/asset/type";
 import { AssetDeleteDialog } from "@/components/canvas-editor/character-voice-delete-dialog";
 import { currentAudioId, useCanvasAudioAvailability } from "@/hooks/use-audio-availability";
@@ -59,6 +61,8 @@ import { currentAudioId, useCanvasAudioAvailability } from "@/hooks/use-audio-av
 import { AddAssetCard, AssetCard, TYPE_ICON } from "./asset-card";
 import { useAssetsUi } from "./assets-ui";
 import { useWorkspace } from "./context";
+import { RoleFilingEntry } from "./role-filing";
+import { RoleFilingReplacement } from "./role-filing-replacement";
 import { useMarquee } from "./use-marquee";
 
 /**
@@ -191,18 +195,46 @@ function AssetList({ items }: { items: AssetItem[] }) {
    * 真人库：已有形象图的角色卡可以把形象图加入真人库备案。管理员没配置虚拟人像库时不给入口，
    * 已在真人库里的图只显示状态；还没生成形象、上传中、生成中的卡都没有按钮。
    */
-  const humans = useVirtualHumans(true);
+  const humans = useVirtualHumans(!shared && ui.type === "character");
   const ownerOf = useMemo(() => humanOfAsset(humans.humans ?? []), [humans.humans]);
   const [enrolling, setEnrolling] = useState<AssetDto | null>(null);
   const [batchAssets, setBatchAssets] = useState<AssetDto[] | null>(null);
-  const [batchResult, setBatchResult] = useState<FilingBatch | null>(null);
+  const [records, setRecords] = useState<{ seed?: FilingBatch } | null>(null);
+  const [filingHuman, setFilingHuman] = useState<{ id: string; imageId?: string } | null>(null);
+  const [replacement, setReplacement] = useState<{
+    previous: AssetDto;
+    next: AssetDto;
+    roles: AssetItem[];
+  } | null>(null);
+  const onImageReplaced = (previous: AssetDto, next: AssetDto) => {
+    const roles = toAssetItems(editor.getNodes()).filter(
+      (item) => enrollTarget(item)?.id === previous.id,
+    );
+    if (!roles.length || editor.readOnly) return;
+    setFilingHuman(null);
+    setReplacement({ previous, next, roles });
+  };
+  const filingCovers = useMemo(() => {
+    const covers = new Map<string, AssetDto>();
+    for (const item of items) {
+      const asset = enrollTarget(item);
+      if (asset) covers.set(asset.id, asset);
+    }
+    for (const human of humans.humans ?? []) {
+      for (const { asset } of human.images) {
+        if (asset) covers.set(asset.id, asset);
+      }
+    }
+    return covers;
+  }, [humans.humans, items]);
+  const filingReady = humans.filingReady && !humans.loading && !humans.statusError;
   const [deletingAudio, setDeletingAudio] = useState<{ assetId: string; name: string } | null>(
     null,
   );
   const unavailableAudioIds = useCanvasAudioAvailability();
   const filingSelections = [
     ...new Map(
-      items.flatMap((item) => {
+      shown.flatMap((item) => {
         const asset = ui.selected.has(item.id) && enrollTarget(item);
         return asset ? [[asset.id, asset] as const] : [];
       }),
@@ -211,9 +243,20 @@ function AssetList({ items }: { items: AssetItem[] }) {
   const enrollOf = (item: AssetItem) => {
     const asset = ui.multi ? null : enrollTarget(item);
     if (!asset) return undefined;
-    const human = ownerOf.get(asset.id) ?? null;
-    if (!human && !humans.filingReady) return undefined;
-    return { human, onEnroll: () => setEnrolling(asset) };
+    if (humans.statusError) return undefined;
+    const human = ownerOf.get(asset.id);
+    if (!human && !filingReady) return undefined;
+    return {
+      summary: roleFilingSummary(human, asset.id),
+      onEnroll: () => setEnrolling(asset),
+      onDetails: human
+        ? () =>
+            setFilingHuman({
+              id: human.id,
+              imageId: human.images.find((image) => image.asset?.id === asset.id)?.id,
+            })
+        : undefined,
+    };
   };
 
   const { setMulti, setSelected, multi } = ui;
@@ -370,6 +413,34 @@ function AssetList({ items }: { items: AssetItem[] }) {
         ))}
       </div>
       {!shared &&
+        ui.type === "character" &&
+        ui.roleFilingTarget &&
+        createPortal(
+          <RoleFilingEntry
+            items={items}
+            filter={ui.filter}
+            selectedIds={ui.multi ? ui.selected : new Set()}
+            available={filingReady}
+            loading={humans.loading}
+            unavailableReason={
+              humans.loading
+                ? "正在加载备案配置…"
+                : humans.statusError
+                  ? "备案状态加载失败。"
+                  : !filingReady
+                    ? "暂无可用的备案渠道。"
+                    : undefined
+            }
+            onRetryConfiguration={humans.statusError ? humans.reload : undefined}
+            owners={ownerOf}
+            channels={humans.filingChannels}
+            onContinue={setBatchAssets}
+            onRecords={() => setRecords({})}
+            onHuman={(id, imageId) => setFilingHuman({ id, imageId })}
+          />,
+          ui.roleFilingTarget,
+        )}
+      {!shared &&
         ui.generateAllTarget &&
         pending.length > 0 &&
         !ui.multi &&
@@ -513,7 +584,7 @@ function AssetList({ items }: { items: AssetItem[] }) {
               <Button variant="ghost" size="sm" onClick={() => ui.setMulti(false)}>
                 取消
               </Button>
-              {humans.filingReady && filingSelections.length > 0 && (
+              {!shared && filingReady && filingSelections.length > 0 && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -564,6 +635,7 @@ function AssetList({ items }: { items: AssetItem[] }) {
         assets={batchAssets}
         humans={humans.humans ?? []}
         channels={humans.filingChannels}
+        openRecordsOnSubmit
         onClose={() => setBatchAssets(null)}
         onAccepted={() => {
           ui.setMulti(false);
@@ -571,15 +643,41 @@ function AssetList({ items }: { items: AssetItem[] }) {
         }}
         onDone={(batch) => {
           setBatchAssets(null);
-          setBatchResult(batch);
+          setRecords({ seed: batch });
         }}
       />
       <FilingRecords
-        open={batchResult !== null}
-        seed={batchResult}
+        open={records !== null}
+        seed={records?.seed}
         humans={humans}
-        onClose={() => setBatchResult(null)}
+        previewAssets={filingCovers}
+        onImageReplaced={onImageReplaced}
+        onClose={() => setRecords(null)}
       />
+      <HumanDetailDialog
+        human={humans.humans?.find(({ id }) => id === filingHuman?.id) ?? null}
+        focusImageId={filingHuman?.imageId}
+        humans={humans.humans ?? []}
+        filingReady={filingReady}
+        channels={humans.filingChannels}
+        onChange={humans.upsert}
+        onClose={() => setFilingHuman(null)}
+        onImageReplaced={onImageReplaced}
+        onRemoved={(id) => {
+          setFilingHuman(null);
+          humans.drop(id);
+        }}
+      />
+      {replacement && (
+        <RoleFilingReplacement
+          {...replacement}
+          onClose={() => setReplacement(null)}
+          onApply={(id) =>
+            !editor.readOnly &&
+            editor.fill.replaceRoleAsset(id, replacement.previous.id, replacement.next)
+          }
+        />
+      )}
     </div>
   );
 }

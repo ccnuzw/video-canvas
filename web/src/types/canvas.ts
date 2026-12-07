@@ -73,6 +73,8 @@ export type CanvasNodeData = {
   voiceAfterImage?: string[];
   /** 按所选模型 capabilities 存的参数值：提示词 params.prompt（兼容旧的 prompt 字段）、生成方式 params.op、生成参数按参数名、手动添加的参考素材 params.images / videos / audios（素材 id 数组） */
   params?: Record<string, unknown>;
+  /** 视频参考来源中，创作者要求使用备案引用的项。 */
+  filedImageRefs?: string[];
   /** params 里媒体字段所选素材的展示信息，字段名 -> 素材 */
   paramAssets?: Record<string, ParamAsset>;
   /** 历次生成的产物，旧的在前；src / mediaType / assetId 是当前那一版的镜像，下游照旧读它们 */

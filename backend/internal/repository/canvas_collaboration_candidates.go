@@ -83,7 +83,7 @@ func sameCollaborationCandidateBatch(tx *gorm.DB, task *model.GenerationTask, fi
 }
 
 func candidateInputsUnchanged(fields *collaborationFields, revision uint64) bool {
-	for _, field := range []string{"$created", "$restored", "data.model", "data.prompt", "data.params", collaborationManualReferences, collaborationGenerationInputField, collaborationAssetField, "data.character"} {
+	for _, field := range []string{"$created", "$restored", "data.model", "data.prompt", "data.params", collaborationManualReferences, collaborationFiledImages, collaborationGenerationInputField, collaborationAssetField, "data.character"} {
 		if fields.versions[field] > revision {
 			if field == collaborationAssetField && fields.versions["data.outputs"] == fields.versions[field] {
 				continue

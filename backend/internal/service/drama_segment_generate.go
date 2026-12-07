@@ -39,7 +39,11 @@ func (s *DramaSegmentService) Generate(ctx context.Context, userID, sid uint64, 
 	if err != nil {
 		return nil, segmentError(err)
 	}
-	result, err := s.tasks.Create(ctx, userID, key, &model.CreateGenerationTaskReq{Kind: model.KindVideo, ModelID: req.ModelID, CanvasID: idcodec.ID(project.CanvasID), NodeID: segmentNode(sid), Input: req.Input, EditorPrompt: req.EditorPrompt})
+	result, err := s.tasks.Create(ctx, userID, key, &model.CreateGenerationTaskReq{
+		Kind: model.KindVideo, ModelID: req.ModelID, CanvasID: idcodec.ID(project.CanvasID),
+		NodeID: segmentNode(sid), Input: req.Input, EditorPrompt: req.EditorPrompt,
+		RequiredFiledImageIDs: req.RequiredFiledImageIDs,
+	})
 	if err != nil {
 		return nil, err
 	}

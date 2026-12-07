@@ -25,6 +25,7 @@ describe("duplicateNode", () => {
     prompt: "猫",
     params: { prompt: "猫", duration: 8, images: ["7"] },
     paramAssets: { "7": { url: "u" } },
+    filedImageRefs: ["asset:7", "source:img"],
     status: "done",
     src: "https://x/a.mp4",
     assetId: "9",
@@ -48,6 +49,7 @@ describe("duplicateNode", () => {
       prompt: "猫",
       params: { prompt: "猫", duration: 8, images: ["7"] },
       paramAssets: { "7": { url: "u" } },
+      filedImageRefs: ["asset:7", "source:img"],
     });
     expect(copy.selected).toBe(true);
     expect(out.nodes[1].data.label).toBe("视频节点 副本二");
@@ -62,6 +64,8 @@ describe("duplicateNode", () => {
     // 参数是深拷贝，改副本不影响原节点
     (copy.data.params as { images: string[] }).images.push("8");
     expect(source.data.params?.images).toEqual(["7"]);
+    copy.data.filedImageRefs?.pop();
+    expect(source.data.filedImageRefs).toEqual(["asset:7", "source:img"]);
   });
 
   test("只复制一份叫「副本」，已被占用就往后编号；副本不和已有节点重叠", () => {

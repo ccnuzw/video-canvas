@@ -101,6 +101,7 @@ export function duplicateNode(
         prompt: data.prompt,
         params: data.params ? structuredClone(data.params) : undefined,
         paramAssets: data.paramAssets ? structuredClone(data.paramAssets) : undefined,
+        filedImageRefs: data.filedImageRefs?.slice(),
       },
     });
     for (const edge of incoming) {

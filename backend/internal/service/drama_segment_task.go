@@ -116,7 +116,7 @@ func (s *DramaSegmentService) segmentView(ctx context.Context, row *model.DramaS
 
 // segmentTake 仅对成功任务读取视频素材，状态和用户错误沿用真实生成任务。
 func (s *DramaSegmentService) segmentTake(ctx context.Context, userID uint64, task *model.GenerationTask) (model.DramaSegmentTakeView, error) {
-	v := model.DramaSegmentTakeView{TaskID: idcodec.ID(task.ID), Status: task.Status, ErrorMessage: task.ErrorMessage, CreatedAt: task.CreatedAt}
+	v := model.DramaSegmentTakeView{TaskID: idcodec.ID(task.ID), Status: task.Status, ErrorCode: task.ErrorCode, ErrorMessage: task.ErrorMessage, CreatedAt: task.CreatedAt}
 	if task.Status != model.TaskSucceeded {
 		return v, nil
 	}

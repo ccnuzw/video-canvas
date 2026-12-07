@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { insecureBaseWarning, isInsecureRemoteBase, sameBase } from "./base.ts";
 import { APIError, normalizeBase } from "./client.ts";
 import { assetDownload } from "./commands/asset-download.ts";
+import { assetFiling } from "./commands/asset-filing.ts";
 import { canvasStatus, CollaborationError } from "./commands/collaboration.ts";
 import { canvasAutomation, configureAutomation } from "./commands/collaboration-automation.ts";
 import {
@@ -175,6 +176,16 @@ const USAGE = `video-canvas-cli（beta）— 连镜命令行
   asset download <素材ID> [--canvas <code>] -o <文件>  下载有权访问的媒体
   asset upload <文件路径>                         上传本地图片 / 视频 / 音频到素材库，
                                                   返回素材 id，可直接用于 generate 的 --ref-* 参数
+  asset filing targets                            查看可用备案渠道及已有真人编号
+  asset filing check --model KEY (--asset-id ID | --asset-ids ID,ID)
+  asset filing preview|submit [--model KEY] [--channel KEY]...
+                    [--asset-id ID | --asset-ids ID,ID] (--new-human 名称 | --human-id ID | --image ID=名称 ...)
+                    [--request-key KEY]           每批最多 20 图，submit 必须提供请求键
+  asset filing list [--source library|generated|records] [--model KEY]
+                    [--status all|filed|unfiled|missing|pending|failed] [--cursor CURSOR] [--limit N]
+  asset filing batches [--status all|running|attention|finished] [--before CURSOR]
+  asset filing status BATCH_ID [--wait] [--timeout 600] [--interval 3]
+  asset filing pause|resume|retry|refresh|export BATCH_ID
 
 模型与积分
   model list [--kind image|video|audio|text]      看有哪些模型、key 是什么
@@ -185,6 +196,7 @@ const USAGE = `video-canvas-cli（beta）— 连镜命令行
   generate image|video|audio|text --model <模型key> [--canvas <画布编号> --node <节点id>]
             [--prompt 提示词] [--param 名=值]... [--input '<json>'|@文件|-]
             [--ref-image 素材id]... [--ref-video 素材id]... [--ref-audio 素材id]...
+            [--require-filed-image 素材id]...      要求当前渠道使用备案引用
             [--first-frame 素材id [--last-frame 素材id]]   锁首帧 / 首尾帧（视频）
             [--count 1] [--wait] [--timeout 600] [--interval 3] [--idempotency-key 键]
                                         幂等键提交前就打印；请求结果不确定时带同一个键重跑，不会重复扣费
@@ -520,6 +532,7 @@ async function main(argv: string[]): Promise<void> {
       case "asset": {
         const [sub, ...rest] = positional;
         if (sub === "upload") return await assetUpload(ctx, { positional: rest, flags });
+        if (sub === "filing") return await assetFiling(ctx, { positional: rest, flags });
         if (sub === "download") return await assetDownload(ctx, { positional: rest, flags });
         if (sub === "library" && rest[0] === "list")
           return await assetLibraryList(ctx, { positional: rest.slice(1), flags });
@@ -620,7 +633,7 @@ main(process.argv.slice(2)).catch((err: unknown) => {
   if (err instanceof APIError) {
     if (wantsJson) {
       process.stdout.write(
-        `${JSON.stringify({ ok: false, error: { code: err.code, message: err.message, ...(err instanceof CollaborationError && { reason: err.reason, details: err.details }) } })}\n`,
+        `${JSON.stringify({ ok: false, error: { code: err.code, message: err.message, ...(err instanceof CollaborationError && { reason: err.reason, details: err.details }) }, data: err.data })}\n`,
       );
     } else {
       process.stderr.write(`错误：${err.message}\n`);

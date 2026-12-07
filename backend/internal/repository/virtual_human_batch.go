@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strconv"
 
+	"gorm.io/gorm/clause"
+
 	"video-canvas/internal/model"
 )
 
@@ -188,6 +190,9 @@ func (r *VirtualHumanRepository) batchDestination(ctx context.Context, input mod
 func (r *VirtualHumanRepository) insertFilingBatchImage(ctx context.Context, mode string, destination *filingBatchDestination, item *model.FilingBatchItem, image *model.VirtualHumanImage) error {
 	prior, err := r.GetImageByAsset(ctx, item.UserID, item.AssetID)
 	if err == nil {
+		if image.ID == prior.ID {
+			return r.insertAdditionalChannelFiling(ctx, item, image)
+		}
 		item.Reason, item.HumanID = "already_enrolled", prior.HumanID
 		return nil
 	}
@@ -233,6 +238,32 @@ func (r *VirtualHumanRepository) insertFilingBatchImage(ctx context.Context, mod
 		}
 	}
 	return nil
+}
+
+func (r *VirtualHumanRepository) insertAdditionalChannelFiling(ctx context.Context, item *model.FilingBatchItem, image *model.VirtualHumanImage) error {
+	var current model.VirtualHumanImage
+	err := r.db.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND user_id = ? AND asset_id = ?", image.ID, item.UserID, item.AssetID).Take(&current).Error
+	if err != nil {
+		return translate(err)
+	}
+	item.HumanID = current.HumanID
+	prior, err := r.GetImageFilingByAsset(ctx, item.UserID, item.AssetID, image.ChannelKey)
+	if err == nil {
+		item.Reason = "already_enrolled"
+		if prior.Status == model.FilingPending {
+			item.Reason = "already_pending"
+		}
+		return nil
+	}
+	if !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	item.ImageID = current.ID
+	image.HumanID, image.FilingBatchID = current.HumanID, item.BatchID
+	if err := r.createImageFiling(image); err != nil {
+		return err
+	}
+	return r.recordFilingBatchEvent(image)
 }
 
 func (r *VirtualHumanRepository) recordFilingBatchEvent(image *model.VirtualHumanImage) error {

@@ -50,14 +50,18 @@ export interface BackendChannelFiling {
   next_at?: string;
   /** 是否可手动恢复查询。 */
   can_refresh?: boolean;
+  /** 是否可重试临时失败的提交。 */
+  can_retry?: boolean;
 }
 
 /** 前端按渠道展示的备案结果。 */
-export type ChannelFiling = Omit<BackendChannelFiling, "next_at" | "can_refresh"> & {
+export type ChannelFiling = Omit<BackendChannelFiling, "next_at" | "can_refresh" | "can_retry"> & {
   /** 下次自动查询时间。 */
   nextAt?: string;
   /** 是否可手动恢复查询。 */
   canRefresh?: boolean;
+  /** 是否可重试临时失败的提交。 */
+  canRetry?: boolean;
 };
 
 /** 后端真人图片（snake_case） */

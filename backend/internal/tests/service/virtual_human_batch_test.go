@@ -13,7 +13,8 @@ import (
 
 type batchViewStore struct {
 	service.FilingBatchStore
-	repo *vhRepo
+	repo           *vhRepo
+	originalAssets map[uint64]uint64
 }
 
 func (store batchViewStore) GetFilingBatch(_ context.Context, userID, id uint64) (*model.FilingBatch, error) {
@@ -28,7 +29,11 @@ func (store batchViewStore) ListFilingBatchItems(ctx context.Context, userID, _ 
 	images, err := store.repo.ListImages(ctx, userID)
 	var items []model.FilingBatchItem
 	for _, image := range images {
-		items = append(items, model.FilingBatchItem{ImageID: image.ID, AssetID: image.AssetID})
+		assetID := image.AssetID
+		if originalID := store.originalAssets[image.ID]; originalID != 0 {
+			assetID = originalID
+		}
+		items = append(items, model.FilingBatchItem{ImageID: image.ID, AssetID: assetID})
 	}
 	return items, err
 }
@@ -38,11 +43,30 @@ func (batchViewStore) ListFilingBatchEvents(context.Context, uint64, uint64, boo
 }
 
 func useBatchService(env *vhEnv) {
+	useBatchServiceWithOriginals(env, nil)
+}
+
+func useBatchServiceWithOriginals(env *vhEnv, originals map[uint64]uint64) {
 	env.svc = service.NewVirtualHumanService(service.VirtualHumanDeps{
 		Repo: env.repo, Assets: env.assets, AssetRows: env.assets, Views: vhViews{}, Filing: env.filing,
 		Client: env.client, Now: func() time.Time { return env.now },
-		Workflow: &service.FilingWorkflow{Store: filingTestStore{env.repo}}, Batches: batchViewStore{repo: env.repo},
+		Workflow: &service.FilingWorkflow{Store: filingTestStore{env.repo}}, Batches: batchViewStore{repo: env.repo, originalAssets: originals},
 	})
+}
+
+func TestFilingBatchViewSeparatesOriginalFromReplacement(t *testing.T) {
+	env := newVHEnv(t)
+	useBatchService(env)
+	ctx := context.Background()
+	created, err := env.svc.Create(ctx, vhUser, "角色形象", 12)
+	if err != nil {
+		t.Fatal(err)
+	}
+	useBatchServiceWithOriginals(env, map[uint64]uint64{uint64(created.Images[0].ID): 11})
+	view, err := env.svc.FilingBatch(ctx, vhUser, 1)
+	if err != nil || len(view.Items) != 1 || view.Items[0].AssetID != 11 || view.Items[0].CurrentAssetID != 12 {
+		t.Fatalf("原始提交与当前备案图片应可区分: %+v %v", view, err)
+	}
 }
 
 func TestFilingBatchPreviewDoesNotDiscloseOtherUsersAssets(t *testing.T) {
@@ -61,6 +85,31 @@ func TestFilingBatchPreviewDoesNotDiscloseOtherUsersAssets(t *testing.T) {
 	}
 	if rows[0].State != "ready" || rows[1].Reason != "already_pending" || rows[1].HumanID != created.ID || rows[2].Reason != "image_only" || rows[3].Reason != "asset_missing" {
 		t.Fatalf("预检应只返回当前用户已知的素材及归属: %+v", rows)
+	}
+}
+
+func TestFilingBatchPreviewValidatesExistingImageForNewChannel(t *testing.T) {
+	env := newVHEnv(t)
+	useBatchService(env)
+	ctx := context.Background()
+	for _, assetID := range []uint64{11, 12, 13} {
+		if _, err := env.svc.Create(ctx, vhUser, "已有真人", assetID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	env.filing.target.ChannelKey = "secondary"
+	env.assets.rows[12].MimeType = "image/svg+xml"
+	env.assets.rows[13].Kind = "video"
+	rows, err := env.svc.PreviewFilingBatch(ctx, vhUser, service.FilingBatchRequest{
+		Mode: model.FilingBatchEach, Channels: []string{"secondary"}, Items: []service.FilingBatchRequestItem{
+			{AssetID: 11}, {AssetID: 12}, {AssetID: 13},
+		},
+	})
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("预检: %+v %v", rows, err)
+	}
+	if rows[0].State != "ready" || rows[1].State != "skipped" || !strings.Contains(rows[1].Reason, "JPEG") || rows[2].Reason != "image_only" {
+		t.Fatalf("补渠道备案应校验素材类型及格式，并允许合规的已有图片: %+v", rows)
 	}
 }
 

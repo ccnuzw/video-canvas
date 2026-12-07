@@ -6,7 +6,6 @@ import type { SharedWorkspace } from "@/api/drama/shared-workspace";
 import type { CanvasNodeData } from "@/types/canvas";
 import { AddAssetCard, AssetCard } from "@/pages/drama/workspace/asset-card";
 import type { AssetItem } from "@/utils/drama/assets";
-import type { VirtualHumanDto } from "@/api/virtual-human/type";
 
 const item = (overrides: Partial<AssetItem> = {}): AssetItem => ({
   id: "n1",
@@ -24,7 +23,7 @@ const noop = () => {};
 const card = (
   value: AssetItem,
   multi = false,
-  enroll?: { human: VirtualHumanDto | null; onEnroll: () => void },
+  enroll?: React.ComponentProps<typeof AssetCard>["enroll"],
 ) =>
   renderToStaticMarkup(
     <AssetCard
@@ -308,25 +307,18 @@ describe("AssetCard：加入真人库", () => {
     status: "done",
     data: { kind: "character", assetId: "11", src: "/files/a.png" } as CanvasNodeData,
   });
-  const human = (status: VirtualHumanDto["status"]): VirtualHumanDto => ({
-    id: "h1",
-    name: "迅哥儿",
-    status,
-    images: [],
-    createdAt: "",
-  });
 
   test("没传 enroll（没配置虚拟人像库、还没生成形象）时没有按钮", () => {
     expect(card(done)).not.toContain("真人库");
   });
 
   test("还没加入：显示「加入真人库」按钮", () => {
-    expect(card(done, false, { human: null, onEnroll: noop })).toContain('title="加入真人库"');
+    expect(card(done, false, { onEnroll: noop })).toContain('title="加入真人库"');
   });
 
-  test("已加入：只显示所属真人和备案状态，不能重复加入", () => {
-    const out = card(done, false, { human: human("pending"), onEnroll: noop });
-    expect(out).toContain("已在真人库「迅哥儿」· 备案中");
+  test("已加入：显示当前图的渠道摘要并提供详情，不能重复加入", () => {
+    const out = card(done, false, { summary: "已通过 1 个渠道", onDetails: noop, onEnroll: noop });
+    expect(out).toContain('title="已通过 1 个渠道"');
     expect(out).not.toContain('title="加入真人库"');
   });
 });

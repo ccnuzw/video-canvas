@@ -30,6 +30,13 @@ func (r *filedResolver) FiledAssetURI(_ context.Context, userID, assetID uint64,
 	return uri, ok
 }
 
+func (r *filedResolver) StrictFiledAsset(ctx context.Context, userID, assetID uint64, channel provider.ChannelSnapshot) (string, string, error) {
+	if uri, ok := r.FiledAssetURI(ctx, userID, assetID, channel.Key); ok {
+		return uri, provider.FilingAssetActive, nil
+	}
+	return "", "missing", nil
+}
+
 func newFiledDoubaovideoEnv(t *testing.T, resolver provider.FiledAssetResolver) *doubaovideoEnv {
 	t.Helper()
 	env := newDoubaovideoEnv(t)
@@ -92,5 +99,44 @@ func TestDoubaovideoFiledAssetWithoutResolver(t *testing.T) {
 	img := up.last().Body["content"].([]any)[1].(map[string]any)
 	if u := img["image_url"].(map[string]any)["url"]; u != doubaovideoRefURL {
 		t.Fatalf("没有 resolver 时应是签名地址：%v", u)
+	}
+}
+
+func TestDoubaovideoRequiredFilingNeverSendsOrdinaryImage(t *testing.T) {
+	for _, images := range [][]uint64{{1}, {2}} {
+		called := false
+		srv, _ := doubaovideoServer(t, func(w http.ResponseWriter, _ *http.Request) {
+			called = true
+			_, _ = w.Write([]byte(`{"id":"unexpected"}`))
+		})
+		env := newFiledDoubaovideoEnv(t, nil)
+		snapshot := env.snapshot(srv.URL, "video", "doubao-seedance-2-0-260128")
+		snapshot.RequiredFiledImageIDs = []uint64{1}
+		_, err := env.exec.Submit(context.Background(), snapshot, provider.SubmitInput{
+			Task: provider.TaskRef{ID: 1, UserID: 9}, Input: map[string]any{"prompt": "p", "op": "omni", "images": images},
+		})
+		if err == nil || called {
+			t.Fatalf("严格备案缺失时不得请求上游，images=%v err=%v called=%v", images, err, called)
+		}
+	}
+}
+
+func TestDoubaovideoRequiredFilingSendsAssetURI(t *testing.T) {
+	srv, up := doubaovideoServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"id":"t1"}`))
+	})
+	resolver := &filedResolver{userID: 9, channel: "doubao-video-main", uris: map[uint64]string{1: "asset://required-portrait"}}
+	env := newFiledDoubaovideoEnv(t, resolver)
+	snapshot := env.snapshot(srv.URL, "video", "doubao-seedance-2-0-260128")
+	snapshot.RequiredFiledImageIDs = []uint64{1}
+	_, err := env.exec.Submit(context.Background(), snapshot, provider.SubmitInput{
+		Task: provider.TaskRef{ID: 1, UserID: 9}, Input: map[string]any{"prompt": "p", "op": "omni", "images": []uint64{1}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	image := up.last().Body["content"].([]any)[1].(map[string]any)
+	if got := image["image_url"].(map[string]any)["url"]; got != "asset://required-portrait" {
+		t.Fatalf("严格备案参考应向供应商传 asset URI：%v", got)
 	}
 }

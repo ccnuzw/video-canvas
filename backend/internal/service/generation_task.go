@@ -87,6 +87,7 @@ type GenerationTaskObserver interface {
 
 // GenerationTaskDeps 是任务服务的依赖，全部以接口注入。
 type GenerationTaskDeps struct {
+	FiledAssets provider.StrictFiledAssetResolver
 	Repo        GenerationTaskRepo
 	Registry    provider.Registry
 	Executor    provider.Executor
@@ -113,6 +114,7 @@ func WithTaskClock(now func() time.Time) GenerationTaskOption {
 // GenerationTaskService 负责任务的提交、取消、查询、状态迁移与积分事务，并实现 provider.TaskStore。
 // worker（internal/provider/worker）只通过本服务导出的迁移方法改变任务状态，自己不碰事务和积分。
 type GenerationTaskService struct {
+	filedAssets  provider.StrictFiledAssetResolver
 	repo         GenerationTaskRepo
 	registry     provider.Registry
 	executor     provider.Executor
@@ -139,6 +141,7 @@ var (
 // NewGenerationTaskService 创建任务服务；Broadcaster 为 nil 时换成空实现，调用方不用判空。
 func NewGenerationTaskService(deps GenerationTaskDeps, opts ...GenerationTaskOption) *GenerationTaskService {
 	s := &GenerationTaskService{
+		filedAssets:   deps.FiledAssets,
 		repo:          deps.Repo,
 		registry:      deps.Registry,
 		executor:      deps.Executor,

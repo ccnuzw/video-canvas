@@ -364,6 +364,7 @@ var (
 	ErrVirtualHumanLimit          = New(69012, "真人数量已达上限", http.StatusConflict)
 	ErrFilingBatchNotFound        = New(69013, "备案批次不存在", http.StatusNotFound)
 	ErrFilingBatchRequestConflict = New(69014, "本次请求已提交过不同内容，请重新确认", http.StatusConflict)
+	ErrGenerationFilingRequired   = New(69015, "参考图尚无法在当前模型渠道使用备案引用", http.StatusConflict)
 )
 
 // 命令行设备授权（RFC 8628 简化版）20xxx：拿到令牌之前的申请、确认与轮询。

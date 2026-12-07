@@ -85,6 +85,32 @@ async function fakeSite(): Promise<FakeSite> {
     if (req.method === "GET" && p === "/api/v1/credits") {
       return send(res, { code: 0, data: { balance: 120, frozen: 20, available: 100 } });
     }
+    if (req.method === "POST" && p === "/api/v1/generation-tasks/filing-check") {
+      const body = await readBody(req);
+      state.posts.push(body);
+      return send(res, {
+        code: 0,
+        data: {
+          supported: true,
+          channel: "ark-test",
+          images: [{ asset_id: "102", state: "missing" }],
+        },
+      });
+    }
+    if (p === "/api/v1/virtual-human-filings/batches" && req.method === "POST") {
+      state.posts.push(await readBody(req));
+      return send(
+        res,
+        { code: 0, data: { id: "abc", items: [{ asset_id: "102", state: "queued" }] } },
+        202,
+      );
+    }
+    if (p === "/api/v1/virtual-human-filings/batches/abc" && req.method === "GET") {
+      return send(res, {
+        code: 0,
+        data: { id: "abc", items: [{ asset_id: "102", state: "active" }] },
+      });
+    }
     if (req.method === "POST" && p === "/api/v1/generation-tasks") {
       const body = await readBody(req);
       state.posts.push(body);
@@ -389,6 +415,111 @@ test("credits：三行数值一眼看清", async () => {
     const { code, stdout } = await run(["credits"], env);
     assert.equal(code, 0);
     assert.match(stdout, /余额 120\s+冻结 20\s+可用 100/);
+  } finally {
+    await site.close();
+  }
+});
+
+test("generate video：严格备案图作为提交约束保留精确素材 ID", async () => {
+  const site = await fakeSite();
+  try {
+    const env = { XDG_CONFIG_HOME: tempConfig(site.base) };
+    const result = await run(
+      [
+        "generate",
+        "video",
+        "--model",
+        "agnes-video",
+        "--prompt",
+        "测试",
+        "--ref-image",
+        "9007199254740993,102",
+        "--require-filed-image",
+        "9007199254740993",
+        "--require-filed-image",
+        "102",
+        "--json",
+      ],
+      env,
+    );
+    assert.equal(result.code, 0, result.stdout + result.stderr);
+    assert.deepEqual(site.posts[0]?.required_filed_image_ids, ["9007199254740993", "102"]);
+    assert.equal((site.posts[0]?.input as { op?: string })?.op, "omni");
+  } finally {
+    await site.close();
+  }
+});
+
+test("generate video：拒绝空白、越界和超量的严格备案参数，不提交任务", async () => {
+  const site = await fakeSite();
+  try {
+    const env = { XDG_CONFIG_HOME: tempConfig(site.base) };
+    for (const invalid of [
+      "",
+      " , ",
+      "101,",
+      "18446744073709551616",
+      Array.from({ length: 21 }, (_, index) => index + 1).join(","),
+    ]) {
+      const result = await run(
+        [
+          "generate",
+          "video",
+          "--model",
+          "agnes-video",
+          "--prompt",
+          "测试",
+          "--require-filed-image",
+          invalid,
+          "--json",
+        ],
+        env,
+      );
+      assert.equal(result.code, 2, result.stdout + result.stderr);
+    }
+    assert.deepEqual(site.posts, []);
+  } finally {
+    await site.close();
+  }
+});
+
+test("asset filing：使用模型预检渠道提交并按批次恢复查询", async () => {
+  const site = await fakeSite();
+  try {
+    const env = { XDG_CONFIG_HOME: tempConfig(site.base) };
+    const submit = await run(
+      [
+        "asset",
+        "filing",
+        "submit",
+        "--asset-id",
+        "102",
+        "--model",
+        "seedance",
+        "--new-human",
+        "测试角色",
+        "--request-key",
+        "portrait-102",
+        "--json",
+      ],
+      env,
+    );
+    assert.equal(submit.code, 0, submit.stderr);
+    assert.equal(JSON.parse(submit.stdout).data.id, "abc");
+    assert.deepEqual(site.posts, [
+      { model_key: "seedance", asset_ids: ["102"] },
+      {
+        mode: "new",
+        name: "测试角色",
+        channels: ["ark-test"],
+        model_key: "seedance",
+        request_key: "portrait-102",
+        items: [{ asset_id: 102 }],
+      },
+    ]);
+    const status = await run(["asset", "filing", "status", "abc", "--wait", "--json"], env);
+    assert.equal(status.code, 0, status.stderr);
+    assert.equal(JSON.parse(status.stdout).data.items[0].state, "active");
   } finally {
     await site.close();
   }

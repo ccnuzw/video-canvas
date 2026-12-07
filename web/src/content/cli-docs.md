@@ -318,6 +318,29 @@ vc generate video --model <模型key> --ref-image <返回的素材id> ...
 
 上传用现有的 CLI 登录态，不需要单独申请权限，也不花积分、不改画布。路径不存在、是目录、空文件或超过 200MB 会在本地直接拒绝（退出码 2）；服务端按文件头嗅探真实类型（不看扩展名），素材归属到当前账号。返回的 `id` 可直接用于 `generate --ref-image/--ref-video/--ref-audio` 与 `--first-frame/--last-frame`。
 
+### Seedance 图片备案
+
+```bash
+vc asset filing targets
+vc asset filing check --model MODEL --asset-id 123
+vc asset filing preview --model MODEL --asset-id 123 --new-human 林夏
+vc asset filing submit --model MODEL --asset-id 123 --new-human 林夏 --request-key role-linxia-v1
+
+vc asset filing preview --channel CHANNEL --image '124=小雨' --image '125=吴明'
+vc asset filing submit --channel CHANNEL --image '124=小雨' --image '125=吴明' --request-key scene-02-v1
+
+vc asset filing list --source records --status filed --json
+vc asset filing list --source library --status unfiled --model MODEL --json
+vc asset filing batches --status attention
+vc asset filing status BATCH_ID --wait
+```
+
+- 每批最多 20 张。`--asset-ids 123,124` 可配合 `--new-human` 把多张图加入同一个新真人，或用 `--human-id` 加入已有真人。用可重复的 `--image ID=名称` 为每张图创建一个真人。单个真人沿用最多 5 张图的限制，查看 `preview` 和 `submit` 返回的逐图跳过原因。
+- 用 `--model` 自动解析当前渠道，或用一个或多个 `--channel` 指定渠道。已知模型对应的渠道时可同时传入 `--model` 和一个 `--channel` 固定目标。同一次提交重放使用相同的图片顺序、归属、渠道和 `--request-key`。
+- `list` 默认扫描个人资产库 `library`，也可查看 `generated` 生成历史或 `records` 真人库。通过 `--model` 按模型当前渠道的可用状态筛选。省略模型时，有任一渠道通过即归为 `filed`。`unfiled` 包含未通过但素材可用的图片，也可单独筛 `missing`、`pending`、`failed`。只在画布里的图片或刚上传的图片可直接用素材 ID `check`。
+- `library` 与 `generated` 先按来源翻页，再按备案状态筛选。即使 `items` 为空，只要 `next_cursor` 非空，仍可用 `--cursor` 翻页。`records` 一次返回真人库记录。批次历史用 `before` 和 `--before` 翻页。
+- 批次登记成功后逐项查看 `state`。`status --wait` 会在完成、暂停或只剩需手动处理的项目时返回。用 `pause`、`resume` 管理待发送项，用 `retry` 重试明确失败，用 `refresh` 恢复待确认的查询，用 `export BATCH_ID` 导出脱敏异常清单。
+
 上传路径跟随站点配置，与网页上传一致：先申请直传凭证，默认存储开了直传就直接传到对象存储再登记；没开直传、申请失败或直传失败时自动降级到服务器中转，不用手动选。登记失败（类型不合法、超限）会直接报错，不会中途换路重传。
 
 ### 模型与积分

@@ -9,14 +9,23 @@ export class APIError extends Error {
   readonly exitCode?: number;
   /** 重试后可能成功的错误：网络不通、服务端 5xx。4xx 与业务错误重试没有意义。 */
   readonly retryable: boolean;
+  readonly data?: unknown;
 
-  constructor(code: number, message: string, status: number, exitCode?: number, retryable = false) {
+  constructor(
+    code: number,
+    message: string,
+    status: number,
+    exitCode?: number,
+    retryable = false,
+    data?: unknown,
+  ) {
     super(message);
     this.name = "APIError";
     this.code = code;
     this.status = status;
     this.exitCode = exitCode;
     this.retryable = retryable;
+    this.data = data;
   }
 }
 
@@ -98,9 +107,12 @@ export function parseExactIntegers(text: string): unknown {
   });
 }
 
+export function isUnsignedInteger(value: string): boolean {
+  return /^[1-9]\d{0,19}$/.test(value) && BigInt(value) <= 18_446_744_073_709_551_615n;
+}
+
 export function encodeUnsignedInteger(value: string): object | number {
-  if (!/^[1-9]\d{0,19}$/.test(value) || BigInt(value) > 18_446_744_073_709_551_615n)
-    throw new APIError(-1, "编号须在无符号 64 位整数范围内", 2);
+  if (!isUnsignedInteger(value)) throw new APIError(-1, "编号须在无符号 64 位整数范围内", 2);
   const numeric = Number(value);
   return Number.isSafeInteger(numeric) ? numeric : exactJSON.rawJSON(value);
 }
@@ -138,6 +150,7 @@ async function parseEnvelope<T>(res: Response, exactIntegers = false): Promise<T
       res.status,
       undefined,
       res.status >= 500,
+      envelope.code === 69015 ? envelope.data : undefined,
     );
   }
   return envelope.data as T;

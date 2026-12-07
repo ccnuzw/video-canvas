@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 
-import { APIError, errorMessage } from "../client.ts";
+import { APIError, errorMessage, isUnsignedInteger } from "../client.ts";
 import { boolFlag, intFlag, listFlag, stringFlag } from "./args.ts";
 import { generationBudget, submitGenerationRequest } from "./collaboration-generation.ts";
 import { TERMINAL_TASK_STATUSES, emit, formatElapsed, readJSONFile } from "./shared.ts";
@@ -160,6 +160,21 @@ function formatSubmittedItems(items: GenerateItem[]): string {
   return lines.length ? lines.join("\n") : "（没有提交任何任务）";
 }
 
+function requiredFiledImages(flags: Flags, kind: string): string[] {
+  const value = flags["require-filed-image"];
+  if (value === undefined) return [];
+  const entries = Array.isArray(value) ? value : [value];
+  const ids = entries.flatMap((entry) =>
+    typeof entry === "string" ? entry.split(",").map((id) => id.trim()) : [""],
+  );
+  if (kind !== "video" || ids.some((id) => !isUnsignedInteger(id))) {
+    throw new APIError(-1, "--require-filed-image 仅支持视频生成，必须填写有效的图片素材 ID", 2);
+  }
+  const unique = [...new Set(ids)];
+  if (unique.length > 20) throw new APIError(-1, "--require-filed-image 最多指定 20 张图片", 2);
+  return unique;
+}
+
 /**
  * 提交一次生成。产物回填由画布负责：任务已经绑在节点上，打开画布时按节点拉取生成记录并落到节点，
  * 与在网页上点生成是同一条链路——CLI 不自己改节点，也就不会和画布里的编辑抢版本。
@@ -169,7 +184,7 @@ export async function generate(ctx: Ctx, args: Args): Promise<void> {
   const usage =
     "generate <image|video|audio|text> --model <模型key> " +
     "[--canvas <画布编号> --node <节点id>] [--prompt <提示词>] [--param 名=值]... " +
-    "[--input '<json>'|@文件|-] [--ref-image <素材id>]... " +
+    "[--input '<json>'|@文件|-] [--ref-image <素材id>]... [--require-filed-image <素材id>]... " +
     "[--first-frame <素材id> [--last-frame <素材id>]] [--count 1] [--max-credits N] [--wait] [--timeout 600] [--interval 3]";
   if (!kind || !GENERATE_KINDS.has(kind))
     throw new APIError(
@@ -201,6 +216,11 @@ export async function generate(ctx: Ctx, args: Args): Promise<void> {
     throw new APIError(-1, "--count 大于 1 时必须给 --node：多个任务要绑在同一个节点上", 2);
 
   const body: Record<string, unknown> = { kind, model_id: model, input };
+  const requiredImages = requiredFiledImages(args.flags, kind);
+  if (requiredImages.length) {
+    input.op ??= input.mode === "keyframe" ? "i2v" : "omni";
+    body.required_filed_image_ids = requiredImages;
+  }
   if (canvas !== undefined) body.canvas_id = canvas;
   if (node !== undefined) {
     body.node_id = node;

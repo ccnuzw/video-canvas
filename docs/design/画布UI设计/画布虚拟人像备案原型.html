@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>画布虚拟人像备案原型</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --background: oklch(0.145 0 0);
+        --foreground: oklch(0.985 0 0);
+        --card: oklch(0.205 0 0);
+        --popover: oklch(0.205 0 0);
+        --primary: oklch(0.922 0 0);
+        --primary-foreground: oklch(0.205 0 0);
+        --muted: oklch(0.269 0 0);
+        --muted-foreground: oklch(0.708 0 0);
+        --border: oklch(1 0 0 / 10%);
+        --ring: oklch(0.556 0 0);
+        --status-warning: oklch(0.8 0.15 75);
+        --status-success: oklch(0.75 0.15 155);
+        --destructive: oklch(0.704 0.191 22.216);
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body {
+        margin: 0;
+        color: var(--foreground);
+        background: radial-gradient(var(--border) 1px, transparent 1px) 0 0 / 18px 18px, var(--background);
+        font: 14px/1.5 system-ui, sans-serif;
+      }
+      main { max-width: 900px; margin: 0 auto; padding: 36px 20px; }
+      header, .row, footer, .reference { display: flex; align-items: center; gap: 10px; }
+      header, footer, .reference { justify-content: space-between; }
+      header { margin-bottom: 24px; }
+      h1, h2, p { margin: 0; }
+      h1 { font-size: 22px; }
+      h2 { font-size: 15px; }
+      small { color: var(--muted-foreground); }
+      .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+      .node, .panel, dialog {
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: 16px;
+        padding: 16px;
+      }
+      .panel { display: grid; gap: 16px; }
+      .badge-demo { margin-bottom: 24px; }
+      .badge-demo .row { flex-wrap: wrap; }
+      .badge-demo > .row { justify-content: space-between; margin-bottom: 12px; }
+      .badge-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .badge-example { min-width: 0; }
+      .node-title-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .node-title-line :is(h2, h3) { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+      .badge-example .node-title-line { margin: 0 2px 8px; }
+      .badge-example .preview { position: relative; margin: 0; }
+      .filing-badge {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 4px;
+        height: 18px;
+        padding: 0 5px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: var(--popover);
+        color: var(--foreground);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .filing-badge [aria-hidden="true"] { color: var(--muted-foreground); }
+      .filing-badge[data-state="ready"] [aria-hidden="true"] { color: var(--status-success); }
+      .filing-badge[data-state="pending"] [aria-hidden="true"] { color: var(--status-warning); }
+      .filing-badge[data-state="failed"] [aria-hidden="true"] { color: var(--destructive); }
+      .filing-badge[data-changed] { animation: fade 120ms var(--ease); }
+      .badge-grid[data-compact] { grid-template-columns: repeat(4, minmax(0, 108px)); }
+      .badge-grid[data-compact] .filing-badge { justify-content: center; width: 16px; height: 16px; padding: 0; }
+      .badge-grid[data-compact] .filing-badge [data-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .badge-grid[data-compact] .preview { font-size: 20px; }
+      .version-example { position: absolute; top: 10px; right: 10px; border-radius: 8px; background: var(--card); padding: 3px 7px; font-size: 12px; color: var(--foreground); }
+      .badge-grid[data-compact] .version-example { top: 4px; right: 4px; padding: 1px 4px; font-size: 10px; }
+      .preview, .thumb { display: grid; place-items: center; background: var(--muted); color: var(--muted-foreground); }
+      .preview { aspect-ratio: 4 / 3; border-radius: 10px; margin-top: 12px; font-size: 32px; }
+      .thumb { width: 36px; height: 36px; border-radius: 8px; flex: none; }
+      .references { display: grid; gap: 8px; }
+      .reference { min-height: 52px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; }
+      button, select, input, textarea, summary { font: inherit; }
+      button, select, summary {
+        color: inherit;
+        background: color-mix(in oklab, var(--foreground) 6%, var(--card));
+        border: 1px solid var(--border);
+        min-height: 32px;
+        border-radius: 999px;
+        padding: 4px 12px;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled), summary:hover { border-color: var(--ring); }
+      button:disabled { opacity: 0.45; cursor: default; }
+      :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+      button.primary { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+      textarea, input {
+        width: 100%;
+        color: inherit;
+        background: var(--background);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      textarea { resize: vertical; min-height: 72px; }
+      details { position: relative; }
+      summary { list-style: none; }
+      details button { position: absolute; right: 0; z-index: 1; white-space: nowrap; margin-top: 4px; }
+      .status {
+        min-height: 22px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--muted);
+        white-space: nowrap;
+        font-size: 12px;
+        animation: fade 120ms var(--ease);
+      }
+      .status[data-state="missing"], .status[data-state="pending"] { color: var(--status-warning); }
+      .status[data-state="ready"] { color: var(--status-success); }
+      .status[data-state="failed"] { color: var(--destructive); }
+      .feedback { min-height: 24px; color: var(--muted-foreground); }
+      dialog { color: inherit; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 20px; }
+      dialog[open] { animation: enter 240ms var(--ease); }
+      dialog[data-closing] { animation: leave 168ms var(--ease) both; }
+      dialog::backdrop { background: color-mix(in oklab, var(--background) 65%, transparent); }
+      dialog form { display: grid; gap: 16px; }
+      label { display: grid; gap: 6px; }
+      @keyframes fade { from { opacity: 0; } }
+      @keyframes enter { from { opacity: 0; transform: translateY(4px); } }
+      @keyframes leave { to { opacity: 0; transform: translateY(4px); } }
+      @media (max-width: 640px) {
+        main { padding: 18px 12px; }
+        .layout { grid-template-columns: 1fr; gap: 12px; }
+        .badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .badge-grid[data-compact] { grid-template-columns: repeat(2, minmax(0, 108px)); }
+        .preview { aspect-ratio: auto; height: 64px; }
+        .reference, .row { flex-wrap: wrap; }
+      }
+      @media (prefers-reduced-motion: reduce) { *, *::backdrop { animation: none !important; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><h1>画布 · 虚拟人像备案</h1><small>交互原型</small></header>
+      <section class="badge-demo" aria-labelledby="badge-demo-title">
+        <div class="row">
+          <h2 id="badge-demo-title">图片标题旁的备案状态</h2>
+          <div class="row">
+            <button id="compact-badges" type="button" aria-pressed="false">缩小画布</button>
+            <button id="advance-filing" type="button">模拟提交林夏主图</button>
+          </div>
+        </div>
+        <div class="badge-grid" id="badge-grid">
+          <article class="badge-example">
+            <div class="node-title-line">
+              <h3>林夏主图</h3>
+              <span class="filing-badge" id="demo-primary-badge" role="status"></span>
+            </div>
+            <div class="preview">
+              <span aria-hidden="true">林</span>
+              <span class="version-example" aria-label="历史记录，共 3 版">3 ▾</span>
+            </div>
+          </article>
+          <article class="badge-example">
+            <div class="node-title-line">
+              <h3>林夏备用图</h3>
+              <span class="filing-badge" data-state="ready"><span aria-hidden="true">✓</span><span data-label>已备案</span></span>
+            </div>
+            <div class="preview" aria-hidden="true">林</div>
+          </article>
+          <article class="badge-example">
+            <div class="node-title-line">
+              <h3>沈屿侧脸</h3>
+              <span class="filing-badge" data-state="pending"><span aria-hidden="true">◷</span><span data-label>备案中</span></span>
+            </div>
+            <div class="preview" aria-hidden="true">沈</div>
+          </article>
+          <article class="badge-example">
+            <div class="node-title-line">
+              <h3>周音定妆照</h3>
+              <span class="filing-badge" data-state="failed"><span aria-hidden="true">!</span><span data-label>需处理</span></span>
+            </div>
+            <div class="preview" aria-hidden="true">周</div>
+          </article>
+        </div>
+      </section>
+      <div class="layout">
+        <section class="node" aria-labelledby="node-name">
+          <div class="reference row">
+            <div class="node-title-line">
+              <h2 id="node-name">林夏主图</h2>
+              <span class="filing-badge" id="node-primary-badge"></span>
+            </div>
+            <details id="node-actions">
+              <summary aria-label="图片节点更多操作">···</summary>
+              <button id="node-file">备案虚拟人像</button>
+            </details>
+          </div>
+          <div class="preview" aria-hidden="true">林</div>
+        </section>
+        <section class="panel" aria-labelledby="video-name">
+          <div class="reference row">
+            <h2 id="video-name">生成视频</h2>
+            <select id="model" aria-label="生成模型和渠道">
+              <option value="ark">Seedance · 方舟</option>
+              <option value="byteplus">Seedance · BytePlus</option>
+            </select>
+          </div>
+          <div class="row" style="justify-content: space-between">
+            <h2>参考图</h2>
+            <button id="open-library">从真人库选择</button>
+          </div>
+          <div class="references">
+            <div class="reference">
+              <div class="row"><span class="thumb" aria-hidden="true">林</span><span id="image-name">林夏主图</span><span class="status" id="filing-status" aria-live="polite"></span></div>
+              <button id="handle-filing">去备案</button>
+            </div>
+            <div class="reference"><div class="row"><span class="thumb" aria-hidden="true">街</span>街景</div><small>普通参考图</small></div>
+          </div>
+          <label>提示词<textarea>林夏走入街道，远处亮起路灯。</textarea></label>
+          <div class="feedback" id="feedback" role="status"></div>
+          <footer><button id="require-filed" aria-pressed="true">要求备案</button><button class="primary" id="generate">生成视频</button></footer>
+        </section>
+      </div>
+    </main>
+    <dialog id="filing-dialog" aria-labelledby="filing-title">
+      <form>
+        <h2 id="filing-title">备案虚拟人像</h2>
+        <label>目标渠道<select id="filing-channel"><option value="ark">方舟</option><option value="byteplus">BytePlus</option></select></label>
+        <label>真人<select id="filing-mode"><option value="new">新建真人</option><option value="existing">加入已有真人</option></select></label>
+        <label id="new-human">真人名称<input id="human-name" value="林夏" required /></label>
+        <label id="existing-human" hidden>已有真人<select><option>林夏</option></select></label>
+        <footer><button type="button" data-close="filing-dialog">取消</button><button class="primary">提交备案</button></footer>
+      </form>
+    </dialog>
+    <dialog id="record-dialog" aria-labelledby="record-title">
+      <form>
+        <h2 id="record-title">备案记录 · 林夏主图</h2>
+        <p id="record-text"></p>
+        <footer><button type="button" data-close="record-dialog">关闭</button><button type="button" id="simulate-fail">模拟失败</button><button type="button" class="primary" id="simulate-pass">模拟通过</button></footer>
+      </form>
+    </dialog>
+    <dialog id="library-dialog" aria-labelledby="library-title">
+      <form>
+        <h2 id="library-title">真人库</h2>
+        <p id="library-channel"></p>
+        <button type="button" id="pick-image">林夏备用图 · 当前渠道已备案</button>
+        <footer><button type="button" data-close="library-dialog">关闭</button></footer>
+      </form>
+    </dialog>
+    <script>
+      const find = (id) => document.getElementById(id);
+      const channelNames = { ark: "方舟", byteplus: "BytePlus" };
+      const primaryStates = { ark: "missing", byteplus: "missing" };
+      const backupStates = { ark: "ready", byteplus: "ready" };
+      const statusNames = { missing: "当前渠道未备案", pending: "备案中", failed: "备案失败", ready: "已备案" };
+      const actionNames = { missing: "去备案", pending: "看进度", failed: "处理失败", ready: "查看备案" };
+      const badgeLabels = { missing: "未备案", pending: "备案中", failed: "需处理", ready: "已备案" };
+      const badgeIcons = { missing: "○", pending: "◷", failed: "!", ready: "✓" };
+      const badgePriority = ["ready", "failed", "pending", "missing"];
+      const demoNext = { missing: "pending", pending: "ready", ready: "missing", failed: "pending" };
+      const demoAction = { missing: "模拟提交林夏主图", pending: "模拟审核通过", ready: "重置林夏主图", failed: "模拟重试林夏主图" };
+      let selectedImage = "primary";
+      let requiresFiling = true;
+      let filingFromNode = false;
+      const channel = () => find("model").value;
+      const imageName = () => selectedImage === "primary" ? "林夏主图" : "林夏备用图";
+      const imageStates = () => selectedImage === "primary" ? primaryStates : backupStates;
+
+      function renderPrimaryBadge() {
+        const state = badgePriority.find((candidate) => Object.values(primaryStates).includes(candidate));
+        for (const id of ["demo-primary-badge", "node-primary-badge"]) {
+          const badge = find(id);
+          if (badge.dataset.state === state) continue;
+          if (badge.dataset.state) badge.setAttribute("data-changed", "");
+          badge.dataset.state = state;
+          badge.innerHTML = `<span aria-hidden="true">${badgeIcons[state]}</span><span data-label>${badgeLabels[state]}</span>`;
+        }
+        find("advance-filing").textContent = demoAction[primaryStates.ark];
+      }
+
+      function render() {
+        renderPrimaryBadge();
+        const state = imageStates()[channel()];
+        const blocked = requiresFiling && state !== "ready";
+        find("image-name").textContent = imageName();
+        find("filing-status").textContent = requiresFiling || state === "ready" ? statusNames[state] : "普通参考图";
+        find("filing-status").dataset.state = requiresFiling || state === "ready" ? state : "ordinary";
+        find("handle-filing").textContent = actionNames[state];
+        find("generate").disabled = blocked;
+        find("require-filed").setAttribute("aria-pressed", String(requiresFiling));
+        find("require-filed").textContent = requiresFiling ? "✓ 要求备案" : "要求备案";
+        const channelName = channelNames[channel()];
+        const feedback = {
+          missing: `${imageName()}还未在${channelName}备案。`,
+          pending: `${channelName}正在处理${imageName()}的备案。`,
+          failed: `${imageName()}在${channelName}备案失败，请查看原因。`,
+        };
+        find("feedback").textContent = blocked ? feedback[state] : "";
+      }
+
+      function openDialog(id) {
+        find(id).showModal();
+      }
+
+      function closeDialog(dialog) {
+        if (dialog.hasAttribute("data-closing")) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          dialog.close();
+          return;
+        }
+        dialog.setAttribute("data-closing", "");
+        window.setTimeout(() => {
+          dialog.removeAttribute("data-closing");
+          dialog.close();
+        }, 168);
+      }
+
+      function openFiling(fromNode) {
+        filingFromNode = fromNode;
+        find("filing-channel").value = channel();
+        find("filing-channel").disabled = !fromNode;
+        openDialog("filing-dialog");
+      }
+
+      function finishRecord(state) {
+        imageStates()[channel()] = state;
+        closeDialog(find("record-dialog"));
+        render();
+      }
+
+      for (const badge of [find("demo-primary-badge"), find("node-primary-badge")]) {
+        badge.addEventListener("animationend", () => badge.removeAttribute("data-changed"));
+      }
+      find("compact-badges").addEventListener("click", (event) => {
+        const compact = find("badge-grid").toggleAttribute("data-compact");
+        event.currentTarget.setAttribute("aria-pressed", String(compact));
+        event.currentTarget.textContent = compact ? "恢复缩放" : "缩小画布";
+      });
+      find("advance-filing").addEventListener("click", () => {
+        primaryStates.ark = demoNext[primaryStates.ark];
+        render();
+      });
+
+      for (const button of document.querySelectorAll("[data-close]")) {
+        button.addEventListener("click", () => closeDialog(find(button.dataset.close)));
+      }
+      for (const dialog of document.querySelectorAll("dialog")) {
+        dialog.addEventListener("cancel", (event) => {
+          event.preventDefault();
+          closeDialog(dialog);
+        });
+      }
+      find("node-file").addEventListener("click", () => openFiling(true));
+      find("model").addEventListener("change", render);
+      find("handle-filing").addEventListener("click", () => {
+        const state = imageStates()[channel()];
+        if (state === "missing") {
+          openFiling(false);
+          return;
+        }
+        find("record-title").textContent = `备案记录 · ${imageName()}`;
+        find("record-text").textContent = `${channelNames[channel()]} · ${statusNames[state]}`;
+        find("simulate-pass").textContent = state === "failed" ? "模拟重试" : "模拟通过";
+        find("simulate-pass").hidden = state === "ready";
+        find("simulate-fail").hidden = state !== "pending";
+        openDialog("record-dialog");
+      });
+      find("filing-mode").addEventListener("change", () => {
+        const creating = find("filing-mode").value === "new";
+        find("new-human").hidden = !creating;
+        find("human-name").disabled = !creating;
+        find("existing-human").hidden = creating;
+      });
+      find("filing-dialog").querySelector("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const target = find("filing-channel").value;
+        const states = filingFromNode ? primaryStates : imageStates();
+        if (states[target] === "missing") states[target] = "pending";
+        if (!filingFromNode) requiresFiling = true;
+        closeDialog(find("filing-dialog"));
+        render();
+      });
+      find("simulate-fail").addEventListener("click", () => finishRecord("failed"));
+      find("simulate-pass").addEventListener("click", () => finishRecord(imageStates()[channel()] === "failed" ? "pending" : "ready"));
+      find("open-library").addEventListener("click", () => {
+        find("library-channel").textContent = `当前渠道 · ${channelNames[channel()]}`;
+        openDialog("library-dialog");
+      });
+      find("pick-image").addEventListener("click", () => {
+        selectedImage = "backup";
+        requiresFiling = true;
+        closeDialog(find("library-dialog"));
+        render();
+      });
+      find("require-filed").addEventListener("click", () => {
+        requiresFiling = !requiresFiling;
+        render();
+      });
+      find("generate").addEventListener("click", () => {
+        find("feedback").textContent = requiresFiling ? "模拟提交成功 · 已使用当前渠道的备案图" : "模拟提交成功 · 已检查当前渠道的参考图";
+      });
+      render();
+    </script>
+  </body>
+</html>

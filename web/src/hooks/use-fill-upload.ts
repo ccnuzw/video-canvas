@@ -18,6 +18,7 @@ import {
 import { isGroupNode } from "@/utils/canvas/group";
 import { uploadRunner } from "@/utils/canvas/upload-runner";
 import { applyPickedAssets } from "@/utils/characters/node-character";
+import { roleFilingReplacement } from "@/utils/drama/role-filing";
 
 /** 往空节点里放素材的动作：节点空状态、短剧资产列表、文件拖放共用；引用稳定 */
 export type FillUploadActions = {
@@ -37,6 +38,8 @@ export type FillUploadActions = {
   replaceFile: (id: string, file: File) => void;
   /** 把素材库里选好的图换成图片节点的主图，旧图留在节点历史里 */
   replaceAsset: (id: string, asset: AssetDto) => void;
+  /** 将备案替换图设为当前形象，原图已变化时返回 false。 */
+  replaceRoleAsset: (id: string, previousId: string, asset: AssetDto) => boolean;
   /** 每个文件新建一个指定种类的节点并放进去，从视口中心起按网格排开；返回建出的节点 id */
   createFilled: (kind: NodeKind, files: File[]) => string[];
 };
@@ -310,6 +313,18 @@ export function useFillUpload({
     [addNodeAt, origin, patchNode, uploadCharacter],
   );
 
+  const replaceRoleAsset = useCallback(
+    (id: string, previousId: string, asset: AssetDto) => {
+      const node = getNode(id);
+      const patch =
+        node && !isGroupNode(node) && roleFilingReplacement(node.data, previousId, asset);
+      if (!patch) return false;
+      patchNode(id, patch);
+      return true;
+    },
+    [getNode, patchNode],
+  );
+
   return useMemo(
     () => ({
       fillFile,
@@ -320,6 +335,7 @@ export function useFillUpload({
       pickReplaceFile,
       replaceFile,
       replaceAsset,
+      replaceRoleAsset,
       createFilled,
     }),
     [
@@ -331,6 +347,7 @@ export function useFillUpload({
       pickReplace,
       pickReplaceFile,
       replaceAsset,
+      replaceRoleAsset,
       replaceFile,
     ],
   );

@@ -139,6 +139,7 @@ type VirtualHumanChannelFilingView struct {
 	Diagnostic *FilingDiagnostic `json:"diagnostic,omitempty"`
 	NextAt     *time.Time        `json:"next_at,omitempty"`
 	CanRefresh bool              `json:"can_refresh,omitempty"`
+	CanRetry   bool              `json:"can_retry,omitempty"`
 }
 
 // FilingDiagnostic 是可以展示和复制的备案诊断。

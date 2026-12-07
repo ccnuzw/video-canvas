@@ -268,6 +268,7 @@ export function AssetsArea({
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const commands = useRef<CanvasEditorCommands | null>(null);
   const [generateAllTarget, setGenerateAllTarget] = useState<HTMLDivElement | null>(null);
+  const [roleFilingTarget, setRoleFilingTarget] = useState<HTMLDivElement | null>(null);
   const newDrama = useRef<{ drama: NodeDrama | null } | null>(null);
   const setNewDrama = useCallback((pending: { drama: NodeDrama | null } | null) => {
     newDrama.current = pending;
@@ -294,8 +295,9 @@ export function AssetsArea({
       commands,
       setNewDrama,
       generateAllTarget,
+      roleFilingTarget,
     }),
-    [filter, generateAllTarget, multi, selected, setNewDrama, type, view],
+    [filter, generateAllTarget, multi, roleFilingTarget, selected, setNewDrama, type, view],
   );
 
   /** 新建节点默认「全集」；从列表新建时按列表当前的类型 / 集数归类 */
@@ -311,6 +313,7 @@ export function AssetsArea({
         <span className="flex-1" />
         <BreakdownProgress />
         <div ref={setGenerateAllTarget} className="flex items-center" />
+        {!shared && view === "list" && type === "character" && <div ref={setRoleFilingTarget} />}
         <Button
           variant="outline"
           size="sm"

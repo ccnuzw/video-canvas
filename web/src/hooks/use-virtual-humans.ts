@@ -78,6 +78,7 @@ export function useVirtualHumans(enabled = true) {
     /** 还没拿到第一份数据 */
     loading: enabled && humans === null && !error,
     error: error && humans === null,
+    statusError: error,
     reload,
     upsert,
     drop,

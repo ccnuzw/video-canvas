@@ -105,6 +105,9 @@ export function Preview() {
               chosenTaskId={selected.chosenTaskId}
               aspect={aspectValue(drama.ratio)}
               onChoose={(taskId) => !shared && void actions.choose(selected, taskId)}
+              roleAssetsHref={
+                shared ? undefined : `/drama/${encodeURIComponent(drama.id)}?area=assets&ep=0`
+              }
             />
           </div>
         )}

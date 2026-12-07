@@ -511,6 +511,7 @@ export interface BackendSegmentTake {
   task_id: string;
   status: TaskStatus;
   asset: BackendAssetDto | null;
+  error_code?: string;
   error_message: string;
   created_at: string;
 }
@@ -559,6 +560,7 @@ export interface SegmentTake {
   taskId: string;
   status: TaskStatus;
   asset: AssetDto | null;
+  errorCode?: string;
   errorMessage: string;
   createdAt: string;
 }
@@ -623,6 +625,8 @@ export interface SegmentGenerateBody {
   editor_prompt?: string;
   model_id: string;
   input: Record<string, unknown>;
+  /** 要求本次生成必须使用备案引用的参考图素材 ID。 */
+  required_filed_image_ids?: string[];
 }
 
 export type SegmentGenerateResult = { task: TaskView };

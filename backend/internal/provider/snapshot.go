@@ -13,10 +13,11 @@ import (
 // 冻结：模型 revision、渠道配置（不含 Key）、模型选的插件版本哈希与 meta、协议设置项。Key 只在执行时按渠道名解密，所以换 Key 立即对进行中的任务生效；
 // 插件代码不在快照里，按 Plugin.SHA256 / Channel.PluginVersionID 从版本表取。
 type Snapshot struct {
-	Model           ModelSnapshot   `json:"model"`
-	Channel         ChannelSnapshot `json:"channel"`
-	Plugin          PluginSnapshot  `json:"plugin"`
-	ModelRevisionID uint64          `json:"model_revision_id"`
+	RequiredFiledImageIDs []uint64        `json:"required_filed_image_ids,omitempty"`
+	Model                 ModelSnapshot   `json:"model"`
+	Channel               ChannelSnapshot `json:"channel"`
+	Plugin                PluginSnapshot  `json:"plugin"`
+	ModelRevisionID       uint64          `json:"model_revision_id"`
 }
 
 // ModelSnapshot 是模型配置里执行要用的部分。

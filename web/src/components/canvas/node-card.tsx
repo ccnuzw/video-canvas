@@ -220,6 +220,7 @@ type NodeCardProps = {
   onRename?: (label: string) => void;
   /** 标题左边的种类图标 */
   icon?: ReactNode;
+  titleSuffix?: ReactNode;
   /** 标题行右侧的状态（生成中 42%、生成失败） */
   status?: ReactNode;
   /** 连接点配置，缺省为左 target、右 source */
@@ -243,6 +244,7 @@ export function NodeCard({
   title,
   onRename,
   icon,
+  titleSuffix,
   status,
   handles = DEFAULT_HANDLES,
   canAcceptConnection,
@@ -270,6 +272,7 @@ export function NodeCard({
         <div className="text-foreground pointer-events-none absolute right-0.5 bottom-full left-0.5 mb-2 flex items-center gap-2 text-[13px] font-semibold">
           {icon && <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>}
           <NodeTitle title={title} onRename={readOnly ? undefined : onRename} />
+          {titleSuffix}
           {status && <span className="ml-auto shrink-0 text-xs font-medium">{status}</span>}
         </div>
         {children}

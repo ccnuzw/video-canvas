@@ -89,6 +89,8 @@ export interface TaskView {
 
 /** 提交生成任务的请求体 */
 export interface CreateTaskRequest {
+  /** 本次指定必须使用供应商备案引用的参考图。 */
+  required_filed_image_ids?: string[];
   /** 协作画布生成时固定已确认版本。 */
   collaboration?: { epoch: CanvasVersion; revision: CanvasVersion };
   /** 任务类型 */

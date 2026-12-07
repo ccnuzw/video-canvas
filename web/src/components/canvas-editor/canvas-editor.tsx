@@ -1490,6 +1490,7 @@ const EditableCanvasEditor = memo(function EditableCanvasEditor({
                               <TooltipProvider delay={400}>
                                 {/* 画布和页面停靠的侧栏（aside 插槽）并排；侧栏浮窗时盖在画布上 */}
                                 <CanvasWorkspace
+                                  filing={{ nodes, locate: focusNode }}
                                   contentNodes={tracksGestures ? undefined : contentNodes}
                                   containerClassName={containerClassName}
                                   tool={activeTool}

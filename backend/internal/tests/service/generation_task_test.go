@@ -1068,6 +1068,21 @@ func TestGenerationTaskService_Create_Idempotency(t *testing.T) {
 	})
 }
 
+func TestGenerationTaskStrictFilingDoesNotReplayAnOrdinaryTask(t *testing.T) {
+	env := newTaskSvcEnv(defaultTaskLimits())
+	ctx := context.Background()
+	_, err := createSingle(ctx, env.svc, 1, "shared-key", validCreateReq())
+	assertTaskCode(t, err, 0)
+	strict := validCreateReq()
+	withImages(strict, "12")
+	strict.RequiredFiledImageIDs = []string{"12"}
+	_, err = createSingle(ctx, env.svc, 1, "shared-key", strict)
+	assertTaskCode(t, err, errcode.ErrCanvasConflict.Code)
+	if len(env.repo.tasks) != 1 || env.repo.credits[1].Frozen != 10 {
+		t.Fatal("拒绝严格请求时不应再次创建任务或冻结积分")
+	}
+}
+
 // ---------------------------------------------------------------------------
 // SubmitTest
 // ---------------------------------------------------------------------------

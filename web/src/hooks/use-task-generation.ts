@@ -54,6 +54,7 @@ export function useTaskGeneration(nodeId: string, nodeKind: TaskNodeKind, collab
     async (args: {
       modelKey: string;
       input: Record<string, unknown>;
+      requiredFiledImageIds?: string[];
       /** 节点当前的素材地址，重新生成会顶掉它，本地 blob 要还回去 */
       currentSrc?: string | null;
       /** 生成数量：拆成几个任务（都绑在这个节点上），默认 1 */
@@ -91,6 +92,9 @@ export function useTaskGeneration(nodeId: string, nodeKind: TaskNodeKind, collab
                 model_id: args.modelKey,
                 editor_prompt: String(data?.params?.prompt ?? data?.prompt ?? ""),
                 input: args.input,
+                ...(args.requiredFiledImageIds?.length && {
+                  required_filed_image_ids: args.requiredFiledImageIds,
+                }),
               });
               submitted++;
             } catch (error) {
@@ -110,6 +114,9 @@ export function useTaskGeneration(nodeId: string, nodeKind: TaskNodeKind, collab
           node_id: nodeId,
           node_ids: Array.from({ length: count }, () => nodeId),
           input: args.input,
+          ...(args.requiredFiledImageIds?.length && {
+            required_filed_image_ids: args.requiredFiledImageIds,
+          }),
           ...prepared,
         });
         for (const item of items) {

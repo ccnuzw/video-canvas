@@ -111,6 +111,23 @@ vc generate image --model <模型key> --prompt "<提示词>" \
 - `--count N` 一次多个结果，都绑同一个节点（需要 `--node`）；`--wait` 时这些任务共用一个总超时。
 - `--ref-image` / `--ref-video` / `--ref-audio` 给素材 id（纯数字），可给多次。
 
+**Seedance 虚拟人像备案**。用 `targets` 查询可选渠道和已有真人编号。先 `preview` 查看逐图结果，用户确认后用相同选图、归属和渠道参数 `submit`。单图用 `--asset-id`，多图用 `--asset-ids` 或重复的 `--image ID=名称`，每批最多 20 张。`--new-human` 创建一个真人，`--human-id` 复用一个真人，`--image` 对每张图单独创建真人。
+
+```bash
+vc asset filing check --asset-id 123 --model MODEL --json
+vc asset filing preview --asset-ids 123,124 --model MODEL --new-human 林夏 --json
+vc asset filing submit --asset-ids 123,124 --model MODEL --new-human 林夏 --request-key project-linxia-v1 --json
+vc asset filing list --source library --status unfiled --model MODEL --json
+vc asset filing list --source records --status filed --json
+vc asset filing batches --status attention --json
+vc asset filing status BATCH_ID --wait --timeout 600 --json
+vc generate video --model MODEL --ref-image 123 --require-filed-image 123 --prompt '林夏走入街道' --json
+```
+
+重复提交时复用原 `--request-key` 和同一载荷。可同时传入 `--model` 和预检返回的唯一 `--channel` 固定目标。`list` 按所选来源分页，`next_cursor` 非空时即使本页无匹配项也可继续翻页。对画布独有或刚上传的图片，直接用素材 ID `check`。`status --wait` 返回后逐项检查 `state`。`retry` 重排可重试的失败，`refresh` 恢复待确认项的查询，`pause` 和 `resume` 管理待发送项，`export` 导出异常项。
+
+`--require-filed-image` 可重复填写，素材 ID 必须出现在这次实际使用的图片中。所选渠道备案可用后才能严格生成。未指定生成方式时，严格生成默认使用全能参考 `omni`，锁帧请求使用 `i2v`。
+
 **首帧 / 尾帧用专用参数**：只给 `--ref-image` 时走的是「参考生成」——图片影响风格与内容，但不锁首帧。
 要锁帧用 `--first-frame` / `--last-frame`（内部就是 keyframe 模式，第一张为首帧、第二张为尾帧）：
 

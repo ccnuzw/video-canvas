@@ -433,6 +433,9 @@ func (fields *collaborationFields) editConflict(change CanvasCollaborationChange
 }
 
 func (fields *collaborationFields) applyClientField(change CanvasCollaborationChange, field string, value json.RawMessage) bool {
+	if field == collaborationFiledImages && collaborationString(fields.data["kind"]) != "video" {
+		return false
+	}
 	if field == collaborationOutputField {
 		return fields.selectCollaborationOutput(value)
 	}

@@ -31,16 +31,22 @@ export function HumanPickerDialog({
   open,
   onOpenChange,
   onConfirm,
+  channel,
+  pickImage = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: (images: AssetDto[], human: VirtualHumanDto) => void;
+  channel?: string;
+  pickImage?: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[min(88svh,40rem)] flex-col sm:max-w-lg">
         <DialogSession open={open}>
           <PickerBody
+            channel={channel}
+            pickImage={pickImage}
             onClose={() => onOpenChange(false)}
             onConfirm={(images, human) => {
               onConfirm(images, human);
@@ -56,19 +62,26 @@ export function HumanPickerDialog({
 function PickerBody({
   onClose,
   onConfirm,
+  channel,
+  pickImage,
 }: {
   onClose: () => void;
   onConfirm: (images: AssetDto[], human: VirtualHumanDto) => void;
+  channel?: string;
+  pickImage: boolean;
 }) {
   const { humans, loading, error, reload } = useVirtualHumans(true);
   const [picked, setPicked] = useState<string | null>(null);
+  const [pickedImage, setPickedImage] = useState<string | null>(null);
   const list = humans ?? [];
   const chosen = list.find((h) => h.id === picked) ?? null;
+  const images = chosen ? readyImages(chosen, channel).flatMap(({ asset }) => asset ?? []) : [];
+  const chosenImage = images.find(({ id }) => id === pickedImage);
 
   const confirm = () => {
     if (!chosen) return;
-    const images = readyImages(chosen).flatMap((img) => (img.asset ? [img.asset] : []));
-    if (images.length > 0) onConfirm(images, chosen);
+    if (pickImage && chosenImage) onConfirm([chosenImage], chosen);
+    if (!pickImage && images.length > 0) onConfirm(images, chosen);
   };
 
   return (
@@ -76,7 +89,9 @@ function PickerBody({
       <DialogHeader>
         <DialogTitle>从真人库引入</DialogTitle>
         <DialogDescription className="sr-only">
-          选择一个备案可用的真人，用它的图片作为形象
+          {pickImage
+            ? "选择真人及当前渠道已备案的参考图"
+            : "选择一个备案可用的真人，用它的图片作为形象"}
         </DialogDescription>
       </DialogHeader>
 
@@ -96,7 +111,7 @@ function PickerBody({
         ) : (
           <ul aria-label="真人" className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
             {list.map((human) => {
-              const usable = readyImages(human).length > 0;
+              const usable = readyImages(human, channel).length > 0;
               const selected = picked === human.id;
               const cover = human.images[0]?.asset;
               return (
@@ -105,7 +120,10 @@ function PickerBody({
                     type="button"
                     disabled={!usable}
                     aria-pressed={selected}
-                    onClick={() => setPicked(human.id)}
+                    onClick={() => {
+                      setPicked(human.id);
+                      setPickedImage(null);
+                    }}
                     className={cn(
                       "bg-muted relative block aspect-3/4 w-full overflow-hidden rounded-xl ring-2 ring-transparent outline-none",
                       "focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-45",
@@ -128,7 +146,9 @@ function PickerBody({
                     <span className="from-cover-scrim text-cover-foreground absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-linear-to-t to-transparent px-2 pt-6 pb-1.5 text-[11px]">
                       <span className="truncate">{human.name}</span>
                       {usable && (
-                        <span className="tabular-nums">{readyImages(human).length} 张</span>
+                        <span className="tabular-nums">
+                          {readyImages(human, channel).length} 张
+                        </span>
                       )}
                     </span>
                   </button>
@@ -137,13 +157,36 @@ function PickerBody({
             })}
           </ul>
         )}
+        {pickImage && chosen && (
+          <ul
+            aria-label={`${chosen.name}的备案图片`}
+            className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4"
+          >
+            {images.map((asset, index) => (
+              <li key={asset.id}>
+                <button
+                  type="button"
+                  aria-label={asset.fileName || `图片 ${index + 1}`}
+                  aria-pressed={asset.id === pickedImage}
+                  onClick={() => setPickedImage(asset.id)}
+                  className={cn(
+                    "bg-muted focus-visible:ring-ring relative block aspect-square w-full overflow-hidden rounded-lg ring-2 outline-none",
+                    asset.id === pickedImage ? "ring-primary" : "ring-transparent",
+                  )}
+                >
+                  <AssetCover asset={asset} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
           取消
         </Button>
-        <Button disabled={!chosen} onClick={confirm}>
+        <Button disabled={pickImage ? !chosenImage : images.length === 0} onClick={confirm}>
           引入
         </Button>
       </DialogFooter>

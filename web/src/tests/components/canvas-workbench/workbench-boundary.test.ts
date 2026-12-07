@@ -63,6 +63,16 @@ test("视图控件从公共动作目录消费小地图、缩放和快捷键", ()
   expect(view).toMatch(/resolveCanvasActions\(/);
 });
 
+test("人像备案入口只在画布左侧竖向工具栏内展示", () => {
+  const layout = readFileSync(new URL("canvas-workbench.tsx", workbench), "utf8");
+  const toolbar = readFileSync(new URL("bottom-toolbar.tsx", workbench), "utf8");
+  const view = readFileSync(new URL("view-controls.tsx", workbench), "utf8");
+  expect(layout).toMatch(/position="left-center">\s*<BottomToolbar/);
+  expect(layout).not.toContain("CanvasFilingEntry");
+  expect(view).not.toContain("CanvasFilingEntry");
+  expect(toolbar).toMatch(/\{vertical && <CanvasFilingEntry \/>\}\s*<\/ChromePill>/);
+});
+
 test.each(["personal-workbench.tsx", "collaboration-workbench.tsx", "shared-reader.tsx"])(
   "%s 的主入口使用共同工作台布局",
   (name) => {

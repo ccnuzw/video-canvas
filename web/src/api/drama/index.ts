@@ -191,6 +191,7 @@ export const mapSegment = (raw: BackendSegmentView): Segment => ({
     taskId: String(take.task_id),
     status: take.status,
     asset: take.asset ? mapAsset(take.asset) : null,
+    errorCode: take.error_code,
     errorMessage: take.error_message ?? "",
     createdAt: take.created_at,
   })),

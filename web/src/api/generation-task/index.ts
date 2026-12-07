@@ -13,6 +13,19 @@ export const createGenerationTask = (data: CreateTaskRequest, idempotencyKey: st
     headers: { "Idempotency-Key": idempotencyKey },
   });
 
+/** 查询模型渠道及当前用户拥有的参考图备案状态。 */
+export const checkGenerationFiling = (modelKey: string, assetIds: string[]) =>
+  service.post<{
+    supported: boolean;
+    channel: string;
+    site: string;
+    images: { asset_id: string; state: string }[];
+  }>(
+    "/generation-tasks/filing-check",
+    { model_key: modelKey, asset_ids: assetIds },
+    { silent: true },
+  );
+
 /**
  * 获取单个生成任务
  * @param id 任务 ID

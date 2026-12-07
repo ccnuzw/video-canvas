@@ -271,6 +271,44 @@ func (r *FiledAssetResolver) UseFiling(filing FilingTargetSource, client FilingC
 	r.filing, r.client = filing, client
 }
 
+// StrictFiledAsset 仅在当前渠道和备案目标一致且审核可用时返回引用。
+func (r *FiledAssetResolver) StrictFiledAsset(ctx context.Context, userID, assetID uint64, channel provider.ChannelSnapshot) (string, string, error) {
+	if r.filing == nil || !provider.IsOfficialFilingHost(channel.BaseURL) {
+		return "", "unsupported", nil
+	}
+	target, err := filingTargetFor(ctx, r.filing, channel.Key)
+	if err != nil {
+		return "", "", err
+	}
+	if target == nil || provider.FilingSiteFor(target.BaseURL) != provider.FilingSiteFor(channel.BaseURL) {
+		return "", "unsupported", nil
+	}
+	if assetID == 0 {
+		return "", "supported", nil
+	}
+	image, err := r.imageForChannel(ctx, userID, assetID, channel.Key)
+	if errors.Is(err, repository.ErrNotFound) {
+		return "", "missing", nil
+	}
+	if err != nil {
+		return "", "", err
+	}
+	return strictFilingState(image, target)
+}
+
+func strictFilingState(image *model.VirtualHumanImage, target *provider.FilingTarget) (string, string, error) {
+	if image.FilingBaseURL == "" || !sameFilingTarget(image, target) {
+		return "", "target_changed", nil
+	}
+	if image.Status == model.FilingActive {
+		if image.ArkAssetID == "" {
+			return "", "target_changed", nil
+		}
+		return provider.FilingAssetURIPrefix + image.ArkAssetID, provider.FilingAssetActive, nil
+	}
+	return "", image.Status, nil
+}
+
 // FiledAssetURI 返回素材的方舟引用。只有图片在该用户的真人库里、备案渠道就是任务所走的渠道时才考虑：
 // 方舟素材只在备案的那个账号下有效，别的渠道拿到也用不了。
 //   - 已可用：直接返回 asset://；

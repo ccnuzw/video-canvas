@@ -115,6 +115,7 @@
       .heading h1 { margin: 0; font-size: 25px; font-weight: 650; letter-spacing: -0.025em; }
       .heading p { margin: 5px 0 0; color: var(--muted-foreground); }
       .heading .top-spacer { min-width: 12px; }
+      .heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
       .count-chip, .badge, .source-tag { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 9px; border: 1px solid var(--chrome-border); border-radius: 999px; background: var(--chrome); color: var(--muted-foreground); font-size: 11px; white-space: nowrap; }
       .toolbar { display: flex; align-items: center; gap: 10px; margin-top: 23px; }
       .tabs { display: flex; max-width: 100%; gap: 3px; overflow: auto; padding: 3px; border-radius: 999px; background: var(--muted); }
@@ -122,6 +123,47 @@
       .tab:hover { background: var(--chrome-hover); color: var(--foreground); }
       .tab[aria-selected="true"] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 4px var(--elevation-near); }
       .toolbar-spacer { flex: 1; }
+      .toolbar-actions, .filing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .filing-dialog { width: min(544px, calc(100% - 24px)); max-height: 90dvh; padding: 0; border: 1px solid var(--chrome-border); border-radius: 16px; background: var(--popover); color: var(--foreground); }
+      .filing-dialog[open] { animation: filing-in var(--duration-base) var(--ease-out) both; }
+      .filing-dialog::backdrop { background: color-mix(in oklch, var(--stage) 56%, transparent); }
+      @keyframes filing-in { from { opacity: 0; transform: translateY(8px); } }
+      .filing-body { display: grid; gap: 12px; padding: 16px; }
+      .filing-body p { margin: 0; }
+      .filing-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px; border: 1px solid var(--chrome-border); border-radius: 12px; }
+      .filing-row + .filing-row { margin-top: 8px; }
+      .filing-thumb { display: grid; width: 40px; height: 48px; flex: none; place-items: center; overflow: hidden; border-radius: 8px; background: var(--art, var(--chrome)); }
+      .filing-thumb img { width: 100%; height: 100%; object-fit: cover; }
+      .filing-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .filing-passed { color: var(--status-success); }
+      .filing-failed { color: var(--destructive); }
+      .filing-footer { justify-content: space-between; }
+      .filing-batch + .filing-batch { margin-top: 16px; }
+      .filing-batch summary { margin-bottom: 8px; cursor: pointer; }
+      .filing-retry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .filing-filter[aria-pressed="true"] { border-color: var(--ring); color: var(--foreground); }
+      .filing-progress-body { grid-template-rows: auto auto auto minmax(0, 1fr) auto; max-height: calc(90dvh - 72px); }
+      .filing-view-row { justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--border); }
+      .filing-view-label { font-weight: 600; }
+      .filing-view-switch { display: inline-flex; gap: 2px; margin-left: auto; padding: 2px; border: 1px solid var(--border); border-radius: 9px; background: var(--muted); }
+      .filing-view-switch .btn { background: transparent; border-color: transparent; }
+      .filing-view-switch .btn[aria-pressed="true"] { background: var(--card); border-color: var(--border); }
+      .filing-results { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 3px; }
+      .filing-results-enter { animation: filing-results-in var(--duration-fast) var(--ease-out) both; }
+      @keyframes filing-results-in { from { opacity: 0; } }
+      .filing-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .filing-tile { min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+      .filing-tile-button { display: grid; width: 100%; padding: 0; border-radius: inherit; background: transparent; text-align: left; }
+      .filing-tile-button:hover { background: var(--chrome-hover); }
+      .filing-tile .filing-thumb { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 9px 9px 0 0; }
+      .filing-tile .filing-name { padding: 8px; }
+      .filing-tile .filing-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .filing-tile .filing-name br { display: none; }
+      .filing-img { position: relative; }
+      .filing-img img { position: absolute; inset: 0; object-fit: contain; background: var(--muted); }
+      .filing-detail-image { width: 100%; height: min(36vh, 280px); }
+      .filing-missing { margin-top: 10px; padding: 8px; border-top: 1px solid var(--border); }
+      .filing-missing summary { cursor: pointer; }
       .search { display: flex; width: min(240px, 32vw); height: 36px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--chrome-border); border-radius: 999px; background: var(--chrome); color: var(--muted-foreground); }
       .search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--foreground); }
       .search input::placeholder { color: var(--muted-foreground); }
@@ -261,6 +303,8 @@
         .tabs { order: 1; }
         .toolbar-spacer { display: none; }
         .search { width: 100%; }
+        .toolbar-actions { order: 2; justify-content: end; }
+        .filing-dialog { max-height: 100dvh; width: 100%; max-width: none; margin: auto 0 0; border-radius: 16px 16px 0 0; }
         .asset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
         .state-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .detail-layer { place-items: stretch; padding: 0; }
@@ -284,6 +328,10 @@
         *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
         .detail-layer, .dialog, .toast { transition-duration: 1ms !important; }
         .dialog, .detail-layer.closing .dialog { transform: none; }
+        @keyframes filing-in { from { opacity: 0; } }
+      }
+      @media (max-width: 520px) {
+        .filing-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
     </style>
   </head>
@@ -308,12 +356,19 @@
         <section class="heading">
           <div><h1>资产库</h1><p>角色、场景、道具与参考素材</p></div>
           <span class="top-spacer"></span>
-          <span class="count-chip"><span class="num" id="assetCount">5</span> 项资产</span>
+          <div class="heading-actions">
+            <span class="count-chip"><span class="num" id="assetCount">5</span> 项资产</span>
+            <button type="button" class="btn btn-primary btn-small" data-action="preview-filing-grid">查看备案平铺演示</button>
+          </div>
         </section>
         <div class="toolbar">
           <div class="tabs" role="tablist" aria-label="资产类型" id="assetTabs"></div>
           <span class="toolbar-spacer"></span>
           <label class="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><input id="searchInput" type="search" placeholder="搜索资产" aria-label="搜索资产" /></label>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-small" id="openFiling" data-action="open-filing"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M9 10h.01m6 0h.01M9 15a4 4 0 0 0 6 0"/></svg>批量备案</button>
+            <button type="button" class="btn btn-small" data-action="breakdown-demo">资产拆解</button>
+          </div>
         </div>
         <section class="asset-grid" id="assetGrid" aria-label="资产列表"></section>
         <h2 class="section-title">状态预览 <span class="badge">加载 · 空 · 处理中 · 失败 · 禁用</span></h2>
@@ -328,6 +383,7 @@
     </div>
     <input id="localFile" type="file" accept="image/*" hidden />
     <div id="dialogRoot"></div>
+    <dialog class="filing-dialog" id="filingDialog" aria-labelledby="filingTitle"></dialog>
     <div class="toast-host" id="toastHost" aria-live="polite"></div>
     <script>
       const iconPaths = {
@@ -347,6 +403,8 @@
         alert: '<path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/>',
         search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
         back: '<path d="m15 18-6-6 6-6"/><path d="M9 12h12"/>',
+        list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>',
+        grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
       };
       const icon = (name, size = 16) => `<svg class="icon${size === 14 ? ' small' : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${iconPaths[name] ?? ''}</svg>`;
       const cloneSeed = () => [
@@ -414,6 +472,249 @@
       const versionById = (item, id) => item?.versions.find((version) => version.id === id);
       const activeVersion = (item) => versionById(item, item.active) ?? item?.versions[0];
       const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+      const filingDialog = document.getElementById('filingDialog');
+      const filingLimit = 20;
+      const primaryFilingChannel = 'Seedance · 渠道 A';
+      const filingChannels = [primaryFilingChannel, 'Seedance · 渠道 B'];
+      const initialFilingStates = () => new Map([
+        ['m1', 'passed'], ['father-look', 'passed'], ['neighbor-look', 'passed'],
+        ['grandmother-look', 'pending'], ['former-boss-look', 'failed'],
+      ]);
+      const filingStatuses = new Map([[primaryFilingChannel, initialFilingStates()]]);
+      const filingSampleImages = new Map([
+        ['m2', '010-documentary_realism'], ['m1', '013-showa_monochrome'],
+        ['l1', '019-youth_film'], ['father-look', '008-nineties'],
+        ['neighbor-look', '018-healing_life'], ['grandmother-look', '007-korean_muted'],
+        ['former-boss-look', '012-american_nineties'],
+      ]);
+      const filingSampleRoles = [
+        { id: 'father-look', name: '林父', look: '旧厂工装' },
+        { id: 'father-look', name: '青年林父', look: '回忆造型' },
+        { id: 'neighbor-look', name: '邻居阿姨', look: '家居装' },
+        { id: 'grandmother-look', name: '祖母', look: '冬装' },
+        { id: 'former-boss-look', name: '方主任', look: '便装' },
+        { id: 'postman', name: '邮递员', look: '', missing: true },
+      ];
+      const filingFilters = { all: '全部', pending: '处理中', failed: '需处理', passed: '已通过' };
+      const filingSelection = new Set();
+      let filingBatches = [];
+      let filingStep = 'select';
+      let filingChannel = primaryFilingChannel;
+      let filingFilter = 'all';
+      let filingView = 'list';
+      let filingDetailId = '';
+      let filingProjectScroll = 0;
+
+      function filingCandidates(projectWide = false) {
+        const query = projectWide ? '' : document.getElementById('searchInput').value.trim().toLowerCase();
+        const rows = assets.flatMap((item) => {
+          if (item.type !== '角色' || !`${item.name} ${item.subtitle}`.toLowerCase().includes(query)) return [];
+          const version = activeVersion(item);
+          return [{ id: version?.id ?? item.id, name: item.name, look: item.subtitle, version }];
+        });
+        if (projectWide) {
+          for (const { missing, ...role } of filingSampleRoles) {
+            rows.push({ ...role, version: missing ? null : { art: 'art-character' } });
+          }
+        }
+        const grouped = new Map();
+        for (const row of rows) {
+          const group = grouped.get(row.id);
+          const role = row.look ? `${row.name} · ${row.look}` : row.name;
+          if (group) group.roles.push(role);
+          else grouped.set(row.id, { ...row, roles: [role] });
+        }
+        return [...grouped.values()];
+      }
+
+      function filingState(row) {
+        if (!row.version) return '待生成形象';
+        const status = filingStatuses.get(filingChannel)?.get(row.id);
+        if (status === 'passed') return '已通过';
+        if (status === 'pending') return '处理中';
+        if (status === 'failed') return '备案失败';
+        return '可备案';
+      }
+
+      function renderProjectFiling(animate) {
+        const rows = filingCandidates(true);
+        const images = rows.filter(({ version }) => version);
+        const missing = rows.filter(({ version }) => !version);
+        const channel = filingStatuses.get(filingChannel);
+        const channels = filingChannels.map((label, index) => `<button type="button" class="btn btn-small filing-filter" data-action="filing-channel" data-index="${index}" aria-pressed="${filingChannel === label}">${label}</button>`).join('');
+        const byFilter = (key) => images.filter((row) => key === 'all' || channel?.get(row.id) === key);
+        const filters = Object.entries(filingFilters).map(([key, text]) => `<button type="button" class="btn btn-small filing-filter" data-action="filing-filter" data-filter="${key}" aria-pressed="${filingFilter === key}">${text} · ${byFilter(key).length}</button>`).join('');
+        const viewSwitch = [['list', '列表'], ['grid', '平铺']].map(([key, text]) => `<button type="button" class="btn btn-small" data-action="filing-view" data-view="${key}" aria-pressed="${key === filingView}">${icon(key, 14)}${text}</button>`).join('');
+        const filtered = byFilter(filingFilter);
+        const results = filtered.map(renderProjectRow).join('');
+        const noImages = '<p class="muted">当前筛选下没有形象。</p>';
+        const collection = results ? `<div class="${filingView === 'grid' ? 'filing-tiles' : ''}" role="list">${results}</div>` : noImages;
+        const missingRoles = filingFilter === 'all' && missing.length ? `<details class="filing-missing"><summary>${missing.length} 个角色暂无形象</summary><p class="muted">${missing.map((row) => escapeHtml(row.name)).join('、')}</p></details>` : '';
+        return `<div class="filing-actions" role="group" aria-label="备案渠道">${channels}</div>
+          <div class="filing-actions" role="group" aria-label="筛选备案状态">${filters}</div>
+          <div class="filing-actions filing-view-row"><span class="filing-view-label" id="filingViewLabel">显示方式</span><div class="filing-view-switch" role="group" aria-labelledby="filingViewLabel">${viewSwitch}</div></div>
+          <div class="filing-results${animate ? ' filing-results-enter' : ''}" data-filing-results>${collection}${missingRoles}</div>`;
+      }
+
+      function filingThumbnail(row, extraClass = '') {
+        const version = row.version;
+        const art = version?.art ?? '';
+        const example = filingSampleImages.get(row.id);
+        const src = version?.fileUrl || (example ? `../../../web/public/presets/style/${example}.webp` : '');
+        const image = src ? `<img src="${escapeHtml(src)}" alt="" onerror="this.hidden = true" />` : '';
+        return `<span class="filing-thumb filing-img ${art} ${extraClass}" aria-hidden="true">${icon('user')}${image}</span>`;
+      }
+
+      function filingStatusTone(status) {
+        return status === '已通过' ? 'filing-passed' : status === '备案失败' ? 'filing-failed' : 'muted';
+      }
+
+      function filingRow(row, control, status, name = row.name, shared = '') {
+        return `${control}${filingThumbnail(row)}<span class="filing-name"><b>${escapeHtml(name)}</b><br><span class="${filingStatusTone(status)}">${status}</span>${shared}</span>`;
+      }
+
+      function renderProjectRow(row) {
+        const filing = filingState(row);
+        const status = filing === '可备案' ? '未备案' : filing;
+        const title = row.roles[0];
+        const shared = row.roles.length > 1 ? ` · ${row.roles.length} 个角色` : '';
+        const details = `data-action="filing-detail" data-id="${escapeHtml(row.id)}" aria-label="查看${escapeHtml(title)}详情，${status}${shared}"`;
+        if (filingView === 'grid') {
+          return `<div class="filing-tile" role="listitem"><button type="button" class="filing-tile-button" ${details}>${filingRow(row, '', status, title, shared)}</button></div>`;
+        }
+        return `<div class="filing-row" role="listitem">${filingRow(row, '', status, row.roles.join('、'))}<button type="button" class="btn btn-small btn-quiet" ${details}>查看详情</button></div>`;
+      }
+
+      function renderFilingDetail() {
+        const row = filingCandidates(true).find(({ id }) => id === filingDetailId);
+        if (!row) return '<p class="muted">当前形象已更新，请返回查看。</p>';
+        const filing = filingState(row);
+        const status = filing === '可备案' ? '未备案' : filing;
+        const reason = status === '备案失败' ? '<p class="muted">渠道请求超时。可在账户备案记录查看处理操作。</p>' : '';
+        return `${filingThumbnail(row, 'filing-detail-image')}<p>${escapeHtml(filingChannel)} · <b class="${filingStatusTone(status)}">${status}</b></p><p>${escapeHtml(row.roles.join('、'))}</p>${reason}`;
+      }
+
+      function renderFiling(focusAction, { animate = false, restoreScroll = false } = {}) {
+        const isRecords = filingStep === 'records';
+        const isPreview = filingStep === 'preview';
+        const isProject = filingStep === 'project';
+        const isDetail = filingStep === 'project-detail';
+        const title = isRecords ? '账户备案记录' : isPreview ? '确认备案' : isProject ? '本剧备案进度' : isDetail ? '当前形象详情' : '批量备案';
+        const rows = filingCandidates();
+        const selected = rows.filter((row) => filingSelection.has(row.id));
+        const titleBar = `<header class="dialog-header"><h2 id="filingTitle">${title}</h2><span class="top-spacer"></span><button type="button" class="close-btn" data-action="close-filing" aria-label="关闭">${icon('close')}</button></header>`;
+        let body;
+        if (isRecords) {
+          body = filingBatches.map((batch, index) => {
+            const passed = batch.rows.filter((row) => row.status === 'passed').length;
+            const pending = batch.rows.filter((row) => row.status === 'pending').length;
+            const failed = batch.rows.length - passed - pending;
+            return `<details class="filing-batch" ${index === 0 ? 'open' : ''}><summary>批次 ${batch.number} · ${batch.channel} · ${passed} 通过 / ${pending} 处理中 / ${failed} 失败</summary>${batch.rows.map((row) => {
+              const status = row.status === 'failed' ? '备案失败' : row.status === 'passed' ? '已通过' : '处理中';
+              const retry = row.status === 'failed' ? `<div class="filing-retry"><span class="muted">渠道请求超时</span><button type="button" class="btn btn-small" data-action="retry-filing" data-batch="${batch.number}" data-id="${row.id}">重试</button></div>` : '';
+              return `<div class="filing-row">${filingRow(row, '', status)}${retry}</div>`;
+            }).join('')}</details>`;
+          }).join('') || '<p class="muted">暂无备案记录</p>';
+        } else if (isProject) {
+          body = renderProjectFiling(animate);
+        } else if (isDetail) {
+          body = renderFilingDetail();
+        } else if (isPreview) {
+          body = `<p class="muted">${filingChannel} · 每张图单独创建真人</p><div>${selected.map((row) => `<div class="filing-row">${filingRow(row, '', '预检通过')}</div>`).join('')}</div>`;
+        } else {
+          const availableRows = rows.filter((row) => filingState(row) === '可备案');
+          const allSelected = availableRows.length > 0 && availableRows.every((row) => filingSelection.has(row.id));
+          const toggleAll = `<div class="filing-actions"><span class="muted num" role="status" data-filing-count>已选 ${selected.length} / ${filingLimit} 张</span><span class="top-spacer"></span><button type="button" class="btn btn-small" data-action="filing-toggle-all" ${availableRows.length ? '' : 'disabled'}>${allSelected ? '取消全选' : '全选'}</button></div>`;
+          body = `<p class="muted">按需勾选角色当前形象，单批最多 ${filingLimit} 张。当前示例为 ${filingChannel}。</p>${toggleAll}<div>${rows.map((row) => {
+            const status = filingState(row);
+            const available = status === '可备案';
+            const checkbox = `<input type="checkbox" data-filing-choice="${row.id}" ${filingSelection.has(row.id) ? 'checked' : ''} ${available ? '' : 'disabled'} />`;
+            return `<label class="filing-row">${filingRow(row, checkbox, status)}</label>`;
+          }).join('') || '<p class="muted">当前筛选下没有角色</p>'}</div>`;
+        }
+        const back = '<button type="button" class="btn btn-small" data-action="filing-select">返回选图</button>';
+        const project = '<button type="button" class="btn btn-quiet btn-small" data-action="filing-project">本剧备案进度</button>';
+        const records = '<button type="button" class="btn btn-quiet btn-small" data-action="filing-records">账户备案记录</button>';
+        const secondary = isDetail ? '<button type="button" class="btn btn-small" data-action="filing-back-project">返回本剧备案进度</button>' : isRecords || isPreview || isProject ? back : `<div class="filing-actions">${project}${records}</div>`;
+        const primary = isRecords ? project : isProject || isDetail ? records : `<button type="button" class="btn btn-primary btn-small" data-action="${isPreview ? 'filing-submit' : 'filing-preview'}" ${selected.length === 0 || selected.length > filingLimit ? 'disabled' : ''}>${isPreview ? '提交备案' : '下一步 · 预检'}（${selected.length}）</button>`;
+        const limitMessage = filingStep === 'select' ? `<p class="filing-failed" role="status" data-filing-limit ${selected.length > filingLimit ? '' : 'hidden'}>单批最多 ${filingLimit} 张，请减少选择。</p>` : '';
+        filingDialog.innerHTML = `${titleBar}<div class="filing-body${isProject ? ' filing-progress-body' : ''}">${body}${limitMessage}<div class="filing-actions filing-footer">${secondary}${primary}</div></div>`;
+        const results = filingDialog.querySelector('[data-filing-results]');
+        if (results && restoreScroll) results.scrollTop = filingProjectScroll;
+        if (focusAction) filingDialog.querySelector(`[data-action="${focusAction}"]`)?.focus();
+      }
+
+      function focusFilingDetail() {
+        const buttons = [...filingDialog.querySelectorAll('[data-action="filing-detail"]')];
+        const previousDetail = buttons.find((button) => button.dataset.id === filingDetailId);
+        (previousDetail ?? filingDialog.querySelector('[data-action="filing-view"][aria-pressed="true"]'))?.focus({ preventScroll: true });
+      }
+
+      function openFilingDemo(step, view) {
+        filingSelection.clear();
+        filingStep = step;
+        filingView = view;
+        filingFilter = 'all';
+        filingProjectScroll = 0;
+        renderFiling();
+        filingDialog.showModal();
+        filingDialog.querySelector('[data-action="filing-view"][aria-pressed="true"]')?.focus({ preventScroll: true });
+      }
+
+      function runMockFiling(batch, rows, allowFailure) {
+        const statuses = filingStatuses.get(batch.channel) ?? new Map();
+        filingStatuses.set(batch.channel, statuses);
+        for (const row of rows) {
+          row.status = 'pending';
+          statuses.set(row.id, row.status);
+        }
+        renderAssets();
+        setTimeout(() => {
+          if (!filingBatches.includes(batch)) return;
+          rows.forEach((row) => {
+            row.status = allowFailure && row.id === 'l1' ? 'failed' : 'passed';
+            statuses.set(row.id, row.status);
+          });
+          renderAssets();
+          if (!filingDialog.open || filingStep === 'preview') return;
+          const focused = document.activeElement;
+          const choice = focused?.dataset.filingChoice;
+          const filter = focused?.dataset.filter;
+          const action = focused?.dataset.action;
+          if (filingStep === 'project') {
+            filingProjectScroll = filingDialog.querySelector('[data-filing-results]')?.scrollTop ?? 0;
+          }
+          if (filter || action === 'filing-channel' || action === 'filing-view') {
+            renderFiling(undefined, { restoreScroll: true });
+            filingDialog.querySelector(`[data-action="${focused.dataset.action}"][aria-pressed="true"]`)?.focus({ preventScroll: true });
+            return;
+          }
+          if (action === 'filing-detail') {
+            filingDetailId = focused.dataset.id;
+            renderFiling(undefined, { restoreScroll: true });
+            focusFilingDetail();
+            return;
+          }
+          renderFiling(action ?? (choice ? undefined : 'close-filing'), { restoreScroll: true });
+          if (choice) filingDialog.querySelector(`[data-filing-choice="${choice}"]`)?.focus();
+        }, 1800);
+      }
+
+      filingDialog.addEventListener('change', (event) => {
+        const input = event.target;
+        const id = input.dataset.filingChoice;
+        if (!id) return;
+        if (input.checked) filingSelection.add(id);
+        else filingSelection.delete(id);
+        const next = filingDialog.querySelector('[data-action="filing-preview"]');
+        const count = filingSelection.size;
+        filingDialog.querySelector('[data-filing-count]').textContent = `已选 ${count} / ${filingLimit} 张`;
+        next.disabled = count === 0 || count > filingLimit;
+        next.textContent = `下一步 · 预检（${count}）`;
+        const allSelected = [...filingDialog.querySelectorAll('[data-filing-choice]:enabled')].every((choice) => choice.checked);
+        filingDialog.querySelector('[data-action="filing-toggle-all"]').textContent = allSelected ? '取消全选' : '全选';
+        filingDialog.querySelector('[data-filing-limit]').hidden = count <= filingLimit;
+      });
 
       function showToast(message, tone = 'success') {
         const host = document.getElementById('toastHost');
@@ -437,6 +738,7 @@
 
       function renderAssets() {
         renderTabs();
+        document.getElementById('openFiling').hidden = activeTab !== '角色';
         const query = document.getElementById('searchInput').value.trim().toLowerCase();
         const visible = assets.filter((item) => item.type === activeTab && !(item.deleted && item.refs.length === 0) && `${item.name} ${item.subtitle}`.toLowerCase().includes(query));
         document.getElementById('assetCount').textContent = String(visible.length);
@@ -452,7 +754,10 @@
           const mark = item.kind === 'audio'
             ? `<div class="audio-art"><div class="audio-glyph">${icon('audio', 25)}</div></div>`
             : `<div class="asset-art ${item.art}">${item.fileUrl ? `<img src="${item.fileUrl}" alt="" />` : ''}<span class="badge art-mark">${escapeHtml(item.type)}</span><span class="art-label">${escapeHtml(item.name)}</span></div>`;
-          return `<button type="button" class="asset-card" data-action="open-detail" data-id="${item.id}" aria-label="打开${escapeHtml(item.name)}详情"><span>${mark}<span class="asset-meta"><span class="asset-name">${escapeHtml(item.name)}</span><span class="muted">${icon('back', 14)}</span></span><span class="asset-subtitle">${escapeHtml(item.subtitle)}</span>${status}</span></button>`;
+          const checkedChannels = item.type === '角色' ? [...filingStatuses.values()].map((channel) => channel.get(activeVersion(item)?.id)) : [];
+          const passed = checkedChannels.filter((state) => state === 'passed').length;
+          const filingBadge = passed ? `已通过 ${passed} 个渠道` : checkedChannels.includes('pending') ? '备案处理中' : checkedChannels.includes('failed') ? '备案需处理' : '';
+          return `<button type="button" class="asset-card" data-action="open-detail" data-id="${item.id}" aria-label="打开${escapeHtml(item.name)}详情${filingBadge ? `，${filingBadge}` : ''}"><span>${mark}<span class="asset-meta"><span class="asset-name">${escapeHtml(item.name)}</span><span class="muted">${icon('back', 14)}</span></span><span class="asset-subtitle">${escapeHtml(item.subtitle)}</span>${filingBadge ? `<span class="asset-status">${filingBadge}</span>` : ''}${status}</span></button>`;
         }).join('');
       }
 
@@ -619,10 +924,93 @@
         }
         if (action === 'reset') {
           assets = cloneSeed(); activeTab = '角色'; currentAssetId = null; busy = false;
+          filingDialog.close(); filingBatches = []; filingStatuses.clear(); filingSelection.clear();
+          filingStatuses.set(primaryFilingChannel, initialFilingStates());
+          filingChannel = primaryFilingChannel;
+          filingFilter = 'all';
+          filingView = 'list';
           document.getElementById('searchInput').value = '';
           closeDialog(); renderAssets(); showToast('示例已重置'); return;
         }
         if (action === 'tab') { activeTab = button.dataset.tab; renderAssets(); return; }
+        if (action === 'breakdown-demo') { showToast('资产拆解沿用现有入口'); return; }
+        if (action === 'open-filing') {
+          openFilingDemo('select', 'list');
+          return;
+        }
+        if (action === 'preview-filing-grid') {
+          filingChannel = primaryFilingChannel;
+          openFilingDemo('project', 'grid');
+          return;
+        }
+        if (action === 'close-filing') { filingDialog.close(); return; }
+        if (action === 'filing-view') {
+          if (button.dataset.view === filingView) return;
+          filingView = button.dataset.view;
+          renderFiling(undefined, { animate: true });
+          filingDialog.querySelector('[data-action="filing-view"][aria-pressed="true"]')?.focus({ preventScroll: true });
+          return;
+        }
+        if (action === 'filing-detail') {
+          filingDetailId = button.dataset.id;
+          filingProjectScroll = filingDialog.querySelector('[data-filing-results]')?.scrollTop ?? 0;
+          filingStep = 'project-detail';
+          renderFiling('filing-back-project');
+          return;
+        }
+        if (action === 'filing-back-project') {
+          filingStep = 'project';
+          renderFiling(undefined, { restoreScroll: true });
+          focusFilingDetail();
+          return;
+        }
+        if (action === 'filing-toggle-all') {
+          const rows = filingCandidates().filter((row) => filingState(row) === '可备案');
+          const allSelected = rows.every((row) => filingSelection.has(row.id));
+          filingSelection.clear();
+          if (!allSelected) rows.forEach((row) => filingSelection.add(row.id));
+          renderFiling(action);
+          return;
+        }
+        if (action === 'filing-channel' || action === 'filing-filter') {
+          if (action === 'filing-channel') {
+            filingChannel = filingChannels[Number(button.dataset.index)];
+            filingSelection.clear();
+          } else {
+            filingFilter = button.dataset.filter;
+          }
+          renderFiling();
+          filingDialog.querySelector(`[data-action="${action}"][aria-pressed="true"]`)?.focus();
+          return;
+        }
+        if (action === 'filing-select' || action === 'filing-preview' || action === 'filing-records' || action === 'filing-project') {
+          filingStep = action.slice('filing-'.length);
+          if (filingStep === 'select') {
+            for (const row of filingCandidates()) {
+              if (filingState(row) !== '可备案') filingSelection.delete(row.id);
+            }
+          }
+          renderFiling('close-filing');
+          return;
+        }
+        if (action === 'filing-submit') {
+          const rows = filingCandidates().filter((row) => filingSelection.has(row.id));
+          if (rows.length === 0 || rows.length > filingLimit) return;
+          const batch = { number: filingBatches.length + 1, channel: filingChannel, rows };
+          filingBatches.unshift(batch);
+          filingSelection.clear();
+          filingStep = 'records';
+          runMockFiling(batch, rows, true);
+          renderFiling('close-filing');
+          return;
+        }
+        if (action === 'retry-filing') {
+          const batch = filingBatches.find((item) => item.number === Number(button.dataset.batch));
+          const row = batch?.rows.find((item) => item.id === button.dataset.id && item.status === 'failed');
+          if (row) runMockFiling(batch, [row], false);
+          renderFiling('close-filing');
+          return;
+        }
         if (action === 'open-detail') { currentAssetId = button.dataset.id; renderDetail(); return; }
         if (action === 'open-first') { currentAssetId = 'mother'; renderDetail(); return; }
         if (action === 'close-dialog') { closeDialog(); return; }

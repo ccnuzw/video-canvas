@@ -307,7 +307,8 @@ func filingImageView(img model.VirtualHumanImage, asset *model.AssetView) model.
 		channelView := singleFilingImageView(job, nil)
 		view.Filings = append(view.Filings, model.VirtualHumanChannelFilingView{
 			Channel: job.ChannelKey, Site: filingJobSite(job), Status: channelView.Status, Phase: channelView.Phase,
-			Error: channelView.Error, Diagnostic: channelView.Diagnostic, NextAt: channelView.NextAt, CanRefresh: channelView.CanRefresh,
+			Error: channelView.Error, Diagnostic: channelView.Diagnostic, NextAt: channelView.NextAt,
+			CanRefresh: channelView.CanRefresh, CanRetry: batchRetryable(job),
 		})
 		if job.Status == model.FilingActive || job.Status == model.FilingPending && view.Status == model.FilingFailed {
 			view.Status, view.Phase, view.Error, view.Diagnostic = channelView.Status, channelView.Phase, channelView.Error, channelView.Diagnostic

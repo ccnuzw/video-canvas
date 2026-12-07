@@ -1,4 +1,5 @@
 import { ChromePill, ChromeSegment, ChromeSeparator } from "@/components/canvas/chrome/chrome";
+import { CanvasFilingEntry } from "@/components/canvas-editor/canvas-filing";
 import type { CanvasEditorApi } from "@/components/canvas-editor/editor-api";
 
 import { AddNodeButton } from "./add-node-button";
@@ -40,6 +41,7 @@ export function BottomToolbar({
           separator={separator}
         />
       ))}
+      {vertical && <CanvasFilingEntry />}
     </ChromePill>
   );
 }

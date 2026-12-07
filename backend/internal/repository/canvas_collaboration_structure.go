@@ -72,6 +72,9 @@ func validCollaborationCreationData(kind string, data map[string]json.RawMessage
 			continue
 		}
 		name := "data." + key
+		if name == collaborationFiledImages && nodeKind != "video" {
+			return false
+		}
 		if key == "outpaintFrom" {
 			if kind != "node" || nodeKind != "image" || !validCollaborationRecordID(collaborationString(value)) {
 				return false

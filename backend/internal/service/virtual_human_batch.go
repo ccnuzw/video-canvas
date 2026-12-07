@@ -12,6 +12,7 @@ import (
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
 	"video-canvas/internal/pkg/idcodec"
+	"video-canvas/internal/provider"
 	"video-canvas/internal/repository"
 )
 
@@ -31,6 +32,7 @@ type FilingBatchStore interface {
 
 // FilingBatchRequest 接收选定图片及其归属方式。
 type FilingBatchRequest struct {
+	ModelKey   string                   `json:"model_key,omitempty" binding:"max=128"`
 	Channels   []string                 `json:"channels,omitempty" binding:"max=16,dive,required,max=64"`
 	RequestKey string                   `json:"request_key" binding:"max=80"`
 	Mode       string                   `json:"mode" binding:"required,oneof=each new existing"`
@@ -49,22 +51,23 @@ type FilingBatchRequestItem struct {
 
 // FilingBatchItemView 提供单图进度和可执行的恢复动作。
 type FilingBatchItemView struct {
-	AssetID    uint64                  `json:"asset_id,string"`
-	Channel    string                  `json:"channel,omitempty"`
-	ImageID    idcodec.ID              `json:"image_id,omitempty"`
-	HumanID    idcodec.ID              `json:"human_id,omitempty"`
-	Name       string                  `json:"name"`
-	Reason     string                  `json:"reason,omitempty"`
-	State      string                  `json:"state"`
-	Phase      string                  `json:"phase,omitempty"`
-	ElapsedMS  *int64                  `json:"elapsed_ms,omitempty"`
-	CanRetry   bool                    `json:"can_retry,omitempty"`
-	CanReplace bool                    `json:"can_replace"`
-	CanRefresh bool                    `json:"can_refresh,omitempty"`
-	NextAt     *time.Time              `json:"next_at,omitempty"`
-	UpdatedAt  *time.Time              `json:"updated_at,omitempty"`
-	Diagnostic *model.FilingDiagnostic `json:"diagnostic,omitempty"`
-	Events     []FilingBatchEventView  `json:"events,omitempty"`
+	AssetID        uint64                  `json:"asset_id,string"`
+	CurrentAssetID uint64                  `json:"current_asset_id,string,omitempty"`
+	Channel        string                  `json:"channel,omitempty"`
+	ImageID        idcodec.ID              `json:"image_id,omitempty"`
+	HumanID        idcodec.ID              `json:"human_id,omitempty"`
+	Name           string                  `json:"name"`
+	Reason         string                  `json:"reason,omitempty"`
+	State          string                  `json:"state"`
+	Phase          string                  `json:"phase,omitempty"`
+	ElapsedMS      *int64                  `json:"elapsed_ms,omitempty"`
+	CanRetry       bool                    `json:"can_retry,omitempty"`
+	CanReplace     bool                    `json:"can_replace"`
+	CanRefresh     bool                    `json:"can_refresh,omitempty"`
+	NextAt         *time.Time              `json:"next_at,omitempty"`
+	UpdatedAt      *time.Time              `json:"updated_at,omitempty"`
+	Diagnostic     *model.FilingDiagnostic `json:"diagnostic,omitempty"`
+	Events         []FilingBatchEventView  `json:"events,omitempty"`
 }
 
 // FilingBatchEventView 是可向用户展示的脱敏尝试记录。
@@ -156,7 +159,7 @@ func (s *VirtualHumanService) planFilingBatch(ctx context.Context, userID uint64
 	if err := s.validateBatchDestination(ctx, &input, len(request.Items)); err != nil {
 		return input, nil, err
 	}
-	targets, err := s.selectedFilingTargets(ctx, request.Channels)
+	targets, err := s.batchFilingTargets(ctx, request)
 	if err != nil {
 		return input, nil, err
 	}
@@ -167,16 +170,48 @@ func (s *VirtualHumanService) planFilingBatch(ctx context.Context, userID uint64
 	views := make([]FilingBatchItemView, 0, len(request.Items))
 	seen := make(map[uint64]bool, len(request.Items))
 	for _, row := range request.Items {
-		entry, view := planFilingBatchItem(input, row, assets[row.AssetID], enrolled[row.AssetID], seen[row.AssetID])
+		asset, prior := assets[row.AssetID], enrolled[row.AssetID]
+		entry, view := planFilingBatchItem(input, row, asset, prior, seen[row.AssetID])
+		if len(targets) == 1 && prior.ID != 0 && asset.ID != 0 && !seen[row.AssetID] && !row.Skip && matchImageFiling(&prior, targets[0].ChannelKey) == nil {
+			entry.Reason = filingBatchAssetReason(asset)
+			view.Reason, view.State = entry.Reason, "ready"
+			if view.Reason != "" {
+				view.State = "skipped"
+			}
+			entry.Name, view.Name = asset.FileName, asset.FileName
+		}
 		seen[row.AssetID] = true
 		if view.State == "ready" {
 			entry.Image = &model.VirtualHumanImage{UserID: userID, AssetID: row.AssetID, Status: model.FilingPending, ChannelKey: targets[0].ChannelKey}
+			if prior.ID != 0 {
+				entry.Image.ID = prior.ID
+			}
 			s.queueImageFilings(entry.Image, targets)
 		}
 		input.Entries = append(input.Entries, entry)
 		views = append(views, view)
 	}
 	return input, views, nil
+}
+
+func (s *VirtualHumanService) batchFilingTargets(ctx context.Context, request FilingBatchRequest) ([]provider.FilingTarget, error) {
+	if request.ModelKey == "" {
+		return s.selectedFilingTargets(ctx, request.Channels)
+	}
+	if s.registry == nil {
+		return nil, errcode.ErrModelUnavailable
+	}
+	snap, err := s.registry.Snapshot(ctx, request.ModelKey)
+	if errors.Is(err, provider.ErrModelUnavailable) {
+		return nil, errcode.ErrModelUnavailable
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !supportsGenerationFiling(snap) || len(request.Channels) != 1 || request.Channels[0] != snap.Channel.Key {
+		return nil, errcode.ErrFilingNotConfigured.WithMsg("模型备案渠道已变更，请刷新后重新确认")
+	}
+	return s.selectedFilingTargets(ctx, request.Channels)
 }
 
 func (s *VirtualHumanService) validateBatchDestination(ctx context.Context, input *model.FilingBatchWrite, size int) error {
@@ -253,18 +288,28 @@ func batchItemReason(row FilingBatchRequestItem, asset model.Asset, prior model.
 	if _, err := normalizeHumanName(name); err != nil {
 		return "invalid_name"
 	}
-	if err := checkFilingImage(&asset); err != nil {
-		var invalid *errcode.Error
-		if errors.As(err, &invalid) {
-			return invalid.Msg
-		}
-		return "invalid_image"
+	if reason := filingBatchAssetReason(asset); reason != "" {
+		return reason
 	}
 	if row.Skip {
 		if row.SkipReason == "image_limit" || row.SkipReason == "human_limit" {
 			return row.SkipReason
 		}
 		return "excluded"
+	}
+	return ""
+}
+
+func filingBatchAssetReason(asset model.Asset) string {
+	if asset.Kind != model.KindImage {
+		return "image_only"
+	}
+	if err := checkFilingImage(&asset); err != nil {
+		var invalid *errcode.Error
+		if errors.As(err, &invalid) {
+			return invalid.Msg
+		}
+		return "invalid_image"
 	}
 	return ""
 }
@@ -291,7 +336,7 @@ func (s *VirtualHumanService) previewFilingCapacity(ctx context.Context, input m
 		}
 	}
 	for index := range views {
-		if views[index].State != "ready" {
+		if views[index].State != "ready" || views[index].ImageID != 0 {
 			continue
 		}
 		if remaining <= 0 {

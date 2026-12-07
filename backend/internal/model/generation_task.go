@@ -139,6 +139,7 @@ type GenerationTaskView struct {
 
 // CreateGenerationTaskReq 提交任务。Idempotency-Key 走请求头，不在 body 里。
 type CreateGenerationTaskReq struct {
+	RequiredFiledImageIDs []string                 `json:"required_filed_image_ids,omitempty" binding:"omitempty,max=20,dive,required,max=20"`
 	AgentInputFingerprint [32]byte                 `json:"-"`
 	EditorPrompt          *string                  `json:"-"` // 仅片段服务可设置。
 	Collaboration         *CanvasGenerationBinding `json:"collaboration,omitempty"`

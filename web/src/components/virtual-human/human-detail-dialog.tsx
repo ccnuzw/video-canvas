@@ -69,6 +69,8 @@ export function HumanDetailDialog({
   onBatchAccepted,
   onBatch,
   replaceImageId,
+  onImageReplaced,
+  focusImageId,
 }: {
   human: VirtualHumanDto | null;
   humans: VirtualHumanDto[];
@@ -80,6 +82,8 @@ export function HumanDetailDialog({
   onBatchAccepted?: () => void;
   onBatch?: (batch: FilingBatch) => void;
   replaceImageId?: string;
+  onImageReplaced?: (previous: AssetDto, next: AssetDto) => void;
+  focusImageId?: string;
 }) {
   const open = human !== null;
   /** 关闭时 human 变成 null，正文仍用上一次的数据撑到退出动画播完 */
@@ -101,6 +105,8 @@ export function HumanDetailDialog({
               onBatchAccepted={onBatchAccepted}
               onBatch={onBatch}
               replaceImageId={replaceImageId}
+              onImageReplaced={onImageReplaced}
+              focusImageId={focusImageId}
             />
           )}
         </DialogSession>
@@ -120,6 +126,8 @@ function HumanDetail({
   onBatchAccepted,
   onBatch,
   replaceImageId,
+  onImageReplaced,
+  focusImageId,
 }: {
   human: VirtualHumanDto;
   humans: VirtualHumanDto[];
@@ -131,6 +139,8 @@ function HumanDetail({
   onBatchAccepted?: () => void;
   onBatch?: (batch: FilingBatch) => void;
   replaceImageId?: string;
+  onImageReplaced?: (previous: AssetDto, next: AssetDto) => void;
+  focusImageId?: string;
 }) {
   const [refs, setRefs] = useState<VirtualHumanRefDto[] | null>(null);
   const [picking, setPicking] = useState(false);
@@ -138,6 +148,9 @@ function HumanDetail({
   const [batchAssets, setBatchAssets] = useState<AssetDto[] | null>(null);
   const [removing, setRemoving] = useState<RemoveTarget | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const visibleImages = focusImageId
+    ? human.images.filter(({ id }) => id === focusImageId)
+    : human.images;
 
   /** 每次打开查一次引用；查不到（请求层已弹提示）按空处理，移除时后端还会再拦一次 */
   useEffect(() => {
@@ -210,15 +223,16 @@ function HumanDetail({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {human.images.map((image, index) => (
+          {visibleImages.map((image) => (
             <ImageTile
               key={image.id}
               image={image}
-              cover={index === 0}
+              cover={human.images[0]?.id === image.id}
               usedBy={refsOf(image.id).length}
               busy={busy}
               filingReady={filingReady}
               channels={channels}
+              roleFiling={!!focusImageId}
               onRetry={(channel) =>
                 void run(`retry-${image.id}`, () => retryVirtualHumanImage(image.id, channel))
               }
@@ -232,7 +246,7 @@ function HumanDetail({
               onRemove={() => setRemoving({ kind: "image", image })}
             />
           ))}
-          {canAdd && (
+          {canAdd && !focusImageId && (
             <li>
               <button
                 type="button"
@@ -289,8 +303,14 @@ function HumanDetail({
         reasonOf={(asset) => (owner.has(asset.id) ? "已在真人库" : null)}
         onConfirm={(assets) => {
           const asset = assets[0];
-          if (asset && replacing)
-            void run(`replace-${replacing}`, () => replaceFailedFilingImage(replacing, asset.id));
+          if (asset && replacing) {
+            const previous = human.images.find(({ id }) => id === replacing)?.asset;
+            void run(`replace-${replacing}`, async () => {
+              const updated = await replaceFailedFilingImage(replacing, asset.id);
+              if (previous) onImageReplaced?.(previous, asset);
+              return updated;
+            });
+          }
           setReplacing(null);
         }}
       />
@@ -368,6 +388,7 @@ function ImageTile({
   onRefresh,
   onCover,
   onRemove,
+  roleFiling,
 }: {
   image: VirtualHumanImageDto;
   cover: boolean;
@@ -380,8 +401,13 @@ function ImageTile({
   onRefresh: (channel?: string) => void;
   onCover: () => void;
   onRemove: () => void;
+  roleFiling: boolean;
 }) {
   const hasFilings = Boolean(image.filings?.length);
+  const canReplace =
+    image.status === "failed" &&
+    (image.filings?.length ?? 0) <= 1 &&
+    (!roleFiling || !image.filings?.some(({ canRetry }) => canRetry));
   const canRefresh = image.canRefresh ?? (image.phase === "confirmation_pending" && !image.nextAt);
   const diagnostic = image.diagnostic;
   const canCopy =
@@ -452,7 +478,7 @@ function ImageTile({
                 </p>
               )}
               <div className="flex flex-wrap gap-1">
-                {filing.status === "failed" && target && (
+                {filing.status === "failed" && target && (!roleFiling || filing.canRetry) && (
                   <Button
                     size="xs"
                     variant="outline"
@@ -537,7 +563,7 @@ function ImageTile({
               重新提交
             </Button>
           )}
-          {image.status === "failed" && (image.filings?.length ?? 0) <= 1 && (
+          {canReplace && (
             <Button
               size="xs"
               variant="outline"

@@ -27,10 +27,11 @@ const mapHuman = (raw: BackendVirtualHumanDto): VirtualHumanDto => ({
     diagnostic: img.diagnostic,
     nextAt: img.next_at,
     canRefresh: img.can_refresh,
-    filings: img.filings?.map(({ next_at, can_refresh, ...filing }) => ({
+    filings: img.filings?.map(({ next_at, can_refresh, can_retry, ...filing }) => ({
       ...filing,
       nextAt: next_at,
       canRefresh: can_refresh,
+      canRetry: can_retry,
     })),
   })),
   createdAt: raw.created_at,

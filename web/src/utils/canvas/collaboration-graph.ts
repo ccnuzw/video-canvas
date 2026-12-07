@@ -27,6 +27,7 @@ export type CollaborationChange = {
 const commonFields = ["position", "data.label"];
 const outputField = "data.activeOutputId";
 const referenceField = "data.manualReferences";
+const filingField = "data.filedImageRefs";
 const referenceKinds = { images: "image", videos: "video", audios: "audio" } as const;
 type ReferenceKey = keyof typeof referenceKinds;
 type ManualReferences = Partial<Record<ReferenceKey, { assetId: string; url?: string }[]>>;
@@ -61,6 +62,7 @@ function structuredField(node: GraphNode) {
 
 function editableFields(node: GraphNode) {
   if (node.type === "group") return groupFields;
+  if (node.data.kind === "video") return [...nodeFields, filingField];
   const field = structuredField(node);
   return field ? [...nodeFields, field] : nodeFields;
 }
@@ -175,7 +177,7 @@ function changedNodeFields(before: GraphNode, after: GraphNode) {
         : [readField(before, field), readField(after, field)];
     if (previous === next || JSON.stringify(previous) === JSON.stringify(next)) continue;
     if (next !== undefined && next !== null) fields[field] = next;
-    else if (field === "parentId") fields[field] = null;
+    else if (field === "parentId" || field === filingField) fields[field] = null;
     else if (field === "data.prompt" || field === "data.text") fields[field] = "";
   }
   return fields;

@@ -44,7 +44,8 @@ const (
 	// CodePluginError 表示插件抛异常、超时被中断、返回值结构不合规、请求描述非法：ClassTerminal，告警。
 	CodePluginError = "plugin_error"
 	// CodeSSRFBlocked 表示请求被 SSRF 防护拒绝（域名不在白名单、内网地址、重定向过多）。
-	CodeSSRFBlocked = "ssrf_blocked"
+	CodeSSRFBlocked           = "ssrf_blocked"
+	CodeFiledImageUnavailable = "filed_image_unavailable"
 )
 
 // Error 是 Executor 返回的分类错误。Message 与 Cause 只用于日志和管理端，不直接给终端用户看；
@@ -434,4 +435,9 @@ const FilingAssetURIPrefix = "asset://"
 // 只有素材在真人库里备案可用、且备案渠道就是任务所走的渠道时才返回 ok=true；其余情况调用方照常用图片地址。
 type FiledAssetResolver interface {
 	FiledAssetURI(ctx context.Context, userID, assetID uint64, channelKey string) (uri string, ok bool)
+}
+
+// StrictFiledAssetResolver 核对冻结的渠道及当前备案目标，返回可用的素材引用或状态。
+type StrictFiledAssetResolver interface {
+	StrictFiledAsset(ctx context.Context, userID, assetID uint64, channel ChannelSnapshot) (uri, state string, err error)
 }

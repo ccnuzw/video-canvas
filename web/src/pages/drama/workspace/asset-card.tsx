@@ -26,7 +26,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { VirtualHumanDto } from "@/api/virtual-human/type";
 import { MediaPreview } from "@/components/canvas/media-preview";
 import { DramaPoster } from "@/components/drama/poster";
 import { Button } from "@/components/ui/button";
@@ -35,7 +34,6 @@ import { cn } from "@/lib/utils";
 import { currentAudioId, useUploadedAudio } from "@/hooks/use-audio-availability";
 import { canFillNode, canReplaceImage } from "@/utils/canvas/fill-upload";
 import { assetUploaded, type AssetItem, type AssetType } from "@/utils/drama/assets";
-import { FILING_LABEL } from "@/utils/virtual-human/virtual-human";
 
 export const TYPE_ICON: Record<AssetType, LucideIcon> = {
   character: UserRound,
@@ -226,7 +224,7 @@ export function AssetCard({
    * 角色形象图加入真人库：只有已有形象图、且管理员配置了虚拟人像库（或图片已在真人库）时才传。
    * human 是图片已经所在的真人，这时只显示状态，不能重复加入。
    */
-  enroll?: { human: VirtualHumanDto | null; onEnroll: () => void };
+  enroll?: { summary?: string; onEnroll: () => void; onDetails?: () => void };
 }) {
   const Icon = TYPE_ICON[item.type];
   const shared = useSharedWorkspace();
@@ -441,13 +439,6 @@ export function AssetCard({
   );
 }
 
-/** 备案状态对应的图标颜色 */
-const ENROLLED_TONE = {
-  pending: "text-amber-500",
-  active: "text-emerald-500",
-  failed: "text-destructive",
-} as const;
-
 /**
  * 卡片名字旁的真人库按钮：没加入时点了打开「加入真人库」；已加入时换成带状态颜色的图标，悬停看所属真人和备案状态。
  * @param name 资产名，读屏用
@@ -458,23 +449,21 @@ function EnrollButton({
   enroll,
 }: {
   name: string;
-  enroll: { human: VirtualHumanDto | null; onEnroll: () => void };
+  enroll: { summary?: string; onEnroll: () => void; onDetails?: () => void };
 }) {
-  const { human } = enroll;
-  if (human) {
-    const label = `已在真人库「${human.name}」· ${FILING_LABEL[human.status]}`;
+  if (enroll.onDetails) {
+    const label = enroll.summary ?? "查看备案渠道";
     return (
-      <span
-        role="img"
-        aria-label={label}
+      <Button
+        variant="ghost"
+        size="xs"
+        aria-label={`${name}：${label}`}
         title={label}
-        className={cn(
-          "grid size-6 place-items-center [&_svg]:size-3.5",
-          ENROLLED_TONE[human.status],
-        )}
+        onClick={enroll.onDetails}
       >
-        <UserRoundCheck />
-      </span>
+        <UserRoundCheck aria-hidden />
+        <span className="hidden sm:inline">{label}</span>
+      </Button>
     );
   }
   return (

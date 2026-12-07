@@ -22,6 +22,8 @@ export type AssetsUi = {
   setNewDrama: (pending: { drama: NodeDrama | null } | null) => void;
   /** 顶栏「全部生成」的位置；列表中的按钮从编辑器内透传过来，沿用实时节点数据 */
   generateAllTarget: HTMLDivElement | null;
+  /** 顶栏角色批量备案的位置。 */
+  roleFilingTarget: HTMLDivElement | null;
 };
 
 export const AssetsUiContext = createContext<AssetsUi | null>(null);

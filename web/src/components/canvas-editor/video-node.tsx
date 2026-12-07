@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { useVideoFiling, VideoFiling } from "./video-filing";
 import { ChevronDown } from "lucide-react";
 import { Position, useReactFlow } from "@xyflow/react";
 import { toast } from "sonner";
@@ -76,6 +77,7 @@ import { deriveVideoNodeView } from "@/utils/tasks/node-view";
 
 import { useRegisterNodeActions } from "./node-actions";
 import { useNodeExtensions } from "./extensions";
+import { ImageFilingBadge } from "./image-filing-badge";
 import { NodeFillActions } from "./node-fill-actions";
 import { PROMPT_DIALOG_PANEL_CLASS, PromptEditDialog } from "./prompt-edit-dialog";
 import { NodeOverlays, NodeOverlaysPresence } from "./node-overlays";
@@ -185,6 +187,12 @@ export function TaskPromptPanel({
   const { promptEditing } = useNodeExtensions();
   const canvasId = useCurrentCanvasId();
   const generation = useCanvasGeneration();
+  const filedReferences = data.filedImageRefs ?? [];
+  const filing = useVideoFiling(
+    kind === "video" ? vm.modelKey : undefined,
+    vm.filingImages,
+    filedReferences,
+  );
   const meta = NODE_META.get(kind);
   // 连着图片 / 视频 / 音频节点，或手动加过参考素材，就算有参考素材（文本不算）
   const hasRefs =
@@ -288,8 +296,8 @@ export function TaskPromptPanel({
         submitting={vm.submitting}
         onSubmit={() => void vm.submit()}
         secondarySubmit={secondarySubmit}
-        canSubmit={!vm.blockedReason}
-        hint={vm.blockedReason ?? "开始生成"}
+        canSubmit={!vm.blockedReason && !filing.reason}
+        hint={vm.blockedReason ?? filing.reason ?? "开始生成"}
         placeholder={
           vm.promptBinding
             ? `上游「${vm.promptBinding.sourceLabel}」的文字会自动并入，输入 @ 引用素材`
@@ -367,6 +375,9 @@ export function TaskPromptPanel({
           referencePrompt={referencePrompt}
           disabled={locked}
         />
+        {kind === "video" && (
+          <VideoFiling vm={vm} required={filedReferences} filing={filing} disabled={locked} />
+        )}
       </NodePromptInput>
       <SwitchModelDialog vm={vm} />
     </>
@@ -491,6 +502,7 @@ function MediaTaskNode({
   }, [id, leaveFramePick, multiSelected, selected]);
 
   const badge = showVersionBadge(data);
+  const frame = nodeFrameSize(aspect);
   // 空节点占位里给「上传」「素材库」，放进去后变成上传素材
   const fillActions = useFillUploadActions();
   const fillable = !!fillActions && canFillNode(data);
@@ -501,6 +513,16 @@ function MediaTaskNode({
         title={data.label}
         onRename={(label) => updateNodeData(id, { label })}
         icon={KindIcon ? <KindIcon /> : undefined}
+        titleSuffix={
+          kind === "image" &&
+          view.phase === "done" &&
+          data.assetId && (
+            <ImageFilingBadge
+              assetId={data.assetId}
+              shortSide={Math.min(frame.width, frame.height)}
+            />
+          )
+        }
         status={
           trimEncoding ? (
             <span className="text-status-running font-mono tabular-nums">
@@ -512,7 +534,7 @@ function MediaTaskNode({
         }
         handles={vm.handles}
         canAcceptConnection={canAcceptConnection}
-        width={nodeFrameSize(aspect).width}
+        width={frame.width}
         corner={badge ? <VersionBadge nodeId={id} badge={badge} /> : undefined}
       >
         {trimming && view.phase === "done" ? (
