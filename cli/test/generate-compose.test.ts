@@ -41,6 +41,13 @@ const MODELS = [
       params: { duration: { type: "number", min: 1, max: 10, label: "时长" } },
     },
   },
+  {
+    key: "seedance-video",
+    kind: "video",
+    label: "Seedance 视频",
+    hint: "",
+    capabilities: { ops: ["text2video", "omni", "i2v"], params: {} },
+  },
 ];
 
 interface FakeSite {
@@ -384,7 +391,7 @@ test("model list：按种类过滤并打印表头", async () => {
     assert.equal(body.ok, true);
     assert.deepEqual(
       body.data.map((m) => m.key),
-      ["agnes-video"],
+      ["agnes-video", "seedance-video"],
     );
   } finally {
     await site.close();
@@ -420,7 +427,7 @@ test("credits：三行数值一眼看清", async () => {
   }
 });
 
-test("generate video：严格备案图作为提交约束保留精确素材 ID", async () => {
+test("generate video：严格备案图作为提交约束保留精确素材 ID，模型支持 omni 时默认走 omni", async () => {
   const site = await fakeSite();
   try {
     const env = { XDG_CONFIG_HOME: tempConfig(site.base) };
@@ -429,7 +436,7 @@ test("generate video：严格备案图作为提交约束保留精确素材 ID", 
         "generate",
         "video",
         "--model",
-        "agnes-video",
+        "seedance-video",
         "--prompt",
         "测试",
         "--ref-image",
@@ -445,6 +452,34 @@ test("generate video：严格备案图作为提交约束保留精确素材 ID", 
     assert.equal(result.code, 0, result.stdout + result.stderr);
     assert.deepEqual(site.posts[0]?.required_filed_image_ids, ["9007199254740993", "102"]);
     assert.equal((site.posts[0]?.input as { op?: string })?.op, "omni");
+  } finally {
+    await site.close();
+  }
+});
+
+test("generate video：严格备案时模型不支持 omni 就不强塞 op，交给服务端默认", async () => {
+  const site = await fakeSite();
+  try {
+    const env = { XDG_CONFIG_HOME: tempConfig(site.base) };
+    const result = await run(
+      [
+        "generate",
+        "video",
+        "--model",
+        "agnes-video",
+        "--prompt",
+        "测试",
+        "--ref-image",
+        "102",
+        "--require-filed-image",
+        "102",
+        "--json",
+      ],
+      env,
+    );
+    assert.equal(result.code, 0, result.stdout + result.stderr);
+    assert.deepEqual(site.posts[0]?.required_filed_image_ids, ["102"]);
+    assert.equal((site.posts[0]?.input as { op?: string })?.op, undefined);
   } finally {
     await site.close();
   }

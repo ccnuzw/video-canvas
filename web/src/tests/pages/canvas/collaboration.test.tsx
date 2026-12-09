@@ -994,6 +994,22 @@ describe("画布协作增量", () => {
     }
   });
 
+  test("同时改提示词和备案要求时不拆开提交，避免生成读到新旧混合的输入", () => {
+    const before = graph();
+    const edited = structuredClone(before);
+    edited.nodes[1].data.prompt = "新提示词";
+    edited.nodes[1].data.filedImageRefs = ["asset:101"];
+    const session = new CanvasCollaborationSession(1, 8, before);
+    session.capture(before, edited);
+    const batch = session.next()!;
+    expect(batch.changes).toHaveLength(1);
+    expect(batch.changes[0].id).toBe("second");
+    expect(Object.keys(batch.changes[0].fields ?? {}).sort()).toEqual([
+      "data.filedImageRefs",
+      "data.prompt",
+    ]);
+  });
+
   test("模型参数作为单独的字段组同步，叠加时保留远端提示词", () => {
     const before = graph();
     before.nodes[0].data.params = { prompt: "旧提示词", ratio: "1:1", images: ["27"] };

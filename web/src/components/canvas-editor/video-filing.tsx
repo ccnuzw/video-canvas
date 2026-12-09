@@ -10,6 +10,7 @@ import { isCanvasFilingRequired } from "@/utils/virtual-human/canvas-filing";
 import { useCanvasFiling } from "./canvas-filing";
 
 const labels: Record<string, string> = {
+  checking: "检查中…",
   missing: "当前渠道未备案",
   pending: "备案中",
   failed: "备案失败",
@@ -117,7 +118,7 @@ export function VideoFiling({
               {state === "active"
                 ? "已备案"
                 : isRequired || state !== "missing"
-                  ? labels[state ?? ""]
+                  ? labels[state ?? "checking"]
                   : "普通参考图"}
             </span>
             <Button

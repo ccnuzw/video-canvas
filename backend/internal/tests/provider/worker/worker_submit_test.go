@@ -215,6 +215,7 @@ func TestWorker_Submit_Failures(t *testing.T) {
 		{"终态错误只有宿主信息时不透出", &provider.Error{Class: provider.ClassTerminal, Message: "raw: node 12 missing"}, "provider_error", "平台繁忙，请稍后重试", "node 12", ""},
 		{"明确的备案引用失败", &provider.Error{Class: provider.ClassTerminal, Code: "filed_image_unavailable", Message: "raw: node 12 missing"}, "filed_image_unavailable", "参考图的备案引用不可用，请检查本镜头的参考图", "node 12", ""},
 		{"渠道明确拦截人像参考图", &provider.Error{Class: provider.ClassModeration, Code: "InputImageSensitiveContentDetected.PrivacyInformation"}, "portrait_input_restricted", "渠道限制使用这张人像参考图，请检查本镜头的参考图", "", ""},
+		{"渠道拦截人像参考图时上游有原文也用固定文案", &provider.Error{Class: provider.ClassModeration, Code: "InputImageSensitiveContentDetected.PrivacyInformation", Upstream: "The request failed because the input image may contain real person (request id: abc123)"}, "portrait_input_restricted", "渠道限制使用这张人像参考图，请检查本镜头的参考图", "real person", ""},
 		{"版权拦截仍是普通审核失败", &provider.Error{Class: provider.ClassModeration, Code: "InputImageSensitiveContentDetected.PolicyViolation"}, "moderation", "内容未通过审核", "", ""},
 		{"参数错误", &provider.Error{Class: provider.ClassTerminal, Code: "invalid_param", Message: "raw: bad"}, "invalid_param", "参数不合法，请调整后重试", "raw", ""},
 		{"SSRF 拦截按终态处理", &provider.Error{Class: provider.ClassTerminal, Code: provider.CodeSSRFBlocked, Message: "raw: 10.0.0.1"}, "provider_error", "平台繁忙，请稍后重试", "10.0.0.1", ""},

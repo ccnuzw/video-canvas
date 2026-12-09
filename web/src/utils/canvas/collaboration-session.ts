@@ -729,7 +729,8 @@ function isolatePromptChanges(changes: CollaborationChange[]): CollaborationChan
       !Object.hasOwn(change.fields, "data.prompt") ||
       Object.hasOwn(change.fields, "data.model") ||
       Object.hasOwn(change.fields, "data.params") ||
-      Object.hasOwn(change.fields, "data.manualReferences")
+      Object.hasOwn(change.fields, "data.manualReferences") ||
+      Object.hasOwn(change.fields, "data.filedImageRefs")
     ) {
       rest.push(change);
       continue;

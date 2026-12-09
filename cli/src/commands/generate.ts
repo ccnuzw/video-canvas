@@ -2,13 +2,20 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 
-import { APIError, errorMessage, isUnsignedInteger } from "../client.ts";
+import { APIError, errorMessage, isUnsignedInteger, request } from "../client.ts";
 import { boolFlag, intFlag, listFlag, stringFlag } from "./args.ts";
 import { generationBudget, submitGenerationRequest } from "./collaboration-generation.ts";
-import { TERMINAL_TASK_STATUSES, emit, formatElapsed, readJSONFile } from "./shared.ts";
+import {
+  TERMINAL_TASK_STATUSES,
+  baseOf,
+  emit,
+  formatElapsed,
+  readJSONFile,
+  requireToken,
+} from "./shared.ts";
 import { formatTask, waitTaskTerminal } from "./task.ts";
 import type { JSONValue } from "./shared.ts";
-import type { Args, Ctx, FlagValue, Flags, GenerateItem, Task } from "../types.ts";
+import type { Args, Ctx, FlagValue, Flags, GenerateItem, Model, Task } from "../types.ts";
 
 const GENERATE_KINDS = new Set<string>(["image", "video", "audio", "text"]);
 
@@ -160,6 +167,19 @@ function formatSubmittedItems(items: GenerateItem[]): string {
   return lines.length ? lines.join("\n") : "（没有提交任何任务）";
 }
 
+/** 模型是否开放了某种生成方式；取不到模型信息时按不支持处理，由服务端用模型默认方式。 */
+async function modelSupportsOp(ctx: Ctx, model: string, op: string): Promise<boolean> {
+  const models =
+    (await request<Model[]>({
+      base: baseOf(ctx),
+      token: requireToken(ctx),
+      path: "/models",
+      query: { kind: "video" },
+      fetchImpl: ctx.fetchImpl,
+    })) || [];
+  return Boolean(models.find((item) => item.key === model)?.capabilities?.ops?.includes(op));
+}
+
 function requiredFiledImages(flags: Flags, kind: string): string[] {
   const value = flags["require-filed-image"];
   if (value === undefined) return [];
@@ -218,7 +238,11 @@ export async function generate(ctx: Ctx, args: Args): Promise<void> {
   const body: Record<string, unknown> = { kind, model_id: model, input };
   const requiredImages = requiredFiledImages(args.flags, kind);
   if (requiredImages.length) {
-    input.op ??= input.mode === "keyframe" ? "i2v" : "omni";
+    if (input.op === undefined) {
+      // 默认生成方式要看模型开放了哪些：硬塞不支持的 op 会被服务端按字段错误拒掉，任务根本建不起来
+      const wanted = input.mode === "keyframe" ? "i2v" : "omni";
+      if (await modelSupportsOp(ctx, model, wanted)) input.op = wanted;
+    }
     body.required_filed_image_ids = requiredImages;
   }
   if (canvas !== undefined) body.canvas_id = canvas;

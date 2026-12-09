@@ -43,7 +43,8 @@ func failureFor(class provider.ErrorClass, platformCode, upstream string) (code,
 	code, message = codeProviderError, "平台繁忙，请稍后重试"
 	switch {
 	case class == provider.ClassModeration && platformCode == "InputImageSensitiveContentDetected.PrivacyInformation":
-		code, message = codePortraitInputRestricted, "渠道限制使用这张人像参考图，请检查本镜头的参考图"
+		// 固定文案：上游原文是英文审核提示，用户需要知道的是该去检查哪张参考图
+		return codePortraitInputRestricted, "渠道限制使用这张人像参考图，请检查本镜头的参考图"
 	case class == provider.ClassModeration:
 		code, message = codeModeration, "内容未通过审核"
 	case class == provider.ClassProviderBalance:
