@@ -22,3 +22,58 @@ describe("资产页头部", () => {
     expect(html).toContain("text-[14px]");
   });
 });
+
+describe("真人库页签", () => {
+  async function mountPage(entry: string, response: unknown) {
+    const { installDom } = await import("@/tests/helpers/dom");
+    const { spyOn } = await import("bun:test");
+    const { default: service } = await import("@/utils/requests/service");
+    const dom = await installDom();
+    const get = spyOn(service, "get").mockImplementation(async (url) =>
+      url === "/virtual-humans" ? (response as never) : ([] as never),
+    );
+    const view = await dom.mount(
+      <MemoryRouter initialEntries={[entry]}>
+        <AssetsPage />
+      </MemoryRouter>,
+    );
+    const tabs = () =>
+      [...view.container.querySelectorAll('[aria-label="资产范围"] button')].map((item) =>
+        item.textContent?.trim(),
+      );
+    return {
+      tabs,
+      cleanup: async () => {
+        await view.unmount();
+        get.mockRestore();
+        dom.restore();
+      },
+    };
+  }
+
+  test("管理员没配置虚拟人像库时不显示，旧链接回到生成历史", async () => {
+    const page = await mountPage("/assets?tab=humans", {
+      items: [],
+      filing_ready: false,
+      filing_channels: [],
+    });
+    try {
+      expect(page.tabs()).toEqual(["生成历史", "个人资产库", "音色库"]);
+    } finally {
+      await page.cleanup();
+    }
+  });
+
+  test("配置好后照常显示", async () => {
+    const page = await mountPage("/assets", {
+      items: [],
+      filing_ready: true,
+      filing_channels: [{ key: "ark", site: "cn-beijing" }],
+    });
+    try {
+      expect(page.tabs()).toEqual(["生成历史", "个人资产库", "音色库", "真人库"]);
+    } finally {
+      await page.cleanup();
+    }
+  });
+});

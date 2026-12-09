@@ -1,7 +1,8 @@
 import { MotionConfig, motion } from "motion/react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
+import { listVirtualHumans } from "@/api/virtual-human";
 import { Segmented } from "@/components/home/segmented";
 import {
   buildAssetsSearch,
@@ -9,6 +10,7 @@ import {
   type AssetsRoute,
   type AssetsTab,
 } from "@/utils/assets/route-state";
+import { filingUnconfigured } from "@/utils/virtual-human/virtual-human";
 
 import { HistoryView } from "./history-view";
 import { HumansView } from "./humans-view";
@@ -25,7 +27,11 @@ const TAB_ORDER: readonly AssetsTab[] = ["history", "library", "official", "huma
  */
 export default function AssetsPage() {
   const [params, setParams] = useSearchParams();
-  const route = parseAssetsParams(params);
+  const parsed = parseAssetsParams(params);
+  const humansHidden = useFilingUnconfigured();
+  // 管理员没配虚拟人像库时不出「真人库」；直接打开 ?tab=humans 的旧链接回到生成历史
+  const route: AssetsRoute =
+    humansHidden && parsed.tab === "humans" ? { tab: "history", folder: null } : parsed;
   // 范围变了就记下切换方向：往右边的范围切，内容从右往左滑入，反之亦然（文件夹切换不算）
   const [prev, setPrev] = useState({ tab: route.tab, from: 16 });
   if (prev.tab !== route.tab) {
@@ -58,7 +64,7 @@ export default function AssetsPage() {
             { value: "history", label: "生成历史" },
             { value: "library", label: "个人资产库" },
             { value: "official", label: "音色库" },
-            { value: "humans", label: "真人库" },
+            ...(humansHidden ? [] : [{ value: "humans" as const, label: "真人库" }]),
           ]}
         />
       </div>
@@ -80,4 +86,28 @@ export default function AssetsPage() {
       </MotionConfig>
     </div>
   );
+}
+
+/** 只读一次真人库的配置：管理员没配好虚拟人像库（或没有备案渠道）时为 true；读取中或失败都按已配置处理 */
+function useFilingUnconfigured() {
+  const [unconfigured, setUnconfigured] = useState(false);
+  useEffect(() => {
+    let active = true;
+    listVirtualHumans()
+      .then((list) => {
+        if (active)
+          setUnconfigured(
+            filingUnconfigured({
+              humans: list.items,
+              filingReady: list.filingReady,
+              filingChannels: list.filingChannels ?? [],
+            }),
+          );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  return unconfigured;
 }

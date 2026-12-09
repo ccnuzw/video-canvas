@@ -20,6 +20,7 @@ import { HumanDetailDialog } from "@/components/virtual-human/human-detail-dialo
 import { useVirtualHumans } from "@/hooks/use-virtual-humans";
 import { cn } from "@/lib/utils";
 import type { FlowNode } from "@/types";
+import { filingUnconfigured } from "@/utils/virtual-human/virtual-human";
 import {
   canvasFilingRows,
   canvasImageFilingSummaries,
@@ -102,9 +103,11 @@ export function CanvasFilingProvider({
     },
     [batchAsset, focus, reload],
   );
-  const context = useMemo(
-    () => ({ start: setRequest, show, imageSummaries }),
-    [show, imageSummaries],
+  /** 读到了真人库、但管理员还没配可用渠道：不出徽标、入口和按钮，免得点了只弹「没有可用渠道」 */
+  const unconfigured = filingUnconfigured(humans);
+  const context = useMemo<CanvasFilingActions | null>(
+    () => (unconfigured ? null : { start: setRequest, show, imageSummaries }),
+    [unconfigured, show, imageSummaries],
   );
   const showBatch = (batch?: FilingBatch, assetId?: string) => {
     setBatchSeed(batch);

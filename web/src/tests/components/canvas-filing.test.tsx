@@ -63,6 +63,8 @@ test("未选中图片在标题旁显示当前版本的备案状态，缩小后�
     expect(status()).toBeNull();
     await dom.act(() => {
       finishLoading({
+        filing_ready: true,
+        filing_channels: [{ key: "ark", site: "cn-beijing" }],
         items: [
           {
             id: "human-101",
@@ -125,6 +127,8 @@ test("选中图片的备案入口与标题使用相同的跨渠道状态", async
   const request = spyOn(service, "get").mockImplementation(async (path) => {
     if (path !== "/virtual-humans") return [] as never;
     return {
+      filing_ready: true,
+      filing_channels: [{ key: "ark", site: "cn-beijing" }],
       items: [
         {
           id: "human-101",
@@ -179,6 +183,8 @@ test("首次读取失败时显示状态未知，重试成功后显示已备案�
     if (url !== "/virtual-humans") return [] as never;
     if (fail) throw new Error("offline");
     return {
+      filing_ready: true,
+      filing_channels: [{ key: "ark", site: "cn-beijing" }],
       items: [{ id: "human-101", images: [{ id: "image-101", asset, status: "active" }] }],
     } as never;
   });
@@ -249,6 +255,8 @@ test("画布抽屉可关后重开，且已备案列表跨节点去重并排除�
     ],
   });
   const request = spyOn(service, "get").mockResolvedValue({
+    filing_ready: true,
+    filing_channels: [{ key: "ark", site: "cn-beijing" }],
     items: [
       response(101, "画布角色", "active"),
       response(102, "失败角色", "failed"),
@@ -421,6 +429,48 @@ test("批次全部被跳过时，查看备案进度不触发提交成功的回�
     await view.unmount();
     post.mockRestore();
     get.mockRestore();
+    dom.restore();
+  }
+});
+
+test("管理员没配置人像库时，画布不显示备案徽标和入口", async () => {
+  const dom = await installStaticMotionDom();
+  const originalImage = Object.getOwnPropertyDescriptor(globalThis, "Image");
+  Object.defineProperty(globalThis, "Image", { configurable: true, value: dom.win.Image });
+  const { ReactFlowProvider } = await import("@xyflow/react");
+  const { CanvasFilingEntry, CanvasFilingProvider } =
+    await import("@/components/canvas-editor/canvas-filing");
+  const { ImageCanvasNode } = await import("@/components/canvas-editor/video-node");
+  const { TooltipProvider } = await import("@/components/ui/tooltip");
+  const { default: service } = await import("@/utils/requests/service");
+  const request = spyOn(service, "get").mockImplementation(async (url) =>
+    url === "/virtual-humans"
+      ? ({ items: [], filing_ready: false, filing_channels: [] } as never)
+      : ([] as never),
+  );
+  const view = await dom.mount(
+    <ReactFlowProvider>
+      <TooltipProvider>
+        <CanvasFilingProvider nodes={[]} locate={() => false}>
+          <CanvasFilingEntry />
+          <ImageCanvasNode
+            id="picture"
+            data={{ kind: "image", label: "林夏主图", assetId: "101", src: "/files/101.png" }}
+          />
+        </CanvasFilingProvider>
+      </TooltipProvider>
+    </ReactFlowProvider>,
+  );
+  try {
+    expect(request).toHaveBeenCalled();
+    expect(view.container.querySelector('[aria-label="林夏主图"]')).not.toBeNull();
+    expect(view.container.querySelector('[aria-label="林夏主图"] [role="status"]')).toBeNull();
+    expect(view.container.querySelector('[aria-label="人像备案"]')).toBeNull();
+  } finally {
+    await view.unmount();
+    request.mockRestore();
+    if (originalImage) Object.defineProperty(globalThis, "Image", originalImage);
+    else Reflect.deleteProperty(globalThis, "Image");
     dom.restore();
   }
 });

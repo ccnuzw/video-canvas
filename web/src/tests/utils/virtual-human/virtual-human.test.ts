@@ -7,6 +7,7 @@ import {
   enrollTarget,
   filterHumans,
   filingLabel,
+  filingUnconfigured,
   humanCounts,
   humanOfAsset,
   humanPickGroups,
@@ -168,5 +169,25 @@ describe("enrollTarget：短剧资产卡能不能加入真人库", () => {
     expect(
       enrollTarget(item({ data: { kind: "character", src: "/files/a.png" } as CanvasNodeData })),
     ).toBeNull();
+  });
+});
+
+describe("filingUnconfigured", () => {
+  const channel = { key: "ark", site: "cn-beijing" };
+  test("还没读到真人库时不算未配置，避免加载中闪一下", () => {
+    expect(filingUnconfigured({ humans: null, filingReady: false, filingChannels: [] })).toBe(
+      false,
+    );
+  });
+  test("读到了但管理员没配好或没有可用渠道，算未配置", () => {
+    expect(filingUnconfigured({ humans: [], filingReady: false, filingChannels: [channel] })).toBe(
+      true,
+    );
+    expect(filingUnconfigured({ humans: [], filingReady: true, filingChannels: [] })).toBe(true);
+  });
+  test("配好且有渠道时可用", () => {
+    expect(filingUnconfigured({ humans: [], filingReady: true, filingChannels: [channel] })).toBe(
+      false,
+    );
   });
 });

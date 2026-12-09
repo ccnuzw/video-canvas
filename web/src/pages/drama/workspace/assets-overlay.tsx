@@ -52,7 +52,11 @@ import {
 import { isActiveJob, writingAssetPrompts } from "@/utils/drama/jobs";
 import { planFileDrop } from "@/utils/canvas/fill-upload";
 import { lowestUnit } from "@/utils/pricing/quote";
-import { enrollTarget, humanOfAsset } from "@/utils/virtual-human/virtual-human";
+import {
+  enrollTarget,
+  filingUnconfigured,
+  humanOfAsset,
+} from "@/utils/virtual-human/virtual-human";
 import { roleFilingSummary } from "@/utils/drama/role-filing";
 import type { AssetDto } from "@/api/asset/type";
 import { AssetDeleteDialog } from "@/components/canvas-editor/character-voice-delete-dialog";
@@ -227,6 +231,8 @@ function AssetList({ items }: { items: AssetItem[] }) {
     return covers;
   }, [humans.humans, items]);
   const filingReady = humans.filingReady && !humans.loading && !humans.error;
+  /** 管理员没配虚拟人像库：不出「批量备案」入口 */
+  const filingHidden = filingUnconfigured(humans);
   const [deletingAudio, setDeletingAudio] = useState<{ assetId: string; name: string } | null>(
     null,
   );
@@ -412,6 +418,7 @@ function AssetList({ items }: { items: AssetItem[] }) {
         ))}
       </div>
       {!shared &&
+        !filingHidden &&
         ui.type === "character" &&
         ui.roleFilingTarget &&
         createPortal(
