@@ -16,6 +16,7 @@ import (
 const assetReferencePath = `$.nodes[*] ? (
   @.data.assetId == $ids[*] || @.data.assetId == $numeric_ids[*] ||
   (@.data.kind == "audio" && (@.data.outputs[*].assetId == $ids[*] || @.data.outputs[*].assetId == $numeric_ids[*])) ||
+  @.data.importedOutputs[*].assetId == $ids[*] || @.data.importedOutputs[*].assetId == $numeric_ids[*] ||
   @.data.character.voice.assetId == $ids[*] || @.data.character.voice.assetId == $numeric_ids[*] ||
   @.data.params.audios[*] == $ids[*] || @.data.params.audios[*] == $numeric_ids[*] ||
   @.data.timeline.tracks[*].clips[*].host.assetId == $ids[*] || @.data.timeline.tracks[*].clips[*].host.assetId == $numeric_ids[*]

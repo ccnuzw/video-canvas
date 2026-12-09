@@ -318,6 +318,8 @@ vc generate video --model <模型key> --ref-image <返回的素材id> ...
 
 上传用现有的 CLI 登录态，不需要单独申请权限，也不花积分、不改画布。路径不存在、是目录、空文件或超过 200MB 会在本地直接拒绝（退出码 2）；服务端按文件头嗅探真实类型（不看扩展名），素材归属到当前账号。返回的 `id` 可直接用于 `generate --ref-image/--ref-video/--ref-audio` 与 `--first-frame/--last-frame`。
 
+上传路径跟随站点配置，与网页上传一致：先申请直传凭证，默认存储开了直传就直接传到对象存储再登记；没开直传、申请失败或直传失败时自动降级到服务器中转，不用手动选。登记失败（类型不合法、超限）会直接报错，不会中途换路重传。
+
 ### Seedance 图片备案
 
 ```bash
@@ -340,8 +342,6 @@ vc asset filing status BATCH_ID --wait
 - `list` 默认扫描个人资产库 `library`，也可查看 `generated` 生成历史或 `records` 真人库。通过 `--model` 按模型当前渠道的可用状态筛选。省略模型时，有任一渠道通过即归为 `filed`。`unfiled` 包含未通过但素材可用的图片，也可单独筛 `missing`、`pending`、`failed`。只在画布里的图片或刚上传的图片可直接用素材 ID `check`。
 - `library` 与 `generated` 先按来源翻页，再按备案状态筛选。即使 `items` 为空，只要 `next_cursor` 非空，仍可用 `--cursor` 翻页。`records` 一次返回真人库记录。批次历史用 `before` 和 `--before` 翻页。
 - 批次登记成功后逐项查看 `state`。`status --wait` 会在完成、暂停或只剩需手动处理的项目时返回。用 `pause`、`resume` 管理待发送项，用 `retry` 重试明确失败，用 `refresh` 恢复待确认的查询，用 `export BATCH_ID` 导出脱敏异常清单。
-
-上传路径跟随站点配置，与网页上传一致：先申请直传凭证，默认存储开了直传就直接传到对象存储再登记；没开直传、申请失败或直传失败时自动降级到服务器中转，不用手动选。登记失败（类型不合法、超限）会直接报错，不会中途换路重传。
 
 ### 模型与积分
 

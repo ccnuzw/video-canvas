@@ -186,6 +186,14 @@ func (r *CanvasShareRepository) Source(ctx context.Context, owner, id uint64) (*
 	})
 }
 
+// ArchiveOwner 校验当前访问权限并返回画布所有者。
+func (r *CanvasShareRepository) ArchiveOwner(ctx context.Context, user, id uint64) (uint64, error) {
+	var row model.CanvasProject
+	err := r.db.WithContext(ctx).Model(&model.CanvasProject{}).Select("user_id").
+		Where("id = ? AND (user_id = ? OR (drama_id IS NULL AND EXISTS (SELECT 1 FROM canvas_viewers WHERE canvas_id = canvas_projects.id AND user_id = ?)))", id, user, user).Take(&row).Error
+	return row.UserID, translate(err)
+}
+
 // DeliverySource 为协作副本读取当前代数中指定的确认版本，其他交付要求源版本仍是最新。
 func (r *CanvasShareRepository) DeliverySource(ctx context.Context, request model.CanvasDelivery) (*model.CanvasProject, error) {
 	var source model.CanvasProject

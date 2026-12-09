@@ -19,6 +19,8 @@ export function useVirtualHumans(enabled = true) {
   const [filingChannels, setFilingChannels] = useState<FilingChannelOption[]>([]);
   const [filingReady, setFilingReady] = useState(false);
   const [error, setError] = useState(false);
+  /** 累计失败次数：轮询失败时 humans 没变，靠它让轮询计时器重新排上 */
+  const [failures, setFailures] = useState(0);
   /** 递增一次就重拉一次 */
   const [reloadKey, setReloadKey] = useState(0);
   /** 下一次请求是否带 refresh：首次加载不带（先尽快出列表），之后的轮询都带 */
@@ -36,14 +38,16 @@ export function useVirtualHumans(enabled = true) {
         setError(false);
       })
       .catch(() => {
-        if (active) setError(true);
+        if (!active) return;
+        setError(true);
+        setFailures((count) => count + 1);
       });
     return () => {
       active = false;
     };
   }, [enabled, reloadKey]);
 
-  /** 有图片审核中就排下一次轮询；列表一变（含轮询结果回来）就重新判断 */
+  /** 有图片审核中就排下一次轮询；列表一变（含轮询结果回来、轮询失败）就重新判断 */
   useEffect(() => {
     if (!enabled || !humans || !shouldPoll(humans)) return;
     const timer = window.setTimeout(() => {
@@ -51,7 +55,7 @@ export function useVirtualHumans(enabled = true) {
       setReloadKey((key) => key + 1);
     }, POLL_MS);
     return () => window.clearTimeout(timer);
-  }, [enabled, humans]);
+  }, [enabled, humans, failures]);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -78,7 +82,6 @@ export function useVirtualHumans(enabled = true) {
     /** 还没拿到第一份数据 */
     loading: enabled && humans === null && !error,
     error: error && humans === null,
-    statusError: error,
     reload,
     upsert,
     drop,

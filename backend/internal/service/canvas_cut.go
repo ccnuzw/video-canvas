@@ -130,7 +130,7 @@ func cutAssetIDs(tracks []drama.Track) ([]uint64, error) {
 		}
 		clips := tr.Clips[:0]
 		for _, clip := range tr.Clips {
-			if clip.Kind == drama.ClipText && strings.TrimSpace(clip.Text) == "" {
+			if omitCutExportClip(tr, clip) {
 				continue
 			}
 			clips = append(clips, clip)
@@ -141,6 +141,19 @@ func cutAssetIDs(tracks []drama.Track) ([]uint64, error) {
 		tracks[i].Clips = clips
 	}
 	return ids, nil
+}
+
+func omitCutExportClip(track drama.Track, clip drama.TimelineClip) bool {
+	switch track.Kind {
+	case drama.TrackOverlay:
+		return track.Hidden
+	case drama.TrackText:
+		return track.Hidden || (clip.Kind == drama.ClipText && strings.TrimSpace(clip.Text) == "")
+	case drama.TrackAudio:
+		return track.Muted || clip.Muted || clip.Volume == 0
+	default:
+		return false
+	}
 }
 
 // RenderCutExport 下载时间线引用的素材、渲染 MP4 并登记到当前用户的素材存储。

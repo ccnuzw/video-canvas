@@ -13,7 +13,7 @@ import {
 } from "@/components/timeline-editor";
 import { canvasTab, type CanvasMedia } from "@/pages/drama/workspace/final/host";
 import { canonicalStructuredValue } from "@/utils/canvas/collaboration-graph";
-import { cutClip, cutMedia } from "@/utils/canvas/cut-timeline";
+import { cutClip, cutMediaForCanvas } from "@/utils/canvas/cut-timeline";
 import type { CanvasNode } from "@/types";
 
 /** 只有打开工作台时才订阅相连的素材。时间线存回节点，随画布的乐观锁和本地草稿一起保存。 */
@@ -71,7 +71,13 @@ export default function CutWorkspace({
       }
     const tab = canvasTab([...media.values()], used);
     return {
-      resolve: cutMedia,
+      resolve: (clip) => {
+        const host = clip.host as { followNodeId?: string } | null;
+        const source = host?.followNodeId
+          ? sources.find((item) => item.id === host.followNodeId)
+          : undefined;
+        return cutMediaForCanvas(clip, source?.data);
+      },
       tabs: [{ ...tab, label: "已连接素材", emptyText: "将画布上的视频、图片或音频连到剪辑节点" }],
       createClip: async (payload) => {
         if (!editable.current) return null;

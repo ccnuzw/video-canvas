@@ -122,8 +122,9 @@ func validCollaborationStructuredShape(field string, value collaborationObject) 
 	case collaborationManualReferences:
 		return collaborationObjectFields(value, "", "", "", "images videos audios")
 	case "data.character":
-		return collaborationObjectFields(value, "name look description voicePrompt voiceModel", "", "", "extras voice") &&
-			collaborationObjects(value["extras"], 4, func(item collaborationObject) bool { return item != nil })
+		return collaborationObjectFields(value, "name look description voicePrompt voiceModel", "", "", "extras voice episodeUsage") &&
+			collaborationObjects(value["extras"], 4, func(item collaborationObject) bool { return item != nil }) &&
+			validEpisodeUsage(value["episodeUsage"])
 	case "data.storyboard":
 		return collaborationObjectFields(value, "", "", "", "shots") && collaborationObjects(value["shots"], 2000, func(shot collaborationObject) bool {
 			id, _ := shot["id"].(string)
@@ -135,6 +136,48 @@ func validCollaborationStructuredShape(field string, value collaborationObject) 
 	default:
 		return false
 	}
+}
+
+func validEpisodeUsage(raw any) bool {
+	if raw == nil {
+		return true
+	}
+	episodes, _ := raw.(collaborationObject)
+	if len(episodes) != 3 || !collaborationObjectFields(episodes, "", "", "", "available selected source") {
+		return false
+	}
+	available, ok := readEpisodeNumbers(episodes["available"])
+	selected, selectedOK := readEpisodeNumbers(episodes["selected"])
+	if !ok || !selectedOK || len(available) == 0 {
+		return false
+	}
+	for episode := range selected {
+		if !available[episode] {
+			return false
+		}
+	}
+	if episodes["source"] == nil {
+		return true
+	}
+	_, ok = readEpisodeNumbers(episodes["source"])
+	return ok
+}
+
+func readEpisodeNumbers(raw any) (map[int64]bool, bool) {
+	items, ok := raw.([]any)
+	if !ok || len(items) > 2000 {
+		return nil, false
+	}
+	result := make(map[int64]bool, len(items))
+	for _, item := range items {
+		number, _ := item.(json.Number)
+		episode, err := number.Int64()
+		if err != nil || episode <= 0 || episode > 1000000 || result[episode] {
+			return nil, false
+		}
+		result[episode] = true
+	}
+	return result, true
 }
 
 // validCollaborationScene 检查导演台中的人物、道具、机位和关键帧。

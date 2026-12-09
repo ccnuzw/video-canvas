@@ -366,3 +366,59 @@ test("确认提交自动打开批次，关闭后可回到该批次并同步最�
     dom.restore();
   }
 });
+
+test("批次全部被跳过时，查看备案进度不触发提交成功的回调", async () => {
+  const dom = await installDom();
+  const { CanvasFilingProvider, useCanvasFiling } =
+    await import("@/components/canvas-editor/canvas-filing");
+  const { TooltipProvider } = await import("@/components/ui/tooltip");
+  const { default: service } = await import("@/utils/requests/service");
+  const asset = { id: 101, kind: "image", url: "/files/101.png", fileName: "画布角色.png" };
+  const skipped = {
+    id: "skipped-batch",
+    mode: "each",
+    created_at: "2026-12-06T12:00:00Z",
+    paused: false,
+    items: [{ asset_id: "101", name: "画布角色", state: "skipped", reason: "already_enrolled" }],
+  };
+  const get = spyOn(service, "get").mockImplementation(async (path) =>
+    path === "/assets/101"
+      ? (asset as never)
+      : ({
+          items: [],
+          filing_ready: true,
+          filing_channels: [{ key: "ark", site: "cn-beijing" }],
+        } as never),
+  );
+  const post = spyOn(service, "post").mockImplementation(async (path) =>
+    path.endsWith("/preview")
+      ? ([{ asset_id: "101", name: "画布角色", state: "ready" }] as never)
+      : (skipped as never),
+  );
+  const onAccepted = mock(() => {});
+  function Start() {
+    const filing = useCanvasFiling();
+    return <button onClick={() => filing?.start({ ids: ["101"], onAccepted })}>发起备案</button>;
+  }
+  const view = await dom.mount(
+    <TooltipProvider>
+      <CanvasFilingProvider nodes={[]} locate={() => false}>
+        <Start />
+      </CanvasFilingProvider>
+    </TooltipProvider>,
+  );
+  const button = (text: string) =>
+    [...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === text);
+  try {
+    await dom.click(button("发起备案"));
+    await dom.click(button("检查并预览"));
+    await dom.click(button("提交 1 张"));
+    await dom.click(button("查看备案进度"));
+    expect(onAccepted).not.toHaveBeenCalled();
+  } finally {
+    await view.unmount();
+    post.mockRestore();
+    get.mockRestore();
+    dom.restore();
+  }
+});

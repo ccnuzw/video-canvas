@@ -75,6 +75,8 @@ export interface PersistedCanvasNodeDto {
     outpaintFrom?: string;
     /** 按模型 capabilities 存的参数值（提示词、生成方式、生成参数、手动添加的参考素材） */
     params?: Record<string, unknown>;
+    /** 视频参考来源中，创作者要求使用备案引用的项（asset:素材 id / source:上游节点 id） */
+    filedImageRefs?: string[];
     /** 参数里媒体字段所选素材的展示信息 */
     paramAssets?: Record<
       string,

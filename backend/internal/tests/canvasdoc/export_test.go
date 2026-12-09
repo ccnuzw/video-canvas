@@ -302,6 +302,22 @@ func TestBuild_ActiveOutputMissingKeepsLast(t *testing.T) {
 	}
 }
 
+func TestBuild_UsesSelectedImportedOutputWithoutLeakingOtherVersions(t *testing.T) {
+	in := exportInput()
+	in.Payload = []byte(`{"nodes":[{"id":"n1","type":"canvas","data":{"kind":"image","activeOutputId":"take-1",
+	"importedOutputs":[{"id":"take-1","assetId":"90421","src":"/files/x"},{"id":"take-2","assetId":"90422","src":"/files/y"}],
+	"outputs":[{"id":"new","assetId":"90417","src":"/files/z"}]}}],"edges":[]}`)
+	refs, err := canvasdoc.CollectRefs(in.Payload)
+	if err != nil || !reflect.DeepEqual(refs.AssetIDs, []string{"90421"}) {
+		t.Fatalf("expected only the selected import, got %v %v", refs, err)
+	}
+	doc, _ := mustBuild(t, in)
+	data := nodeData(t, doc, "n1")
+	if data["importedOutputs"] != nil || data["outputs"].([]any)[0].(map[string]any)["assetHash"] != hashOf["90421"] {
+		t.Fatalf("expected portable selected output, got %v", data)
+	}
+}
+
 func TestBuild_RunningBecomesIdle(t *testing.T) {
 	in := exportInput()
 	in.Payload = []byte(`{"nodes":[

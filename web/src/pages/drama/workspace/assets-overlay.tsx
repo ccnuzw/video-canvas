@@ -62,7 +62,10 @@ import { AddAssetCard, AssetCard, TYPE_ICON } from "./asset-card";
 import { useAssetsUi } from "./assets-ui";
 import { useWorkspace } from "./context";
 import { RoleFilingEntry } from "./role-filing";
-import { RoleFilingReplacement } from "./role-filing-replacement";
+import {
+  RoleFilingReplacement,
+  type RoleFilingReplacementRequest,
+} from "./role-filing-replacement";
 import { useMarquee } from "./use-marquee";
 
 /**
@@ -201,11 +204,7 @@ function AssetList({ items }: { items: AssetItem[] }) {
   const [batchAssets, setBatchAssets] = useState<AssetDto[] | null>(null);
   const [records, setRecords] = useState<{ seed?: FilingBatch } | null>(null);
   const [filingHuman, setFilingHuman] = useState<{ id: string; imageId?: string } | null>(null);
-  const [replacement, setReplacement] = useState<{
-    previous: AssetDto;
-    next: AssetDto;
-    roles: AssetItem[];
-  } | null>(null);
+  const [replacement, setReplacement] = useState<RoleFilingReplacementRequest | null>(null);
   const onImageReplaced = (previous: AssetDto, next: AssetDto) => {
     const roles = toAssetItems(editor.getNodes()).filter(
       (item) => enrollTarget(item)?.id === previous.id,
@@ -227,7 +226,7 @@ function AssetList({ items }: { items: AssetItem[] }) {
     }
     return covers;
   }, [humans.humans, items]);
-  const filingReady = humans.filingReady && !humans.loading && !humans.statusError;
+  const filingReady = humans.filingReady && !humans.loading && !humans.error;
   const [deletingAudio, setDeletingAudio] = useState<{ assetId: string; name: string } | null>(
     null,
   );
@@ -243,7 +242,7 @@ function AssetList({ items }: { items: AssetItem[] }) {
   const enrollOf = (item: AssetItem) => {
     const asset = ui.multi ? null : enrollTarget(item);
     if (!asset) return undefined;
-    if (humans.statusError) return undefined;
+    if (humans.error) return undefined;
     const human = ownerOf.get(asset.id);
     if (!human && !filingReady) return undefined;
     return {
@@ -425,13 +424,13 @@ function AssetList({ items }: { items: AssetItem[] }) {
             unavailableReason={
               humans.loading
                 ? "正在加载备案配置…"
-                : humans.statusError
+                : humans.error
                   ? "备案状态加载失败。"
                   : !filingReady
                     ? "暂无可用的备案渠道。"
                     : undefined
             }
-            onRetryConfiguration={humans.statusError ? humans.reload : undefined}
+            onRetryConfiguration={humans.error ? humans.reload : undefined}
             owners={ownerOf}
             channels={humans.filingChannels}
             onContinue={setBatchAssets}
@@ -668,16 +667,15 @@ function AssetList({ items }: { items: AssetItem[] }) {
           humans.drop(id);
         }}
       />
-      {replacement && (
-        <RoleFilingReplacement
-          {...replacement}
-          onClose={() => setReplacement(null)}
-          onApply={(id) =>
-            !editor.readOnly &&
-            editor.fill.replaceRoleAsset(id, replacement.previous.id, replacement.next)
-          }
-        />
-      )}
+      <RoleFilingReplacement
+        request={replacement}
+        onClose={() => setReplacement(null)}
+        onApply={(id) =>
+          !!replacement &&
+          !editor.readOnly &&
+          editor.fill.replaceRoleAsset(id, replacement.previous.id, replacement.next)
+        }
+      />
     </div>
   );
 }

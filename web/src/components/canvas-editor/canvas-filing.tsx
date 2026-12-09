@@ -110,13 +110,18 @@ export function CanvasFilingProvider({
     setView("batches");
     setOpen(true);
   };
-  const accept = (batch: FilingBatch) => {
-    request?.onAccepted?.();
+  /** 关掉选图弹窗，转到抽屉里看这个批次 */
+  const openProgress = (batch: FilingBatch) => {
     closeRequest();
     reload();
     setFocus(undefined);
     setRecentBatch(batch);
     showBatch(batch);
+  };
+  /** 有图片真正入队：通知发起方，再看进度 */
+  const accept = (batch: FilingBatch) => {
+    request?.onAccepted?.();
+    openProgress(batch);
   };
   const openHuman = (id: string, replaceImageId?: string) => setDetail({ id, replaceImageId });
   const count = rows.filter((row) =>
@@ -229,6 +234,7 @@ export function CanvasFilingProvider({
         humans={humans}
         onClose={closeRequest}
         onAccepted={accept}
+        onDone={openProgress}
       />
       <HumanDetailDialog
         human={humans.humans?.find((human) => human.id === detail?.id) ?? null}

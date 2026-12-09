@@ -27,6 +27,7 @@ import type { StageHints, WorkspaceStage } from "@/utils/drama/stages";
 import { useWorkspace } from "./context";
 import { TaskPill } from "./job-bar";
 import { StageTabs } from "./stage-tabs";
+import { CanvasImportDialog } from "./canvas-import-dialog";
 import type { SaveSummary } from "./use-workspace";
 
 const SAVE_LABEL: Record<SaveSummary, { text: string; icon: React.ReactNode; tone?: string }> = {
@@ -222,6 +223,7 @@ export function Topbar({
       <div className="flex min-w-0 items-center justify-end gap-0.5 max-md:col-span-2 max-md:col-start-2 max-md:row-start-1 max-md:flex-wrap max-sm:[&_[data-slot=chrome-button]]:px-1.5 max-[25rem]:col-span-full max-[25rem]:col-start-1 max-[25rem]:row-start-2">
         {/* 画风 / 比例 / 模型：这里只显示；点开进项目设置，模型在那里改 */}
         {!shared && <ProjectSettings onSettings={onSettings} />}
+        {!shared && <CanvasImportDialog key={drama.id} />}
         <Button
           variant="ghost"
           size="sm"

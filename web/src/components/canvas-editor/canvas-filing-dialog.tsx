@@ -20,11 +20,15 @@ export function CanvasFilingDialog({
   request,
   onClose,
   onAccepted,
+  onDone,
   humans,
 }: {
   request: CanvasFilingRequest | null;
   onClose: () => void;
+  /** 有图片真正入队 */
   onAccepted: (batch: FilingBatch) => void;
+  /** 结果页点「查看备案进度」，批次里可能没有任何图片入队 */
+  onDone: (batch: FilingBatch) => void;
   humans: ReturnType<typeof useVirtualHumans>;
 }) {
   const [loaded, setLoaded] = useState<{
@@ -85,7 +89,7 @@ export function CanvasFilingDialog({
       skippedLabels={show ? loaded.skipped : undefined}
       onClose={onClose}
       onAccepted={onAccepted}
-      onDone={onAccepted}
+      onDone={onDone}
     />
   );
 }

@@ -359,7 +359,11 @@ func NewApp(cfg *config.Config) (*App, error) {
 	// 生成任务队列（River）：任务调度、并发、重试之外的实例心跳与救回都交给它；业务处理仍是 worker。
 	// 入队和后台操作总是可用，是否在本实例执行任务由 ai.worker.enabled 决定（API-only 实例关闭它）。
 	canvasCutSvc := service.NewCanvasCutService(canvasProjectRepo, assetSvc, assetRepo, videoframe.New(videoframe.Options{Timeout: 30 * time.Minute}))
-	taskQueue, queueConn, err := newTaskQueue(cfg, db, taskSvc, executor, assetSvc, settingsSvc, dramaSvc, stepSvc, marketingSvc, storyboardSvc, composeSvc, canvasCutSvc)
+	archiveRepo := repository.NewCanvasArchiveRepository(db)
+	canvasShareSvc := service.NewCanvasShareService(canvasShares, assetSvc, canvasGuard).WithArchivePersistence(archiveRepo, nil).WithArchiveStore(assetSvc)
+	dramaImportRepo := repository.NewDramaCanvasImportRepository(db)
+	dramaImportSvc := service.NewDramaCanvasImportService(dramaImportRepo, cfg.JWT.Secret, assetSvc.FileURL)
+	taskQueue, queueConn, err := newTaskQueue(cfg, db, taskSvc, executor, assetSvc, settingsSvc, dramaSvc, stepSvc, marketingSvc, storyboardSvc, composeSvc, canvasCutSvc, dramaImportSvc, canvasShareSvc)
 	if err != nil {
 		stopRunner(runnerStop)
 		closeRedis(rdb)
@@ -371,6 +375,8 @@ func NewApp(cfg *config.Config) (*App, error) {
 	marketingRepo.SetEnqueuer(taskQueue)  // 营销轮次与写脚本 job 在业务事务里一并提交。
 	storyboardRepo.SetEnqueuer(taskQueue) // 分镜表拆分镜任务与 job 在业务事务里一并提交。
 	dramaRepo.SetEnqueuer(taskQueue)      // 短剧项目、流水线任务与 River job 在业务事务里一并提交。
+	dramaImportRepo.SetEnqueuer(taskQueue)
+	canvasShareSvc.WithArchivePersistence(archiveRepo, taskQueue)
 	if composeSvc != nil {
 		collaborationSvc.WithCompose(composeSvc.WithEnqueuer(taskQueue))
 	}
@@ -438,7 +444,8 @@ func NewApp(cfg *config.Config) (*App, error) {
 		CanvasProject:       handler.NewCanvasProjectHandler(canvasProjectSvc),
 		ProjectCreditUsage:  handler.NewProjectCreditUsageHandler(service.NewProjectCreditUsageService(repository.NewProjectCreditUsageRepository(db, cfg.Canvas.CollaborationEnabled))),
 		Drama:               handler.NewDramaHandler(dramaSvc),
-		CanvasShare:         handler.NewCanvasShareHandler(service.NewCanvasShareService(canvasShares, assetSvc, canvasGuard).WithRoomBus(canvasBus)),
+		DramaCanvasImport:   handler.NewDramaCanvasImportHandler(dramaImportSvc),
+		CanvasShare:         handler.NewCanvasShareHandler(canvasShareSvc.WithRoomBus(canvasBus)),
 		CanvasCollaboration: handler.NewCanvasCollaborationHandler(collaborationSvc),
 		DramaShare:          handler.NewDramaShareHandler(service.NewDramaShareService(repository.NewDramaShareRepository(db), assetSvc)),
 		AdminStep:           handler.NewAdminStepHandler(stepSvc),

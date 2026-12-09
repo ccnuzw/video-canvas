@@ -54,6 +54,26 @@ func TestCanvasCutExportSubmit(t *testing.T) {
 	}
 }
 
+func TestCanvasCutExportIgnoresInactiveMissingMedia(t *testing.T) {
+	fixture := `[
+		{"id":"main","kind":"main","clips":[]},
+		{"id":"caption","kind":"text","clips":[{"id":"title","kind":"text","out_ms":1000,"text":"保留字幕","style":"subtitle","pos":"bottom","size":100}]},
+		{"id":"overlay","kind":"overlay","hidden":true,"clips":[{"id":"missing-video","kind":"asset","media":"video","out_ms":1000,"volume":100}]},
+		{"id":"audio","kind":"audio","clips":[{"id":"muted-clip","kind":"asset","media":"audio","out_ms":1000,"muted":true,"volume":100},{"id":"zero-volume","kind":"asset","media":"audio","out_ms":1000,"start_ms":1000,"volume":0}]},
+		{"id":"muted-audio","kind":"audio","muted":true,"clips":[{"id":"missing-audio","kind":"asset","media":"audio","out_ms":1000,"volume":100}]}
+	]`
+	svc := service.NewCanvasCutService(cutCanvases{}, &cutMediaStore{}, nil, nil)
+	queue := &cutQueue{}
+	req := model.CanvasCutExportReq{NodeID: "cut", Tracks: json.RawMessage(fixture)}
+	if _, err := svc.Submit(t.Context(), queue, 1, 3, req); err != nil || !queue.submitted {
+		t.Fatalf("可见字幕应正常入队: queued=%v, err=%v", queue.submitted, err)
+	}
+	req.Tracks = json.RawMessage(strings.Replace(fixture, `"hidden":true`, `"hidden":false`, 1))
+	if _, err := svc.Submit(t.Context(), queue, 1, 3, req); !errors.Is(err, errcode.ErrAssetNotFound) {
+		t.Fatalf("显示缺失素材的叠加轨应阻止导出: err=%v", err)
+	}
+}
+
 type cutMediaStore struct {
 	audio string
 	probe string

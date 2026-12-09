@@ -69,6 +69,31 @@ const IMAGE_TAIL: ToolbarTail[] = ["zoom", "download", "replaceFromLibrary", "ad
  * 选中节点时，标题行上方功能区的按钮清单（设计稿 6.16）。
  * 给其它种类的节点换按钮，只改这张表：名字、图标、有没有下拉都在这里。
  */
+const IMAGE_TOOLBAR: NodeToolbarConfig = {
+  actions: [
+    // 图片编辑是浏览器里的涂鸦，宫格切分是浏览器里切图：都不调模型、不扣积分
+    { id: "edit", label: "图片编辑", icon: PenLine },
+    { id: "outpaint", label: "扩图", icon: Expand, paid: true },
+    {
+      id: "grid",
+      label: "宫格切分",
+      icon: Grid3x3,
+      menu: [
+        {
+          items: [
+            { id: "grid-2x2", label: "4 宫格 (2×2)", icon: Grid3x3 },
+            { id: "grid-3x3", label: "9 宫格 (3×3)", icon: Grid3x3 },
+            { id: "grid-4x4", label: "16 宫格 (4×4)", icon: Grid3x3 },
+            { id: "grid-5x5", label: "25 宫格 (5×5)", icon: Grid3x3 },
+            { id: "grid-custom", label: "自定义", icon: Grid3x3, submenu: "grid-picker" },
+          ],
+        },
+      ],
+    },
+  ],
+  tail: IMAGE_TAIL,
+};
+
 export const NODE_TOOLBAR: Record<NodeKind, NodeToolbarConfig> = {
   video: {
     actions: [
@@ -90,30 +115,7 @@ export const NODE_TOOLBAR: Record<NodeKind, NodeToolbarConfig> = {
     ],
     tail: MEDIA_TAIL,
   },
-  image: {
-    actions: [
-      // 图片编辑是浏览器里的涂鸦，宫格切分是浏览器里切图：都不调模型、不扣积分
-      { id: "edit", label: "图片编辑", icon: PenLine },
-      { id: "outpaint", label: "扩图", icon: Expand, paid: true },
-      {
-        id: "grid",
-        label: "宫格切分",
-        icon: Grid3x3,
-        menu: [
-          {
-            items: [
-              { id: "grid-2x2", label: "4 宫格 (2×2)", icon: Grid3x3 },
-              { id: "grid-3x3", label: "9 宫格 (3×3)", icon: Grid3x3 },
-              { id: "grid-4x4", label: "16 宫格 (4×4)", icon: Grid3x3 },
-              { id: "grid-5x5", label: "25 宫格 (5×5)", icon: Grid3x3 },
-              { id: "grid-custom", label: "自定义", icon: Grid3x3, submenu: "grid-picker" },
-            ],
-          },
-        ],
-      },
-    ],
-    tail: IMAGE_TAIL,
-  },
+  image: IMAGE_TOOLBAR,
   audio: {
     actions: [
       { id: "trim", label: "音频修剪", icon: Scissors },
@@ -126,8 +128,7 @@ export const NODE_TOOLBAR: Record<NodeKind, NodeToolbarConfig> = {
   // 导演台（设计稿 docs/design/3D导演台）：不出功能区（toolbarGate 里不显示），这里留空
   director: { actions: [], tail: [] },
   cut: { actions: [], tail: [] },
-  // 角色卡在资产页编辑，节点上没有加工类按钮
-  character: { actions: [], tail: [] },
+  character: IMAGE_TOOLBAR,
   // 分镜表：「编辑分镜」打开表格编辑弹窗；没有素材，不出查看类按钮
   storyboard: {
     actions: [{ id: "edit-storyboard", label: "编辑分镜", icon: Maximize2 }],

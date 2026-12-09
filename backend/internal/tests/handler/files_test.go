@@ -65,6 +65,22 @@ func newFilesRouter(res *fakeFileResolver) *gin.Engine {
 }
 
 func TestFilesHandler(t *testing.T) {
+	t.Run("选区归档只允许从鉴权下载入口访问", func(t *testing.T) {
+		key := "canvas-archives/7/8.zip"
+		res := &fakeFileResolver{targets: map[string]*service.FileTarget{key: {RedirectURL: "https://example.test/archive"}},
+			variants: map[string]*service.FileTarget{key + "?v=thumb": {RedirectURL: "https://example.test/archive-thumb"}}}
+		router := newFilesRouter(res)
+		for _, suffix := range []string{"", "?v=thumb"} {
+			for _, method := range []string{http.MethodGet, http.MethodHead} {
+				response := httptest.NewRecorder()
+				router.ServeHTTP(response, httptest.NewRequest(method, "/files/"+key+suffix, nil))
+				if response.Code != http.StatusNotFound || res.gotKey != "" {
+					t.Fatalf("private archive reached public resolver: %d %q", response.Code, res.gotKey)
+				}
+			}
+		}
+	})
+
 	t.Run("本地存储：直接提供文件，支持 Range", func(t *testing.T) {
 		dir := t.TempDir()
 		local, err := storage.NewLocal(config.LocalStorage{Dir: dir})

@@ -77,9 +77,11 @@ type Config struct {
 	// Marketing 是营销写脚本的执行器；为 nil 时不注册 worker、入队也会报错。
 	Marketing MarketingHandler
 	// StoryboardSplit 是分镜表拆分镜的执行器；为 nil 时不注册 worker、入队也会报错。
-	StoryboardSplit StoryboardSplitHandler
-	CanvasCompose   CanvasComposeHandler
-	CanvasCut       CanvasCutHandler
+	StoryboardSplit   StoryboardSplitHandler
+	CanvasCompose     CanvasComposeHandler
+	CanvasCut         CanvasCutHandler
+	DramaCanvasImport DramaCanvasImportHandler
+	CanvasArchive     CanvasArchiveHandler
 
 	Enabled bool // 本实例是否执行任务；为 false 时只能入队（API-only 实例）
 
@@ -195,6 +197,15 @@ func New(cfg Config) (*Runtime, error) {
 		if cfg.CanvasCut != nil {
 			AddWorker(workers, &canvasCutWorker{rt: rt})
 			rc.Queues[canvasCutQueue] = river.QueueConfig{MaxWorkers: hardCap}
+		}
+		if cfg.DramaCanvasImport != nil {
+			AddWorker(workers, &dramaCanvasImportWorker{rt: rt})
+			rc.Queues[dramaCanvasImportQueue] = river.QueueConfig{MaxWorkers: min(hardCap, 2)}
+		}
+		if cfg.CanvasArchive != nil {
+			AddWorker(workers, &canvasArchiveWorker{rt: rt})
+			rc.Queues[canvasArchiveQueue] = river.QueueConfig{MaxWorkers: min(hardCap, 2)}
+			registerCanvasArchiveCleanup(rc, workers, cfg.CanvasArchive)
 		}
 		if cfg.Notifier != nil {
 			AddWorker(workers, &notifyWorker{rt: rt})

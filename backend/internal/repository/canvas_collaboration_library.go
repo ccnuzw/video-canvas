@@ -123,7 +123,7 @@ func validateCanvasLibraryDestination(tx *gorm.DB, actor uint64, folderID uint64
 func validateCanvasLibraryNode(tx *gorm.DB, canvas uint64, req model.CanvasLibraryCopyReq) error {
 	var node model.CanvasCollaborationRecord
 	err := tx.Select("record_id").Where("canvas_id = ? AND kind = 'node' AND record_id = ? AND NOT deleted", canvas, req.NodeID).
-		Where("body #>> '{data,kind}' IN ('image', 'video', 'audio') AND body #>> '{data,assetId}' = ?", strconv.FormatUint(req.AssetID, 10)).Take(&node).Error
+		Where("body #>> '{data,kind}' IN ('image', 'video', 'audio', 'character') AND body #>> '{data,assetId}' = ?", strconv.FormatUint(req.AssetID, 10)).Take(&node).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrCanvasLibraryAsset
 	}

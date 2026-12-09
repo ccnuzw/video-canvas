@@ -2,6 +2,7 @@ import type { LibraryItemDto } from "@/api/asset-library/type";
 import type { CanvasNodeData } from "@/types";
 
 import type { LibraryApi } from "../assets/library-actions";
+import { activeSelectionMedia } from "./selection-media";
 
 /**
  * 节点功能区要不要出「加入资产库」：图片、视频、音频节点，有服务端素材 ID 且 status 为 done。
@@ -9,6 +10,7 @@ import type { LibraryApi } from "../assets/library-actions";
  * @param data 节点数据
  */
 export function canAddToLibrary(data: CanvasNodeData): boolean {
+  if (data.kind === "character") return !!activeSelectionMedia(data) && data.status === "done";
   return (
     (data.kind === "image" || data.kind === "video" || data.kind === "audio") &&
     !!data.assetId &&
@@ -30,6 +32,7 @@ export async function addNodeToLibrary(
   api: Pick<LibraryApi, "addToLibrary">,
   name?: string,
 ): Promise<LibraryItemDto> {
-  if (!canAddToLibrary(data) || !data.assetId) throw new Error("node has no library-ready asset");
-  return api.addToLibrary(data.assetId, folderId, name);
+  const assetId = data.kind === "character" ? activeSelectionMedia(data)?.assetId : data.assetId;
+  if (!canAddToLibrary(data) || !assetId) throw new Error("node has no library-ready asset");
+  return api.addToLibrary(assetId, folderId, name);
 }

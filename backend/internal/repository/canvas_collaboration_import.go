@@ -215,7 +215,7 @@ func (imports collaborationImports) resolve(tx *gorm.DB, project *model.CanvasPr
 func existingCollaborationAsset(tx *gorm.DB, project *model.CanvasProject, id uint64) (*model.Asset, error) {
 	idString := strconv.FormatUint(id, 10)
 	var referenced bool
-	const path = `$.data ? (@.assetId == $id || @.outputs[*].assetId == $id || @.character.extras[*].assetId == $id || @.character.voice.assetId == $id || @.scene.thumb.assetId == $id || @.storyboard.shots[*].image.assetId == $id || @.timeline.tracks[*].clips[*].host.assetId == $id || @.params.images[*] == $id || @.params.videos[*] == $id || @.params.audios[*] == $id)`
+	const path = `$.data ? (@.assetId == $id || @.outputs[*].assetId == $id || @.importedOutputs[*].assetId == $id || @.character.extras[*].assetId == $id || @.character.voice.assetId == $id || @.scene.thumb.assetId == $id || @.storyboard.shots[*].image.assetId == $id || @.timeline.tracks[*].clips[*].host.assetId == $id || @.params.images[*] == $id || @.params.videos[*] == $id || @.params.audios[*] == $id)`
 	err := tx.Raw(`SELECT EXISTS (SELECT 1 FROM canvas_collaboration_records
 		WHERE canvas_id = ? AND kind = 'node' AND NOT deleted AND
 		jsonb_path_exists(body, ?::jsonpath, jsonb_build_object('id', ?::text)))`, project.ID, path, idString).Scan(&referenced).Error

@@ -16,7 +16,7 @@ export const ROLE_FILING_LABEL: Record<RoleFilingState, string> = {
   missing: "暂无可备案形象",
 };
 
-export function currentRoleFilings(human: VirtualHumanDto | undefined, assetId: string) {
+function currentRoleFilings(human: VirtualHumanDto | undefined, assetId: string) {
   return human?.images.find(({ asset }) => asset?.id === assetId)?.filings ?? [];
 }
 

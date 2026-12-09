@@ -42,11 +42,14 @@ func (s *GenerationTaskService) CheckGenerationFiling(ctx context.Context, userI
 }
 
 func filingImageIDs(raw []string) ([]uint64, error) {
+	if len(raw) > model.MaxFilingBatchSize {
+		return nil, errcode.ErrInvalidParams.WithMsg("备案参考图必须使用有效的素材 ID")
+	}
 	ids := make([]uint64, 0, len(raw))
 	seen := make(map[uint64]bool, len(raw))
 	for _, value := range raw {
 		id, err := strconv.ParseUint(value, 10, 64)
-		if err != nil || id == 0 || len(raw) > model.MaxFilingBatchSize {
+		if err != nil || id == 0 {
 			return nil, errcode.ErrInvalidParams.WithMsg("备案参考图必须使用有效的素材 ID")
 		}
 		if !seen[id] {
@@ -64,7 +67,7 @@ func (s *GenerationTaskService) generationFiling(ctx context.Context, userID uin
 	}
 	check.Site = provider.FilingSiteFor(snap.Channel.BaseURL).Name
 	_, state, err := s.filedAssets.StrictFiledAsset(ctx, userID, 0, snap.Channel)
-	if err != nil || state == "unsupported" {
+	if err != nil || state == provider.FilingChannelUnsupported {
 		return check, err
 	}
 	check.Supported = true
@@ -86,7 +89,7 @@ func supportsGenerationFiling(snap *provider.Snapshot) bool {
 func (s *GenerationTaskService) generationFilingState(ctx context.Context, userID, assetID uint64, channel provider.ChannelSnapshot) (string, error) {
 	asset, err := s.assets.Get(ctx, userID, assetID)
 	if errors.Is(err, provider.ErrAssetNotFound) || err == nil && (asset.UserID != userID || asset.Kind != model.KindImage) {
-		return "unavailable", nil
+		return provider.FilingAssetUnavailable, nil
 	}
 	if err != nil {
 		return "", err

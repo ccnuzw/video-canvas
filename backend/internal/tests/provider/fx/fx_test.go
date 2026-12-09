@@ -32,7 +32,7 @@ func TestFXRefreshSuccessFailureAndCancellation(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s.SetClientForTest(&http.Client{Transport: fxTransport(func(r *http.Request) (*http.Response, error) {
-				if r.URL.String() != "https://api.frankfurter.dev/v1/latest?from=USD&to=CNY" {
+				if u := r.URL.String(); u != "https://api.frankfurter.dev/v1/latest?from=USD&to=CNY" && u != "https://allratestoday.com/api/compat/frankfurter/latest?from=USD&to=CNY" {
 					t.Fatal(r.URL)
 				}
 				deadline, ok := r.Context().Deadline()
@@ -49,6 +49,17 @@ func TestFXRefreshSuccessFailureAndCancellation(t *testing.T) {
 				t.Fatal("失败不得覆盖最近成功汇率", store.Values)
 			}
 		})
+	}
+	var hosts []string
+	s.SetClientForTest(&http.Client{Transport: fxTransport(func(r *http.Request) (*http.Response, error) {
+		hosts = append(hosts, r.URL.Host)
+		if r.URL.Host == "api.frankfurter.dev" {
+			return &http.Response{StatusCode: 503, Body: io.NopCloser(strings.NewReader("")), Header: http.Header{}}, nil
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"base":"USD","date":"2026-10-31","rates":{"CNY":6.7}}`)), Header: http.Header{}}, nil
+	})}, func() time.Time { return now })
+	if err := s.Refresh(context.Background()); err != nil || store.Values[model.SettingPricingFXLast] != "6.7" || len(hosts) != 2 {
+		t.Fatal("首个汇率源失败时应改用第二个", err, hosts, store.Values)
 	}
 	s.SetClientForTest(&http.Client{Transport: fxTransport(func(r *http.Request) (*http.Response, error) { return nil, r.Context().Err() })}, func() time.Time { return now })
 	ctx, cancel := context.WithCancel(context.Background())

@@ -1,5 +1,6 @@
 import { createContext, createElement, Fragment, useContext, type ReactNode } from "react";
 import type { CanvasButtonAction } from "./canvas-actions";
+import { DownloadTaskSlotProvider } from "./download-task-slot";
 
 export type CanvasWorkbenchExtension = {
   id: string;
@@ -26,7 +27,11 @@ export function CanvasWorkbenchExtensions({
   const sidePanel = extensions.map(({ id, sidePanel }) =>
     createElement(Fragment, { key: id }, sidePanel),
   );
-  return createElement(WorkbenchSlotsContext.Provider, { value: { overlay, sidePanel } }, children);
+  return createElement(
+    DownloadTaskSlotProvider,
+    null,
+    createElement(WorkbenchSlotsContext.Provider, { value: { overlay, sidePanel } }, children),
+  );
 }
 
 export function CanvasWorkbenchOverlay() {

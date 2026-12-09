@@ -118,6 +118,23 @@ func TestCanvasProjectRepository_FindsCurrentAudioWhenMirroredAssetIsStale(t *te
 	}
 }
 
+func TestCanvasProjectRepository_FindsImportedOutputReferences(t *testing.T) {
+	db := isolatedDB(t, &model.CanvasProject{})
+	repo := NewCanvasProjectRepository(db)
+	canvas := model.CanvasProject{UserID: 3002, PayloadJSON: datatypes.JSON(`{"nodes":[
+		{"id":"video","data":{"kind":"video","outputSelection":"none","importedOutputs":[
+			{"id":"imported-early","assetId":"8"},{"id":"imported-late","assetId":9}
+		]}}
+	]}`)}
+	if err := db.Create(&canvas).Error; err != nil {
+		t.Fatal(err)
+	}
+	rows, err := repo.CanvasesUsingAssetReferences(context.Background(), canvas.UserID, []string{"8"})
+	if err != nil || len(rows) != 1 || rows[0].ID != canvas.ID {
+		t.Fatalf("应阻止删除仍作为导入候选被引用的素材：%+v %v", rows, err)
+	}
+}
+
 func TestCanvasProjectRepository_CanvasesByIDsHydratesFixedCollaborationReferences(t *testing.T) {
 	db := isolatedDB(t, &model.CanvasProject{}, &model.CanvasCollaborationRecord{})
 	r := NewCanvasProjectRepository(db)

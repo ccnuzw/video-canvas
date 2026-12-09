@@ -46,6 +46,7 @@ type Handlers struct {
 	AssetLibrary        *handler.AssetLibraryHandler   // 资产库：文件夹、库归属、生成历史
 	VirtualHuman        *handler.VirtualHumanHandler   // 真人库：方舟虚拟人像库备案
 	Drama               *handler.DramaHandler          // 短剧项目、分集剧本、资产流水线
+	DramaCanvasImport   *handler.DramaCanvasImportHandler
 	CanvasShare         *handler.CanvasShareHandler
 	CanvasCollaboration *handler.CanvasCollaborationHandler
 	DramaShare          *handler.DramaShareHandler
@@ -198,9 +199,16 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		canvas.GET("/:id/reader", h.CanvasShare.Workspace(canvasSecret))
 		canvas.GET("/:id/reader/media/:asset", h.CanvasShare.Media)
 		canvas.GET("/:id/media/:asset", h.CanvasShare.DownloadMedia)
+		canvas.POST("/:id/media-archives", h.CanvasShare.StartArchive)
+		canvas.GET("/:id/media-archives", h.CanvasShare.LatestArchive)
+		canvas.GET("/:id/media-archives/:key", h.CanvasShare.ArchiveStatus)
+		canvas.GET("/:id/media-archives/:key/file", h.CanvasShare.DownloadArchive)
 		canvas.POST("", h.CanvasProject.Create)
 		canvas.GET("", h.CanvasProject.List)
 		canvas.GET("/:id", h.CanvasProject.Get)
+		if imports := h.DramaCanvasImport; imports != nil {
+			canvas.GET("/:id/drama-import", imports.Origin)
+		}
 		if h.ProjectCreditUsage != nil {
 			canvas.GET("/:id/credit-usage", h.ProjectCreditUsage.Canvas)
 		}
@@ -364,6 +372,12 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		dramas.GET("", h.Drama.List)
 		dramas.POST("", h.Drama.Create)
 		dramas.GET("/:id", h.Drama.Get)
+		if imports := h.DramaCanvasImport; imports != nil {
+			dramas.POST("/:id/canvas-imports/preview", imports.Preview)
+			dramas.POST("/:id/canvas-imports", imports.Create)
+			dramas.GET("/:id/canvas-imports", imports.List)
+			dramas.GET("/:id/canvas-imports/:jobId", imports.Status)
+		}
 		if h.ProjectCreditUsage != nil {
 			dramas.GET("/:id/credit-usage", h.ProjectCreditUsage.Drama)
 		}

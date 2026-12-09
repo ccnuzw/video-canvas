@@ -171,6 +171,7 @@ export function NodeActionBar({
   onTail,
   libraryDisabledReason,
   onGridPick,
+  leading,
   extra,
 }: {
   config: NodeToolbarConfig;
@@ -184,6 +185,7 @@ export function NodeActionBar({
   libraryDisabledReason?: string;
   /** 宫格切分「自定义」选定了行列；没有就当占位（选了也只提示敬请期待） */
   onGridPick?: (rows: number, cols: number) => void;
+  leading?: ReactNode;
   /** 页面追加的内容（见 canvas-editor 的 toolbarExtra），接在查看类按钮之后 */
   extra?: ReactNode;
 }) {
@@ -222,6 +224,8 @@ export function NodeActionBar({
       aria-label={`${label} 的功能区`}
       className="nodrag nopan max-w-[calc(100vw-1.5rem)] gap-0.5"
     >
+      {leading}
+      {leading && (config.actions.length > 0 || hasTail) && <ChromeSeparator />}
       {config.actions.map((action) =>
         action.menu ? (
           <MenuAction
@@ -246,7 +250,6 @@ export function NodeActionBar({
       )}
       {config.actions.length > 0 && hasTail && <ChromeSeparator />}
       {tail}
-      {extra && (config.actions.length > 0 || hasTail) && <ChromeSeparator />}
       {extra}
     </ChromePill>
   );

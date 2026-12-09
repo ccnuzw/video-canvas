@@ -50,15 +50,14 @@ export function canvasFilingRows(nodes: FlowNode[], humans: VirtualHumanDto[]) {
     ];
     for (const id of imageIds) if (id && !locations.has(id)) locations.set(id, node.id);
   }
-  const rows = humans.flatMap((human) =>
+  return humans.flatMap((human) =>
     human.images.flatMap((image) => {
       const nodeId = image.asset && locations.get(image.asset.id);
       return nodeId && image.asset
-        ? [{ asset: image.asset, nodeId, human, image, filings: image.filings ?? [] }]
+        ? [{ asset: image.asset, nodeId, human, filings: image.filings ?? [] }]
         : [];
     }),
   );
-  return rows;
 }
 
 export type CanvasFilingRow = ReturnType<typeof canvasFilingRows>[number];

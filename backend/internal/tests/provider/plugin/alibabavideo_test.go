@@ -406,3 +406,187 @@ func TestAlibabaVideoCheck(t *testing.T) {
 		t.Fatalf("401 应检查失败：%+v %v", res, err)
 	}
 }
+
+// happywanCaps 模拟运营按 HappyWan 文档手填的能力：三种参考素材全开，并把 seed / prompt_extend 也开出来，
+// 用来验证插件会把上游不支持的参数挡掉。
+func happywanCaps() modelcfg.Capabilities {
+	return modelcfg.Capabilities{
+		Ops: []string{modelcfg.OpT2V, modelcfg.OpI2V, modelcfg.OpOmni},
+		Refs: modelcfg.Refs{
+			Image: modelcfg.RefSpec{On: true, Max: 50, MaxMB: 30},
+			Video: modelcfg.RefSpec{On: true, Max: 10, MaxMB: 200},
+			Audio: modelcfg.RefSpec{On: true, Max: 10, MaxMB: 15},
+		},
+		Prompt: modelcfg.PromptSpec{MaxLength: 25000},
+		Params: modelcfg.ParamSet{
+			{Name: "seed", ParamField: modelcfg.ParamField{Type: modelcfg.ParamNumber, Open: true}},
+			{Name: "prompt_extend", ParamField: modelcfg.ParamField{Type: modelcfg.ParamBoolean, Open: true, Default: true}},
+			{Name: "return_last_frame", ParamField: modelcfg.ParamField{Type: modelcfg.ParamBoolean, Open: true}},
+			{Name: "output_format", ParamField: modelcfg.ParamField{Type: modelcfg.ParamEnum, Open: true, Options: []any{"mp4", "mov"}, Default: "mp4"}},
+		},
+	}
+}
+
+// alibabavideoMediaTypes 取请求体 input.media 里各元素的 type，按顺序。
+func alibabavideoMediaTypes(t *testing.T, body map[string]any) []string {
+	t.Helper()
+	list, _ := alibabavideoSub(body, "input")["media"].([]any)
+	out := make([]string, 0, len(list))
+	for _, item := range list {
+		m, ok := item.(map[string]any)
+		if !ok {
+			t.Fatalf("media 元素不是对象：%v", item)
+		}
+		s, _ := m["type"].(string)
+		out = append(out, s)
+	}
+	return out
+}
+
+// HappyWan 文生：与 wan3.0 同一条路径与参数分层，但必须带 reference_task_type=auto，
+// 且不该把 seed / prompt_extend 发给上游（HappyWan 没有这两个参数）。
+func TestAlibabaVideoHappyWanText(t *testing.T) {
+	up := &alibabavideoUp{handler: func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"output":{"task_id":"t-h1","task_status":"PENDING"}}`))
+	}}
+	srv := httptest.NewServer(up)
+	defer srv.Close()
+	env := newAlibabaVideoEnv(t, nil)
+	snap := env.snapshot(srv.URL, "video", "happywan-prime", happywanCaps())
+
+	if _, err := alibabavideoSubmit(t, env, snap, map[string]any{
+		"prompt": "海边奔跑的金毛", "op": "t2v", "duration": float64(5),
+		"seed": float64(123), "prompt_extend": true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got := up.last()
+	if got.Path != "/api/v1/services/aigc/video-generation/video-synthesis" || got.Body["model"] != "happywan-prime" || got.Async != "enable" {
+		t.Fatalf("请求不符：%+v", got)
+	}
+	in := alibabavideoSub(got.Body, "input")
+	if in["prompt"] != "海边奔跑的金毛" {
+		t.Fatalf("提示词不符：%v", in)
+	}
+	if _, has := in["media"]; has {
+		t.Fatalf("文生不应带 media：%v", in)
+	}
+	par := alibabavideoSub(got.Body, "parameters")
+	if par["reference_task_type"] != "auto" || par["resolution"] != "1080P" || par["ratio"] != "adaptive" || par["duration"] != float64(5) {
+		t.Fatalf("参数不符：%v", par)
+	}
+	for _, k := range []string{"seed", "prompt_extend"} {
+		if _, has := par[k]; has {
+			t.Fatalf("HappyWan 不支持 %s，不应发送：%v", k, par)
+		}
+	}
+
+	// 时长上限 45 秒（wan3.0 是 30）
+	if _, err := alibabavideoSubmit(t, env, snap, map[string]any{"prompt": "x", "duration": float64(45)}); err != nil {
+		t.Fatal(err)
+	}
+	if par := alibabavideoSub(up.last().Body, "parameters"); par["duration"] != float64(45) {
+		t.Fatalf("45 秒应原样发送：%v", par)
+	}
+	var pe *provider.Error
+	if _, err := alibabavideoSubmit(t, env, snap, map[string]any{"prompt": "x", "duration": float64(46)}); !errors.As(err, &pe) || !pe.PluginFault {
+		t.Fatalf("46 秒应是插件级失败：%v", err)
+	}
+	// wan3.0 仍然是 30 秒上限
+	if _, err := alibabavideoSubmit(t, env, env.snapshot(srv.URL, "video", "wan3.0-video", happywanCaps()), map[string]any{"prompt": "x", "duration": float64(31)}); !errors.As(err, &pe) || !pe.PluginFault {
+		t.Fatalf("wan3.0 的 31 秒应是插件级失败：%v", err)
+	}
+}
+
+// HappyWan 素材：i2v 走 first_frame / last_frame（首尾帧模式禁止混音频），omni 走 reference_* 且 task_type=reference。
+func TestAlibabaVideoHappyWanMedia(t *testing.T) {
+	up := &alibabavideoUp{handler: func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"output":{"task_id":"t-h2","task_status":"PENDING"}}`))
+	}}
+	srv := httptest.NewServer(up)
+	defer srv.Close()
+	assets := &fakeAssets{userID: 9, files: map[uint64][]byte{5: []byte("a"), 6: []byte("b"), 7: []byte("c")}}
+	env := newAlibabaVideoEnv(t, func(o *plugin.Options) { o.Assets = assets })
+	snap := env.snapshot(srv.URL, "video", "happywan", happywanCaps())
+
+	if _, err := alibabavideoSubmit(t, env, snap, map[string]any{"prompt": "过渡", "op": "i2v", "images": []uint64{5, 6}}); err != nil {
+		t.Fatal(err)
+	}
+	got := up.last()
+	if types := alibabavideoMediaTypes(t, got.Body); len(types) != 2 || types[0] != "first_frame" || types[1] != "last_frame" {
+		t.Fatalf("首尾帧 media 不符：%v", types)
+	}
+	if par := alibabavideoSub(got.Body, "parameters"); par["reference_task_type"] != "auto" {
+		t.Fatalf("首尾帧应走 auto：%v", par)
+	}
+
+	if _, err := alibabavideoSubmit(t, env, snap, map[string]any{
+		"prompt": "图1里的猫走进视频1的场景，配音频1的节奏", "op": "omni",
+		"images": []uint64{5}, "videos": []uint64{6}, "audios": []uint64{7},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got = up.last()
+	if types := alibabavideoMediaTypes(t, got.Body); len(types) != 3 || types[0] != "reference_image" || types[1] != "reference_video" || types[2] != "reference_audio" {
+		t.Fatalf("全能参考 media 不符：%v", types)
+	}
+	par := alibabavideoSub(got.Body, "parameters")
+	if par["reference_task_type"] != "reference" {
+		t.Fatalf("全能参考应显式指定 reference：%v", par)
+	}
+	if par["ratio"] != "adaptive" || par["resolution"] != "1080P" {
+		t.Fatalf("参数不符：%v", par)
+	}
+
+	// 选了 omni 但上游素材还没出：退化成 auto，不能发 reference（上游要求 reference 至少一段素材）
+	if _, err := alibabavideoSubmit(t, env, snap, map[string]any{"prompt": "只有提示词", "op": "omni"}); err != nil {
+		t.Fatal(err)
+	}
+	got = up.last()
+	if _, has := alibabavideoSub(got.Body, "input")["media"]; has {
+		t.Fatalf("没有素材时不该带 media：%v", got.Body)
+	}
+	if par := alibabavideoSub(got.Body, "parameters"); par["reference_task_type"] != "auto" {
+		t.Fatalf("没有素材时应退回 auto：%v", par)
+	}
+}
+
+// HappyWan 独有的生成参数：return_last_frame / output_format 照传，watermark 沿用通用逻辑。
+func TestAlibabaVideoHappyWanParams(t *testing.T) {
+	up := &alibabavideoUp{handler: func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"output":{"task_id":"t-h3","task_status":"PENDING"}}`))
+	}}
+	srv := httptest.NewServer(up)
+	defer srv.Close()
+	env := newAlibabaVideoEnv(t, nil)
+	_, err := alibabavideoSubmit(t, env, env.snapshot(srv.URL, "video", "happywan-prime", happywanCaps()), map[string]any{
+		"prompt": "x", "return_last_frame": true, "output_format": "mov", "watermark": true, "generate_audio": false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	par := alibabavideoSub(up.last().Body, "parameters")
+	if par["return_last_frame"] != true || par["output_format"] != "mov" || par["watermark"] != true || par["audio"] != false {
+		t.Fatalf("HappyWan 参数不符：%v", par)
+	}
+}
+
+// wan3.0 的万能参考支持 21:9，插件白名单不能把它挡掉。
+func TestAlibabaVideoWan3WideRatio(t *testing.T) {
+	up := &alibabavideoUp{handler: func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"output":{"task_id":"t-w9","task_status":"PENDING"}}`))
+	}}
+	srv := httptest.NewServer(up)
+	defer srv.Close()
+	env := newAlibabaVideoEnv(t, nil)
+	for _, model := range []string{"wan3.0-video", "happywan-prime"} {
+		if _, err := alibabavideoSubmit(t, env, env.snapshot(srv.URL, "video", model, happywanCaps()), map[string]any{
+			"prompt": "宽银幕", "aspect_ratio": "21:9",
+		}); err != nil {
+			t.Fatalf("%s 应支持 21:9：%v", model, err)
+		}
+		if par := alibabavideoSub(up.last().Body, "parameters"); par["ratio"] != "21:9" {
+			t.Fatalf("%s 的 21:9 没发出去：%v", model, par)
+		}
+	}
+}

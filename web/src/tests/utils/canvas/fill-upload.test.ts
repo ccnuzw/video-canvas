@@ -168,8 +168,8 @@ describe("canReplaceImage：已有主图的图片节点能从资产库换图", (
     expect(canReplaceImage(data({ src: "blob:http://x/1", status: "done" }))).toBe(false);
   });
 
-  test("只有图片节点：视频、音频、角色卡、文本都不收", () => {
-    for (const kind of ["video", "audio", "character", "script", "storyboard"] as const) {
+  test("只有图片节点：视频、音频、文本都不收", () => {
+    for (const kind of ["video", "audio", "script", "storyboard"] as const) {
       expect(canReplaceImage(data({ ...done, kind }))).toBe(false);
     }
   });

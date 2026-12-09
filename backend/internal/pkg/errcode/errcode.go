@@ -319,6 +319,11 @@ var (
 
 	// 正文停滞：上游一直发思考增量、正文不增长、流也不结束（见 llmgateway.ErrContentStall）
 	ErrDramaOutputStalled = New(67049, "模型长时间没有产出正文，上游连接可能已断，请重试", http.StatusBadGateway)
+	ErrDramaImportChanged = New(67050, "短剧内容、素材或缺口确认已变化，请重新预览", http.StatusConflict)
+	ErrDramaImportScope   = New(67051, "导入范围无效或没有可导入内容", http.StatusBadRequest)
+	ErrDramaImportLimit   = New(67052, "本次导入超过画布容量，请缩小范围", http.StatusRequestEntityTooLarge)
+	ErrDramaImportKey     = New(67053, "创建请求与已受理请求冲突", http.StatusConflict)
+	ErrDramaImportFailed  = New(67054, "创建画布失败，请重新预览并创建", http.StatusInternalServerError)
 )
 
 // 环节协议层（stepkit）与营销工作室 68xxx。68001–68011、68015、68016、68018 由营销业务使用（见 docs/design/营销工作室/接口契约.md §6），

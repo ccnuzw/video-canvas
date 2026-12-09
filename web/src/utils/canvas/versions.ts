@@ -22,7 +22,9 @@ export function showVersionBadge(data: CanvasNodeData): VersionBadge | null {
   const generating = isGenerating(data);
   const inFlight = data.pendingTaskIds?.length ? data.pendingTaskIds.length : generating ? 1 : 0;
   const count = readOutputs(data).length + inFlight;
-  return count >= 2 ? { count, generating } : null;
+  return count >= 2 || (count === 1 && data.outputSelection === "none")
+    ? { count, generating }
+    : null;
 }
 
 /** 单击设为主图能不能做：生成中（占位里还没有第一张）不行；已经是主图不用做 */

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Position, useReactFlow } from "@xyflow/react";
+import { Position, useReactFlow, useStore } from "@xyflow/react";
 import { AudioLines, PanelsTopLeft, Scissors, Loader2 } from "lucide-react";
 import { NodeCard } from "@/components/canvas";
 import { BaseNodeContent } from "@/components/canvas/base-node";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { emptyTimeline } from "@/components/timeline-editor/model";
 import type { EditorClip } from "@/components/timeline-editor/types";
 import { useCanvasReadOnly } from "@/utils/canvas/read-only";
-import { cutSummary, cutMedia } from "@/utils/canvas/cut-timeline";
+import { cutSummary, cutClipHost, cutMediaForCanvas } from "@/utils/canvas/cut-timeline";
 import { formatMediaDuration } from "@/utils/canvas/media-lod";
 import type { CanvasNode, CanvasNodeData } from "@/types";
 import { useCutEditor } from "./cut-editor";
@@ -15,9 +15,8 @@ import { useCutEditor } from "./cut-editor";
 const EMPTY = emptyTimeline();
 
 /** 静止的视频封面定位到裁剪入点，竖屏素材等比显示。 */
-function Cover({ clip }: { clip: EditorClip }) {
+function Cover({ clip, url }: { clip: EditorClip; url: string | null }) {
   const [failed, setFailed] = useState(false);
-  const { url } = cutMedia(clip);
   if (failed || !url) return <span>封面不可用</span>;
   const cls = "absolute inset-0 size-full object-contain";
   if (clip.type === "image")
@@ -49,6 +48,16 @@ export function CutCanvasNode({ id, data }: { id: string; data: CanvasNodeData }
   const editor = useCutEditor();
   const timeline = data.timeline ?? EMPTY;
   const { count, cover, durationMs, audioOnly } = cutSummary(timeline);
+  const followId = cover && cutClipHost(cover)?.followNodeId;
+  const source = useStore<CanvasNodeData | undefined>((state) => {
+    if (!followId) return;
+    const incoming = state.connectionLookup.get(`${id}-target`);
+    if (!incoming || !Array.from(incoming.values()).some((edge) => edge.source === followId))
+      return;
+    const source = state.nodeLookup.get(followId);
+    return source?.type === "canvas" ? (source.data as CanvasNodeData) : undefined;
+  });
+  const coverUrl = cover ? cutMediaForCanvas(cover, source).url : null;
   const Icon = audioOnly ? AudioLines : PanelsTopLeft;
   return (
     <NodeCard
@@ -69,7 +78,11 @@ export function CutCanvasNode({ id, data }: { id: string; data: CanvasNodeData }
       <BaseNodeContent className="gap-0">
         <div className="bg-muted text-muted-foreground relative flex aspect-video flex-col items-center justify-center gap-2 text-sm">
           {cover ? (
-            <Cover key={JSON.stringify([cover.id, cover.inMs, cutMedia(cover).url])} clip={cover} />
+            <Cover
+              key={JSON.stringify([cover.id, cover.inMs, coverUrl])}
+              clip={cover}
+              url={coverUrl}
+            />
           ) : (
             <>
               <Icon className="size-6" />

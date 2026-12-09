@@ -16,6 +16,7 @@ import {
 import { CanvasHeader, type CanvasHeaderOptions } from "./canvas-header";
 import { CanvasMenu } from "./canvas-menu";
 import { hasCanvasCapability, useCanvasSession } from "./canvas-session";
+import { DownloadTaskSlot } from "./download-task-slot";
 import { EmptyState } from "./empty-state";
 import {
   CanvasDialogHost,
@@ -128,6 +129,7 @@ export function CanvasWorkbench({
           position="top-right"
           className="static ml-auto min-w-0 max-w-full flex-wrap justify-end"
         >
+          <DownloadTaskSlot />
           <CanvasAccountToolbar
             showCredits={canGenerate}
             usageCanvasId={

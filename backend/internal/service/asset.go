@@ -148,6 +148,36 @@ type UploadInput struct {
 	Body     io.Reader // 文件内容；类型以内容嗅探为准，不信任客户端的 Content-Type
 }
 
+// StoreArchive stores a generated archive in the default asset store without creating an asset row.
+func (s *AssetService) StoreArchive(ctx context.Context, key string, body io.Reader, size int64) (uint64, string, error) {
+	h, err := s.stores.Default(ctx)
+	if err != nil {
+		return 0, "", err
+	}
+	if err := h.Storage.Put(ctx, key, body, size, "application/zip"); err != nil {
+		return 0, "", err
+	}
+	return h.ID, key, nil
+}
+
+// OpenStored opens an object using the storage recorded by its durable job.
+func (s *AssetService) OpenStored(ctx context.Context, storageID uint64, key string) (io.ReadCloser, error) {
+	h, err := s.stores.Get(ctx, storageID)
+	if err != nil {
+		return nil, err
+	}
+	return h.Storage.Open(ctx, key)
+}
+
+// DeleteStored 删除指定存储中的过期归档文件。
+func (s *AssetService) DeleteStored(ctx context.Context, storageID uint64, key string) error {
+	h, err := s.stores.Get(ctx, storageID)
+	if err != nil {
+		return err
+	}
+	return h.Storage.Delete(ctx, key)
+}
+
 // MaxUpload 返回单个上传文件的大小上限（供 handler 设置请求体上限）。
 func (s *AssetService) MaxUpload() int64 {
 	if s.cfg.MaxUpload > 0 {

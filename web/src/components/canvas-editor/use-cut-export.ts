@@ -7,6 +7,7 @@ import type { EditorTimeline } from "@/components/timeline-editor/types";
 import type { CanvasEdge, FlowNode } from "@/types";
 import { CanvasIdContext } from "@/utils/canvas/canvas-id";
 import { placeCutExport } from "@/utils/canvas/cut-export";
+import { resolveCutExportTimeline } from "@/utils/canvas/cut-timeline";
 import { isGroupNode } from "@/utils/canvas/group";
 import { ApiError } from "@/utils/requests/request";
 
@@ -32,7 +33,7 @@ function rememberJob(key: string, value: string | null) {
 export function useCutExport(nodeId: string, readOnly: boolean) {
   const canvasId = useContext(CanvasIdContext);
   const key = canvasId ? `vc-cut-export:${canvasId}:${nodeId}` : null;
-  const { getNode, getNodes, setNodes, setEdges } = useReactFlow<FlowNode, CanvasEdge>();
+  const { getNode, getNodes, getEdges, setNodes, setEdges } = useReactFlow<FlowNode, CanvasEdge>();
   const [job, setJob] = useState(() => readJob(key));
   const [submitting, setSubmitting] = useState(false);
   const pending = useRef(false);
@@ -94,10 +95,23 @@ export function useCutExport(nodeId: string, readOnly: boolean) {
 
   const submit = async (timeline: EditorTimeline) => {
     if (!canvasId || !key || readOnly || job || pending.current) return;
+    const sources = new Set(
+      getEdges()
+        .filter((edge) => edge.target === nodeId)
+        .map((edge) => edge.source),
+    );
+    const resolved = resolveCutExportTimeline(timeline, (sourceId) => {
+      const source = sources.has(sourceId) ? getNode(sourceId) : undefined;
+      return source && !isGroupNode(source) ? source.data : undefined;
+    });
+    if (!resolved) {
+      toast.error("有跟随片段缺少可用的采用版本，请补齐素材后再导出");
+      return;
+    }
     pending.current = true;
     setSubmitting(true);
     try {
-      const id = await exportCanvasCut(canvasId, nodeId, timeline);
+      const id = await exportCanvasCut(canvasId, nodeId, resolved);
       rememberJob(key, id);
       setJob(id);
     } catch {

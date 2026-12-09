@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
+	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/errcode"
 	"video-canvas/internal/pkg/logger"
 	"video-canvas/internal/service"
@@ -31,6 +32,10 @@ type FileResolver interface {
 func NewFilesHandler(res FileResolver) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		key := strings.TrimPrefix(c.Param("filepath"), "/")
+		if strings.HasPrefix(key, model.CanvasArchiveObjectPrefix) {
+			c.AbortWithStatus(http.StatusNotFound)
+			return
+		}
 		// 带 v 参数是请求缩略图 / 封面：不带就是原文件，行为和以前完全一致
 		var (
 			target *service.FileTarget

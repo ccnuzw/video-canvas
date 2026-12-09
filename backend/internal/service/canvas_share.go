@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"io"
 	"strings"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 
 // CanvasShareRepo 提供授权管理和原子交付所需的持久化操作。
 type CanvasShareRepo interface {
+	ArchiveOwner(context.Context, uint64, uint64) (uint64, error)
 	Stage(context.Context, *model.CanvasDeliveryStage) error
 	Recipient(context.Context, string) (uint64, error)
 	Grant(context.Context, uint64, uint64, uint64) error
@@ -49,12 +51,22 @@ type CanvasShareAssets interface {
 	FileURL(string) string
 }
 
+// CanvasArchiveStore 复用已有存储配置读写归档文件。
+type CanvasArchiveStore interface {
+	StoreArchive(context.Context, string, io.Reader, int64) (uint64, string, error)
+	OpenStored(context.Context, uint64, string) (io.ReadCloser, error)
+	DeleteStored(context.Context, uint64, string) error
+}
+
 // CanvasShareService 处理普通画布的只读授权、副本与所有权转移。
 type CanvasShareService struct {
-	repo    CanvasShareRepo
-	assets  CanvasShareAssets
-	reserve CanvasDeliveryGuard
-	bus     *ws.CanvasCollaborationBus
+	repo         CanvasShareRepo
+	assets       CanvasShareAssets
+	reserve      CanvasDeliveryGuard
+	bus          *ws.CanvasCollaborationBus
+	archiveRepo  *repository.CanvasArchiveRepository
+	archiveQueue repository.CanvasArchiveEnqueuer
+	archiveStore CanvasArchiveStore
 }
 
 // CanvasDeliveryGuard 在交付期间持有阻止 Agent 运行的租约。
@@ -68,6 +80,18 @@ func NewCanvasShareService(repo CanvasShareRepo, assets CanvasShareAssets, reser
 // WithRoomBus attaches room invalidations to authorization and ownership changes.
 func (s *CanvasShareService) WithRoomBus(bus *ws.CanvasCollaborationBus) *CanvasShareService {
 	s.bus = bus
+	return s
+}
+
+// WithArchivePersistence 组装归档任务仓储和入队器。
+func (s *CanvasShareService) WithArchivePersistence(repo *repository.CanvasArchiveRepository, queue repository.CanvasArchiveEnqueuer) *CanvasShareService {
+	s.archiveRepo, s.archiveQueue = repo, queue
+	return s
+}
+
+// WithArchiveStore 配置归档文件存储。
+func (s *CanvasShareService) WithArchiveStore(store CanvasArchiveStore) *CanvasShareService {
+	s.archiveStore = store
 	return s
 }
 

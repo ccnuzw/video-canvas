@@ -20,7 +20,12 @@ import (
 	"video-canvas/internal/provider/netguard"
 )
 
-const endpoint = "https://api.frankfurter.dev/v1/latest?from=USD&to=CNY"
+// endpoints 按顺序尝试：第二个与 Frankfurter 响应格式相同、同为 ECB 参考汇率，仅在前一个失败时请求。
+var endpoints = []string{
+	"https://api.frankfurter.dev/v1/latest?from=USD&to=CNY",
+	"https://allratestoday.com/api/compat/frankfurter/latest?from=USD&to=CNY",
+}
+
 const interval = 6 * time.Hour
 const timeout = 10 * time.Second
 const maxBody = 64 << 10
@@ -45,7 +50,20 @@ func New(store Store, ipAllowed func(net.IP) bool) *Service {
 }
 
 // Refresh 成功时一次性写入 last/date/fetched_at，任何失败不修改已有值。
+// 第一个汇率源失败时再试下一个，全部失败才返回错误。
 func (s *Service) Refresh(ctx context.Context) error {
+	var errs []error
+	for _, endpoint := range endpoints {
+		err := s.refreshFrom(ctx, endpoint)
+		if err == nil || ctx.Err() != nil {
+			return err
+		}
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+func (s *Service) refreshFrom(ctx context.Context, endpoint string) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)

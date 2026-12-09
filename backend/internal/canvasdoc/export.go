@@ -148,6 +148,7 @@ func (e *exporter) rewriteData(data map[string]any) {
 func (e *exporter) rewriteOutputs(data map[string]any) {
 	kept := keptOutput(data)
 	delete(data, "outputs")
+	delete(data, "importedOutputs")
 	delete(data, "activeOutputId")
 	if kept == nil {
 		return

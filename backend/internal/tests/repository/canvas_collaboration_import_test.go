@@ -33,6 +33,33 @@ func (source canvasImportStorage) Entry(context.Context, uint64) (storage.Entry,
 	return storage.Entry{ID: 1, Provider: "local", Local: config.LocalStorage{Dir: source.dir}}, nil
 }
 
+func TestCanvasCollaborationMemberReusesDramaImportCandidate(t *testing.T) {
+	const payload = `{"nodes":[{"id":"node","type":"canvas","position":{"x":0,"y":0},"data":{"kind":"image","label":"图片","outputSelection":"none","importedOutputs":[{"id":"candidate","assetId":"900","mediaType":"image","src":"/files/owner/candidate.png","createdAt":1}]}}],"edges":[]}`
+	db, repo, owner, editor, _, project := newCollaborationFixtureWithPayload(t, payload)
+	if err := db.AutoMigrate(&model.Asset{}, &model.CanvasDeliveryStage{}); err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	asset := model.Asset{ID: 900, UserID: owner, Kind: "image", StorageID: 1, StorageKey: "owner/candidate.png", MimeType: "image/png"}
+	if err := db.Create(&asset).Error; err != nil {
+		t.Fatal(err)
+	}
+	shares := repository.NewCanvasShareRepository(db)
+	if err := shares.GrantRole(ctx, owner, project.ID, editor, model.CanvasRoleEditor); err != nil {
+		t.Fatal(err)
+	}
+	registry := storage.NewRegistry(canvasImportStorage{dir: t.TempDir()}, 0)
+	assets := service.NewAssetService(repository.NewAssetRepository(db), registry, config.Storage{})
+	collaboration := service.NewCanvasCollaborationService(repo, shares, nil, true).WithMediaImports(assets)
+	batch := repository.CanvasCollaborationBatch{Epoch: project.CollaborationEpoch, BaseRevision: project.Revision, OpID: "reuse-drama-candidate",
+		Changes: []repository.CanvasCollaborationChange{{Kind: "node", ID: "reused", Action: "create", Value: json.RawMessage(
+			`{"position":{"x":0,"y":0},"data":{"kind":"image","label":"复用","assetId":"900"}}`)}}}
+	result, err := collaboration.Commit(ctx, editor, project.ID, batch)
+	if err != nil || len(result.Changes) != 1 || !strings.Contains(string(result.Changes[0].Value), `"assetId":"900"`) {
+		t.Fatalf("协作成员应能复用画布候选素材: %+v, %v", result, err)
+	}
+}
+
 func TestCanvasCollaborationMemberImportStorage(t *testing.T) {
 	db, repo, owner, editor, _, project := newCollaborationFixtureWithPayload(t, imageCollaborationFixture)
 	if err := db.AutoMigrate(&model.Asset{}, &model.CanvasDeliveryStage{}); err != nil {

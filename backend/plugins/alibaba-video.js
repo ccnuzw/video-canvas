@@ -1,9 +1,14 @@
 /**
- * 阿里云百炼（DashScope）视频插件（内置，契约 v1）：万相视频（文生 / 图生 / 首尾帧 / 数字人）。
+ * 阿里云百炼 / 千问AI平台 DashScope 视频插件（内置，契约 v1）：万相（Wan）与 HappyWan 视频。
  * 改写自 QuantumNous/new-api-plugins（Apache-2.0）plugins/tasks/alibaba/1.4.2，按 video-canvas 协议插件契约 v1 重写。
  *
- * 渠道 base_url：国内站 https://dashscope.aliyuncs.com ，国际站 https://dashscope-intl.aliyuncs.com 。
- * 鉴权：Authorization: Bearer <百炼 API Key>，由宿主按渠道 Key 注入（渠道 Key 直接填 sk- 开头的百炼 Key）。
+ * 渠道 base_url（都是同一套 DashScope 异步协议，路径逐字相同，只换域名与 Key）：
+ *   万相（wan*）：百炼国内站 https://dashscope.aliyuncs.com ，国际站 https://dashscope-intl.aliyuncs.com ；
+ *   HappyWan：不支持 dashscope.aliyuncs.com，必须用业务空间专属域名。两条路都能跑，模型名与参数完全一致：
+ *     百炼 https://{WorkspaceId}.{region}.maas.aliyuncs.com （北京 / 新加坡 / 东京 / 法兰克福 / 弗吉尼亚 / 中国香港；
+ *       模型、域名、API Key 三者必须同地域，跨地域调用会失败）；
+ *     千问AI平台 https://cn-beijing.maas.qianwenaiapi.com 。
+ * 鉴权：Authorization: Bearer <API Key>，由宿主按渠道 Key 注入（渠道 Key 直接填 sk- 开头的 Key）。
  *
  * 真实上游接口（均在 base_url 下）：
  *   视频提交 POST /api/v1/services/aigc/video-generation/video-synthesis （首尾帧 wan2.2-kf2v-flash、数字人 wan2.2-s2v 走 .../image2video/video-synthesis），
@@ -11,7 +16,12 @@
  *   任务查询 GET /api/v1/tasks/{task_id}，output.task_status 为 PENDING / RUNNING / SUCCEEDED / FAILED / CANCELED / UNKNOWN。
  *
  * 视频模型系列（按 upstreamModel 分派）：
- *   wan3.0-video / wan3.0-video-prime   文 / 图 / 参考生成，input.media，时长 2-30 或 -1（智能时长），分辨率 480P/720P/1080P，比例含 adaptive
+ *   happywan、happywan-prime            全能参考（文 / 图 / 首尾帧 / 参考）：input.media，
+ *                                       parameters 必须带 reference_task_type（auto / reference），时长 2-45 或 -1，
+ *                                       分辨率 480P/720P/1080P，比例含 21:9 与 adaptive；
+ *                                       上游没有 prompt_extend、没有 seed，参考图最多 50 张、参考视频 / 音频各 10 段
+ *   wan3.0-video / wan3.0-video-prime   全能参考（文 / 图 / 参考）：input.media，时长 2-30 或 -1，
+ *                                       分辨率 480P/720P/1080P，比例含 21:9 与 adaptive
  *   wan2.7-t2v、wan2.7-i2v（含日期快照）  t2v 用 parameters.resolution + ratio；i2v 用 input.media（首帧 / 尾帧 / 驱动音频 / 首段视频），时长 2-15
  *   wan2.6-t2v(-us)、wan2.5-t2v-preview、wan2.2-t2v-plus、wanx2.1-t2v-*   文生视频，用 parameters.size（宽*高）
  *   wan2.6-i2v(-flash/-us)、wan2.5-i2v-preview、wan2.2-i2v-*、wanx2.1-i2v-*   图生视频，input.img_url，分辨率走 parameters.resolution
@@ -20,13 +30,23 @@
  *
  * 用户输入（宿主按模型能力 capabilities 校验后传入）：
  *   prompt、op（t2v / i2v / omni）、images / videos / audios（文件引用，由宿主按渠道设置转换，默认使用存储 URL）、
- *   duration（秒）、resolution（480P / 720P / 1080P，大小写与是否带 P 都可）、aspect_ratio（16:9 / 9:16 / 1:1 / 4:3 / 3:4 / adaptive）、
- *   generate_audio（boolean，对应 parameters.audio）、seed、watermark、prompt_extend、negative_prompt
- *   wan3.0 / wan2.7-i2v：images[0] 首帧、images[1] 尾帧；op 为 omni 时 images / videos / audios 全部当参考素材（wan3.0）
+ *   duration（秒）、resolution（480P / 720P / 1080P，大小写与是否带 P 都可）、aspect_ratio（16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 / adaptive）、
+ *   generate_audio（boolean，对应 parameters.audio）、seed、watermark、prompt_extend、negative_prompt、
+ *   return_last_frame / output_format（仅 HappyWan，对应 parameters 同名键）
+ *   wan3.0 / happywan / wan2.7-i2v：op=i2v 时 images[0] 首帧、images[1] 尾帧；op=omni 时 images / videos / audios 全部当参考素材
  *
  * 与上游相比刻意没移植：OpenAI Responses / Video 网关协议、usageSchema 计费与重算。
- * 未核实：错误码（Arrearage / Throttling* / DataInspectionFailed 等）取自记忆里的百炼文档，没有逐条对照；
- *   连通检查用的 GET /compatible-mode/v1/models 是 OpenAI 兼容端点，没有在上游代码里出现。
+ *
+ * 已知缺口（写在这里，避免下次又当成 bug 查一遍）：
+ *   - HappyWan 的「视频编辑（reference_task_type=edit）」与「视频延长（extend）」没有入口：
+ *     项目的生成方式只有 t2v / i2v / omni，没有编辑 / 延长的 op，插件只发 auto（文 / 图）与 reference（omni）。
+ *   - 只想指定尾帧、不指定首帧的场景（上游允许只传 last_frame）表达不出来：
+ *     现在的映射固定是 images[0] 首帧、images[1] 尾帧。
+ *
+ * 未核实：错误码（Arrearage / Throttling* / DataInspectionFailed 等）取自记忆里的百炼文档，没有逐条对照。
+ *   连通检查用的 GET /compatible-mode/v1/models 是 OpenAI 兼容端点，没有在上游代码里出现；
+ *   2026-12-08 实测业务空间专属域名也提供它：不带 Key 返回 401，同一域名下非法路径才返回 400 IllegalEndpoint。
+ *   所以渠道「检查」失败就是 Key 或地域问题，别怀疑端点。
  *
  * 写法说明：goja 只保证 ES5.1 + 部分 ES6，所以这里用 var / function，不用可选链与空值合并。
  */
@@ -35,9 +55,9 @@ module.exports = {
     apiVersion: 1,
     key: "alibaba-video",
     name: "阿里云百炼 · 视频",
-    version: "1.1.1",
+    version: "1.2.0",
     vendor: "alibaba",
-    description: "对接阿里云百炼 DashScope 万相视频：文生 / 图生 / 首尾帧 / 数字人",
+    description: "对接阿里云百炼 / 千问AI平台 DashScope：万相（Wan）与 HappyWan 视频，文生 / 图生 / 首尾帧 / 全能参考 / 数字人",
     auth: { type: "bearer" },
     endpoints: {
       video: { mode: "async", method: "POST", path: "/api/v1/services/aigc/…/video-synthesis" },
@@ -138,13 +158,22 @@ module.exports = {
 // ---------------------------------------------------------------------------
 
 // 各视频模型的协议能力（取自上游）。kind：
-//   all    wan3.0：input.media，比例含 adaptive
+//   all    wan3.0 / happywan：input.media，比例含 adaptive 与 21:9
 //   t2v    wan2.7 文生：parameters.resolution + ratio
 //   media  wan2.7 图生：input.media（首帧 / 尾帧 / 驱动音频 / 首段视频）
 //   size   旧文生：parameters.size = 宽*高
 //   image  图生：input.img_url + parameters.resolution
 //   frames 首尾帧；speech 数字人
+//
+// 可选字段：
+//   maxDuration  时长上限（缺省看 durations；配合 -1 表示智能时长）
+//   durations    固定档位
+//   refMax       全能参考时各类素材最多送几个（缺省 10 / 5 / 5，宿主已按 capabilities.refs 拦过一遍）
+//   taskType     HappyWan 必需：按 op 发 parameters.reference_task_type
+//   params       该模型族支持的额外 parameters 键（缺省 prompt_extend / watermark / seed）
 var WAN_MODELS = {
+  "happywan": { kind: "all", resolutions: ["480P", "720P", "1080P"], def: "1080P", maxDuration: 45, taskType: true, refMax: { image: 50, video: 10, audio: 10 }, params: ["watermark", "return_last_frame", "output_format"] },
+  "happywan-prime": { kind: "all", resolutions: ["480P", "720P", "1080P"], def: "1080P", maxDuration: 45, taskType: true, refMax: { image: 50, video: 10, audio: 10 }, params: ["watermark", "return_last_frame", "output_format"] },
   "wan3.0-video": { kind: "all", resolutions: ["480P", "720P", "1080P"], def: "1080P", maxDuration: 30 },
   "wan3.0-video-prime": { kind: "all", resolutions: ["480P", "720P", "1080P"], def: "1080P", maxDuration: 30 },
   "wan2.7-t2v": { kind: "t2v", resolutions: ["720P", "1080P"], def: "1080P", maxDuration: 15 },
@@ -166,6 +195,12 @@ var WAN_MODELS = {
   "wanx2.1-i2v-plus": { kind: "image", resolutions: ["720P"], def: "720P", durations: [5] },
   "wanx2.1-i2v-turbo": { kind: "image", resolutions: ["480P", "720P"], def: "720P", durations: [3, 4, 5] },
 };
+
+// 万相系列支持的通用 parameters 键；HappyWan 用 profile.params 覆盖。
+var DEFAULT_PARAMS = ["prompt_extend", "watermark", "seed"];
+
+// 全能参考的默认素材上限（万相系）。
+var DEFAULT_REF_MAX = { image: 10, video: 5, audio: 5 };
 
 // 旧文生视频（kind=size）的像素尺寸表：分辨率 -> 宽高比 -> 宽*高
 var LEGACY_SIZES = {
@@ -215,13 +250,27 @@ function buildVideoRequest(ctx) {
     inp.negative_prompt = input.negative_prompt;
   }
 
-  // 通用参数：用户输入优先，prompt_extend 默认开（数字人除外）
-  if (kind !== "speech") {
+  // 参考素材先取出来：参数里的 reference_task_type 要看素材是否真的存在
+  var images = refList(input.images);
+  var videos = refList(input.videos);
+  var audios = refList(input.audios);
+  var refMax = profile.refMax || DEFAULT_REF_MAX;
+
+  // 通用参数：用户输入优先；prompt_extend 默认开（数字人、HappyWan 除外）；
+  // 只发该模型族支持的键——运营在后台把 seed / prompt_extend 也配出来时，HappyWan 也不会收到。
+  var supported = profile.params || DEFAULT_PARAMS;
+  if (kind !== "speech" && indexOf(supported, "prompt_extend") >= 0) {
     par.prompt_extend = true;
   }
-  copyDefined(par, input, ["prompt_extend", "watermark", "seed"]);
+  copyDefined(par, input, supported);
   if (typeof input.generate_audio === "boolean") {
     par.audio = input.generate_audio;
+  }
+  // HappyWan：有参考素材的全能参考显式说 reference；文 / 图 / 首尾帧，以及「选了 omni 但上游还没出素材」
+  // 一律走 auto——reference 模式上游要求至少有一段参考素材，空着发过去会报错。
+  if (profile.taskType) {
+    var hasRefs = images.length + videos.length + audios.length > 0;
+    par.reference_task_type = input.op === "omni" && hasRefs ? "reference" : "auto";
   }
 
   // 分辨率与比例
@@ -242,7 +291,12 @@ function buildVideoRequest(ctx) {
       par.resolution = resolution;
     }
     var rr = ratio || (kind === "all" ? "adaptive" : "16:9");
-    if (indexOf(["16:9", "9:16", "1:1", "4:3", "3:4"].concat(kind === "all" ? ["adaptive"] : []), rr) < 0) {
+    // 21:9 与 adaptive 只有全能参考（wan3.0 / happywan）支持，wan2.7 文生仍限四种常见比例
+    var ratios = ["16:9", "9:16", "1:1", "4:3", "3:4"];
+    if (kind === "all") {
+      ratios = ratios.concat(["21:9", "adaptive"]);
+    }
+    if (indexOf(ratios, rr) < 0) {
       throw new Error(model + " 不支持画面比例 " + rr);
     }
     par.ratio = rr;
@@ -266,19 +320,16 @@ function buildVideoRequest(ctx) {
   }
 
   // 参考素材
-  var images = refList(input.images);
-  var videos = refList(input.videos);
-  var audios = refList(input.audios);
   if (kind === "all") {
     inp.media = [];
     if (input.op === "omni") {
-      pushMedia(inp.media, "reference_image", images, 10, referenceFormat);
-      pushMedia(inp.media, "reference_video", videos, 5, referenceFormat);
-      pushMedia(inp.media, "reference_audio", audios, 5, referenceFormat);
+      pushMedia(inp.media, "reference_image", images, refMax.image, referenceFormat);
+      pushMedia(inp.media, "reference_video", videos, refMax.video, referenceFormat);
+      pushMedia(inp.media, "reference_audio", audios, refMax.audio, referenceFormat);
     } else {
+      // 首帧 / 尾帧模式：上游只接受 first_frame 与 last_frame，混进 reference_audio 会直接报错
       pushMedia(inp.media, "first_frame", images.slice(0, 1), 1, referenceFormat);
       pushMedia(inp.media, "last_frame", images.slice(1, 2), 1, referenceFormat);
-      pushMedia(inp.media, "reference_audio", audios, 1, referenceFormat);
     }
     if (inp.media.length === 0) {
       delete inp.media;

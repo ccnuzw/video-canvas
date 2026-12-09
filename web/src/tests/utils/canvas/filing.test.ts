@@ -17,6 +17,10 @@ import {
   isCanvasFilingRequired,
 } from "@/utils/virtual-human/canvas-filing";
 import type { IncomingLink } from "@/utils/tasks/capabilities";
+import { deserializeGraph, serializeGraph } from "@/utils/canvas/canvas-persistence";
+import { contentKey } from "@/utils/canvas/history";
+
+import { makeData } from "../tasks/fixtures";
 
 test("图片备案汇总优先显示通过，并区分待处理、审核中和历史记录", () => {
   const channel = (
@@ -163,4 +167,24 @@ test("抽屉包含当前画布图片和视频参考，按素材去重并区分�
     ["first", "active"],
     ["second", "failed"],
   ]);
+});
+
+test("视频节点的要求备案选择能随画布保存读回，并计入撤销步", () => {
+  const video: CanvasNode = {
+    id: "video",
+    type: "canvas",
+    position: { x: 0, y: 0 },
+    data: makeData({ kind: "video", label: "镜头", filedImageRefs: ["asset:12", "source:img"] }),
+  };
+  const viewport = { x: 0, y: 0, zoom: 1 };
+  const saved = serializeGraph([video], [], viewport);
+  const restored = deserializeGraph(saved).nodes[0];
+  expect(restored?.type === "canvas" && restored.data.filedImageRefs).toEqual([
+    "asset:12",
+    "source:img",
+  ]);
+  const cleared = { ...video, data: { ...video.data, filedImageRefs: undefined } };
+  expect(contentKey({ nodes: [video], edges: [] })).not.toBe(
+    contentKey({ nodes: [cleared], edges: [] }),
+  );
 });

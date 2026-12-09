@@ -232,7 +232,7 @@ export function RoleFilingProgress({
 
   return (
     <>
-      <p ref={introRef} tabIndex={-1} className="text-muted-foreground text-sm">
+      <p ref={introRef} tabIndex={-1} className="sr-only">
         查看全剧角色的当前形象，同一张图片只计一次。
       </p>
       {showControls ? (

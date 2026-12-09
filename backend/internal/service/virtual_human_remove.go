@@ -274,21 +274,21 @@ func (r *FiledAssetResolver) UseFiling(filing FilingTargetSource, client FilingC
 // StrictFiledAsset 仅在当前渠道和备案目标一致且审核可用时返回引用。
 func (r *FiledAssetResolver) StrictFiledAsset(ctx context.Context, userID, assetID uint64, channel provider.ChannelSnapshot) (string, string, error) {
 	if r.filing == nil || !provider.IsOfficialFilingHost(channel.BaseURL) {
-		return "", "unsupported", nil
+		return "", provider.FilingChannelUnsupported, nil
 	}
 	target, err := filingTargetFor(ctx, r.filing, channel.Key)
 	if err != nil {
 		return "", "", err
 	}
 	if target == nil || provider.FilingSiteFor(target.BaseURL) != provider.FilingSiteFor(channel.BaseURL) {
-		return "", "unsupported", nil
+		return "", provider.FilingChannelUnsupported, nil
 	}
 	if assetID == 0 {
-		return "", "supported", nil
+		return "", provider.FilingChannelSupported, nil
 	}
 	image, err := r.imageForChannel(ctx, userID, assetID, channel.Key)
 	if errors.Is(err, repository.ErrNotFound) {
-		return "", "missing", nil
+		return "", provider.FilingAssetMissing, nil
 	}
 	if err != nil {
 		return "", "", err
@@ -298,11 +298,11 @@ func (r *FiledAssetResolver) StrictFiledAsset(ctx context.Context, userID, asset
 
 func strictFilingState(image *model.VirtualHumanImage, target *provider.FilingTarget) (string, string, error) {
 	if image.FilingBaseURL == "" || !sameFilingTarget(image, target) {
-		return "", "target_changed", nil
+		return "", provider.FilingAssetTargetChanged, nil
 	}
 	if image.Status == model.FilingActive {
 		if image.ArkAssetID == "" {
-			return "", "target_changed", nil
+			return "", provider.FilingAssetTargetChanged, nil
 		}
 		return provider.FilingAssetURIPrefix + image.ArkAssetID, provider.FilingAssetActive, nil
 	}

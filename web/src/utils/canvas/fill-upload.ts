@@ -3,6 +3,7 @@ import type { CanvasNodeData, MediaType, NodeKind } from "@/types";
 
 import { takeUploadFile } from "./media";
 import { appendOutput, activeOutputIdOf, isGenerating, readOutputs } from "./outputs";
+import { activeSelectionMedia } from "./selection-media";
 
 /** 能往里放文件的节点种类，和它收的素材种类：角色卡收的是形象图 */
 const FILL_MEDIA: Partial<Record<NodeKind, MediaType>> = {
@@ -96,6 +97,13 @@ export function fillAssetPatch(asset: AssetDto): Partial<CanvasNodeData> {
  * @param data 节点数据
  */
 export function canReplaceImage(data: CanvasNodeData): boolean {
+  if (data.kind === "character") {
+    return (
+      Boolean(activeSelectionMedia(data)) &&
+      !isGenerating(data) &&
+      data.uploadProgress === undefined
+    );
+  }
   const isImageNode =
     data.kind === "image" || data.drama?.type === "scene" || data.drama?.type === "prop";
   if (!isImageNode) return false;
