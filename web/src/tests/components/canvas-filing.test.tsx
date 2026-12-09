@@ -347,6 +347,8 @@ test("确认提交自动打开批次，关闭后可回到该批次并同步最�
     expect(onAccepted).toHaveBeenCalledTimes(1);
     expect(sheet()?.textContent).toContain("画布角色");
     expect(Boolean(document.querySelector('[data-slot="sheet-overlay"]'))).toBe(false);
+    // 和任务历史一样从画布左侧弹出
+    expect(sheet()?.getAttribute("data-side")).toBe("left");
     await dom.click(button("画布外部操作"));
     expect(outside).toHaveBeenCalledTimes(1);
     expect(Boolean(sheet())).toBe(true);

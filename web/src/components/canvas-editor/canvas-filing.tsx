@@ -4,6 +4,7 @@ import { ScanFace } from "lucide-react";
 import type { FilingBatch } from "@/api/virtual-human/filing-batch";
 import { ChromeButton, ChromeTooltip } from "@/components/canvas/chrome/chrome";
 import { AssetCover } from "@/components/assets/asset-card";
+import { GLASS_POPUP } from "@/components/admin-ui/glass";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -17,6 +18,7 @@ import { FilingRecordsBody } from "@/components/virtual-human/filing-records";
 import { FilingStatus } from "@/components/virtual-human/filing-status";
 import { HumanDetailDialog } from "@/components/virtual-human/human-detail-dialog";
 import { useVirtualHumans } from "@/hooks/use-virtual-humans";
+import { cn } from "@/lib/utils";
 import type { FlowNode } from "@/types";
 import {
   canvasFilingRows,
@@ -140,8 +142,9 @@ export function CanvasFilingProvider({
         onOpenChange={(next) => !next && setOpen(false)}
       >
         <SheetContent
+          side="left"
           showOverlay={false}
-          className="w-full max-w-full motion-reduce:transition-none sm:w-[28rem] sm:max-w-[28rem]"
+          className={cn(GLASS_POPUP, "border-chrome-border w-96 gap-0 sm:max-w-96")}
         >
           <SheetHeader>
             <SheetTitle>人像备案</SheetTitle>
