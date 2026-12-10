@@ -10,6 +10,7 @@ import type { Root, createRoot as CreateRoot } from "react-dom/client";
 const GLOBALS = [
   "window",
   "document",
+  "screen",
   "navigator",
   "localStorage",
   "sessionStorage",
