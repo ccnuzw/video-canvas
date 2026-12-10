@@ -93,6 +93,7 @@ test("协作小镜在打开面板前恢复待审批与后台进度，只通知�
       expect(notices).toEqual(["后台反馈画布：生成已完成，Agent 正在验收"]);
     } finally {
       await view.unmount();
+      await new Promise<void>((resolve) => dom.win.requestAnimationFrame(() => resolve()));
     }
     sendSettled(6);
     expect(notices).toHaveLength(1);
