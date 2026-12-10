@@ -3,6 +3,69 @@ import { expect, mock, spyOn, test } from "bun:test";
 import type { CanvasNode } from "@/types";
 import { installDom, installStaticMotionDom } from "@/tests/helpers/dom";
 
+test("视频备案清单默认只包含当前渠道未备案图片", async () => {
+  const { getUnfiledVideoImages } = await import("@/components/canvas-editor/video-filing");
+  const images = ["101", "102", "103", "104"].map((id) => ({ id, label: `图片 ${id}` }));
+  const pending = getUnfiledVideoImages(images, {
+    images: [
+      { asset_id: "101", state: "active" },
+      { asset_id: "102", state: "missing" },
+      { asset_id: "103", state: "active" },
+      { asset_id: "104", state: "missing" },
+    ],
+  });
+  expect(pending.map((image) => image.id)).toEqual(["102", "104"]);
+});
+
+test("选区备案预检按不同素材分类并排除已备案、处理中及无结果项", async () => {
+  const { selectionFilingSummary } = await import("@/utils/canvas/selection-media");
+  const nodes = [
+    { kind: "image", label: "待备案", assetId: "101", src: "/101.png" },
+    { kind: "image", label: "重复引用", assetId: "101", src: "/101.png" },
+    { kind: "image", label: "已备案", assetId: "102", src: "/102.png" },
+    { kind: "image", label: "备案中", assetId: "103", src: "/103.png" },
+    { kind: "image", label: "需处理", assetId: "104", src: "/104.png" },
+    { kind: "image", label: "待出图" },
+    { kind: "image", label: "生成中", status: "running" },
+    { kind: "video", label: "视频素材", assetId: "105", src: "/105.mp4" },
+  ] as never[];
+  const result = selectionFilingSummary(
+    nodes,
+    new Map([
+      ["102", "active"],
+      ["103", "pending"],
+      ["104", "attention"],
+    ]),
+  );
+  expect(result).toEqual({
+    assetIds: ["101"],
+    unfiled: 1,
+    active: 1,
+    inProgress: 1,
+    attention: 1,
+    unknown: 0,
+    checking: 0,
+    noResult: 1,
+    generating: 1,
+    duplicates: 1,
+    total: 4,
+  });
+});
+
+test.each([
+  { summaries: null, field: "checking", count: 1 },
+  { summaries: "unavailable", field: "unknown", count: 1 },
+])("选区备案预检在状态$字段不可用时不误报未备案", async ({ summaries, field, count }) => {
+  const { selectionFilingSummary } = await import("@/utils/canvas/selection-media");
+  const result = selectionFilingSummary(
+    [{ kind: "image", label: "图片", assetId: "101", src: "/101.png" }] as never[],
+    summaries as never,
+  );
+  expect(result.unfiled).toBe(0);
+  expect(result[field as "checking" | "unknown"]).toBe(count);
+  expect(result.assetIds).toEqual([]);
+});
+
 test("未选中图片在标题旁显示当前版本的备案状态，缩小后保留图标", async () => {
   const dom = await installStaticMotionDom();
   const originalImage = Object.getOwnPropertyDescriptor(globalThis, "Image");
@@ -169,6 +232,131 @@ test("选中图片的备案入口与标题使用相同的跨渠道状态", async
   }
 });
 
+test.each([
+  { name: "打开弹窗并载入选中的当前图片", configured: true, secondImageSelected: true },
+  { name: "没有配置备案渠道时隐藏入口", configured: false, secondImageSelected: true },
+  { name: "单张有效图片也显示可备案数量", configured: true, secondImageSelected: false },
+  {
+    name: "混合已备案、失败与无结果时优先提示需要处理",
+    configured: true,
+    secondImageSelected: true,
+    mixedStates: true,
+  },
+])("选区批量备案：$name", async ({ configured, secondImageSelected, mixedStates }) => {
+  const dom = await installStaticMotionDom();
+  const { ReactFlow } = await import("@xyflow/react");
+  const { CanvasFilingProvider } = await import("@/components/canvas-editor/canvas-filing");
+  const { SelectionToolbar } = await import("@/components/canvas-editor/selection-toolbar");
+  const { TooltipProvider } = await import("@/components/ui/tooltip");
+  const { default: service } = await import("@/utils/requests/service");
+  const firstImage = {
+    kind: "image",
+    label: "首张图片",
+    src: "/files/101.png",
+    assetId: "101",
+  } as const;
+  const pictures: CanvasNode["data"][] = [
+    firstImage,
+    {
+      ...firstImage,
+      label: "第二张图片",
+      activeOutputId: "current",
+      outputs: [
+        { id: "old", assetId: "104", src: "/files/104.png", mediaType: "image", createdAt: 0 },
+        { id: "current", assetId: "102", src: "/files/102.png", mediaType: "image", createdAt: 1 },
+      ],
+    },
+    { ...firstImage, label: "重复图片" },
+    { kind: "video", label: "视频", src: "/files/103.mp4", assetId: "103" },
+    { kind: "image", label: "空图片" },
+  ];
+  const nodes: CanvasNode[] = pictures.map((data, index) => ({
+    id: `node-${index}`,
+    type: "canvas",
+    position: { x: 240 * index, y: 0 },
+    data,
+    selected: index !== 1 || secondImageSelected,
+  }));
+  const get = spyOn(service, "get").mockImplementation(async (path) => {
+    if (path === "/virtual-humans") {
+      return {
+        items: mixedStates
+          ? [
+              {
+                id: "human-selection",
+                name: "选区角色",
+                images: [101, 102].map((id) => ({
+                  id: `image-${id}`,
+                  asset: { id, kind: "image", url: `/files/${id}.png` },
+                  filings: [
+                    {
+                      channel: "ark",
+                      site: "cn-beijing",
+                      status: id === 101 ? "active" : "failed",
+                    },
+                  ],
+                })),
+              },
+            ]
+          : [],
+        filing_ready: configured,
+        filing_channels: configured ? [{ key: "ark", site: "cn-beijing" }] : [],
+      } as never;
+    }
+    const id = path.split("/").at(-1);
+    return { id, kind: "image", url: `/files/${id}.png`, fileName: `${id}.png` } as never;
+  });
+  const view = await dom.mount(
+    <TooltipProvider>
+      <CanvasFilingProvider nodes={nodes} locate={() => false}>
+        <ReactFlow
+          defaultNodes={nodes}
+          nodeTypes={{ canvas: () => null }}
+          width={1200}
+          height={600}
+        >
+          <SelectionToolbar onFanOut={() => {}} onGroup={() => {}} />
+        </ReactFlow>
+      </CanvasFilingProvider>
+    </TooltipProvider>,
+  );
+  try {
+    const toolbar = view.container.querySelector(".react-flow__node-toolbar");
+    expect(toolbar).not.toBeNull();
+    const entry = toolbar?.querySelector('button[aria-label^="批量备案"]');
+    if (!configured) {
+      expect(entry).toBeNull();
+      return;
+    }
+    if (mixedStates) {
+      expect(entry).toBeNull();
+      const attention = toolbar?.querySelector('button[aria-label^="处理问题"]');
+      expect(attention?.textContent).toBe("需处理 1");
+      expect(attention?.getAttribute("aria-label")).toContain("已有渠道通过 1 张");
+      await dom.click(attention);
+      expect(document.querySelector('[role="dialog"]')?.textContent).toContain("需处理");
+      expect(get.mock.calls.some(([path]) => path.startsWith("/assets/"))).toBe(false);
+      return;
+    }
+    expect(entry).not.toBeNull();
+    expect(entry?.getAttribute("aria-label")).toBe(
+      secondImageSelected ? "批量备案 2 张" : "批量备案 1 张",
+    );
+    expect(entry?.textContent).toBe(secondImageSelected ? "待备 2" : "待备 1");
+    expect(toolbar?.querySelectorAll('button[aria-label^="批量备案"]')).toHaveLength(1);
+    await dom.click(entry);
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain(`已选 ${secondImageSelected ? 2 : 1} 张`);
+    expect(get.mock.calls.flatMap(([path]) => (path.startsWith("/assets/") ? [path] : []))).toEqual(
+      secondImageSelected ? ["/assets/101", "/assets/102"] : ["/assets/101"],
+    );
+  } finally {
+    await view.unmount();
+    get.mockRestore();
+    dom.restore();
+  }
+});
+
 test("首次读取失败时显示状态未知，重试成功后显示已备案并保留最后一次结果", async () => {
   const dom = await installStaticMotionDom();
   const { ReactFlowProvider } = await import("@xyflow/react");
@@ -221,9 +409,9 @@ test("首次读取失败时显示状态未知，重试成功后显示已备案�
   }
 });
 
-test("画布抽屉可关后重开，且已备案列表跨节点去重并排除画布外素材", async () => {
+test("画布抽屉跨渠道统计与筛选一致，单图记录不沿用旧筛选", async () => {
   const dom = await installDom();
-  const { CanvasFilingEntry, CanvasFilingProvider } =
+  const { CanvasFilingEntry, CanvasFilingProvider, useCanvasFiling } =
     await import("@/components/canvas-editor/canvas-filing");
   const { TooltipProvider } = await import("@/components/ui/tooltip");
   const { default: service } = await import("@/utils/requests/service");
@@ -250,6 +438,9 @@ test("画布抽屉可关后重开，且已备案列表跨节点去重并排除�
             status,
             ...(status === "failed" && { error: "审核未通过，请换图" }),
           },
+          ...(asset === 101
+            ? [{ channel: "byteplus", site: "ap-southeast-1", status: "pending", phase: "paused" }]
+            : []),
         ],
       },
     ],
@@ -264,10 +455,15 @@ test("画布抽屉可关后重开，且已备案列表跨节点去重并排除�
     ],
   } as never);
   const locate = mock(() => true);
+  function OpenImage() {
+    const filing = useCanvasFiling();
+    return <button onClick={() => filing?.show("102")}>查看失败图片记录</button>;
+  }
   const view = await dom.mount(
     <TooltipProvider>
       <CanvasFilingProvider nodes={nodes} locate={locate}>
         <CanvasFilingEntry />
+        <OpenImage />
       </CanvasFilingProvider>
     </TooltipProvider>,
   );
@@ -282,7 +478,14 @@ test("画布抽屉可关后重开，且已备案列表跨节点去重并排除�
     expect(entry()?.textContent).toBe("");
     await dom.click(entry());
     expect(sheet()?.textContent).toContain("审核未通过，请换图");
+    expect(sheet()?.querySelector('button[aria-label="刷新备案状态"]')).not.toBeNull();
     expect(button("处理")).toBeDefined();
+    expect(button("0进行中")).toBeDefined();
+    expect(button("2需处理")).toBeDefined();
+    await dom.click(button("2需处理"));
+    expect(sheet()?.textContent).toContain("失败角色");
+    expect(sheet()?.textContent).toContain("画布角色");
+    expect(button("全部")?.getAttribute("aria-pressed")).toBe("false");
     await dom.click(sheet()?.querySelector('[data-slot="sheet-close"]'));
     expect(sheet()).toBeNull();
     await dom.click(entry());
@@ -294,6 +497,18 @@ test("画布抽屉可关后重开，且已备案列表跨节点去重并排除�
     expect(thumbnails).toHaveLength(1);
     await dom.click(thumbnails?.[0]);
     expect(locate).toHaveBeenCalledWith("first");
+    await dom.click(sheet()?.querySelector('[data-slot="sheet-close"]'));
+    await dom.click(
+      [...view.container.querySelectorAll("button")].find(
+        (item) => item.textContent === "查看失败图片记录",
+      ),
+    );
+    expect(sheet()?.textContent).toContain("失败角色");
+    expect(sheet()?.textContent).not.toContain("画布角色");
+    expect(button("全部")?.getAttribute("aria-pressed")).toBe("true");
+    expect(button("1需处理")).toBeDefined();
+    await dom.click(button("查看整个画布"));
+    expect(sheet()?.textContent).toContain("画布角色");
   } finally {
     await view.unmount();
     request.mockRestore();

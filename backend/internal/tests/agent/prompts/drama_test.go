@@ -33,7 +33,7 @@ func TestSystem_DramaAppendsRulesOnlyForDrama(t *testing.T) {
 
 func TestSystem_TeachesImageFilingBadge(t *testing.T) {
 	base := prompts.System("all")
-	for _, word := range []string{"图片节点名称旁", "无需选中", "至少一个渠道通过", "要求备案"} {
+	for _, word := range []string{"图片节点名称旁", "无需选中", "至少一个渠道通过", "参考素材", "待备案", "生成时必须使用备案", "只纳入当前账号没有备案记录", "只剩一张待备案也可预检"} {
 		if !strings.Contains(base, word) {
 			t.Errorf("图片节点备案说明缺少 %q", word)
 		}

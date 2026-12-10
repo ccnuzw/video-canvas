@@ -100,4 +100,27 @@ describe("引用条上的上游缩略图", () => {
     expect(dom.win.document.body.textContent).toContain("上传参考素材");
     await unmount();
   });
+
+  test("视频参考素材标题行容纳数量和备案入口，不影响默认节点", async () => {
+    const { container, unmount } = await dom.mount(
+      <RefStrip
+        items={[
+          { id: "n1", kind: "image", label: "图片", src: "https://example.com/a.png", used: true },
+        ]}
+        manual={[]}
+        candidates={() => []}
+        onLink={() => {}}
+        onUnlink={() => {}}
+        uploadKinds={[]}
+        onUpload={() => {}}
+        onRemoveManual={() => {}}
+        errors={[]}
+        headerLabel="参考素材"
+        headerActions={<button aria-label="查看待备案图片 2 张">备案 2</button>}
+      />,
+    );
+    expect(container.textContent).toContain("参考素材");
+    expect(container.querySelector('[aria-label="查看待备案图片 2 张"]')).not.toBeNull();
+    await unmount();
+  });
 });

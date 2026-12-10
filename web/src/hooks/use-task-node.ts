@@ -651,12 +651,15 @@ export function useTaskNode(
     refKinds,
     addRef,
     filingImages: canvasFilingImages(built.input, bindings.images),
-    setFilingRequired: (image: CanvasFilingImage, required: boolean) => {
+    setFilingRequired: (images: CanvasFilingImage[], required: boolean) => {
+      if (images.length === 0) return;
       setSubmitError(null);
       updateNodeData(id, (node) => {
         const refs = new Set(node.data.filedImageRefs ?? []);
-        if (required) refs.add(image.key);
-        else for (const key of image.keys) refs.delete(key);
+        for (const image of images) {
+          if (required) refs.add(image.key);
+          else for (const key of image.keys) refs.delete(key);
+        }
         return { filedImageRefs: [...refs] };
       });
     },

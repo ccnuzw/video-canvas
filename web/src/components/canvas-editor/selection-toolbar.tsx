@@ -9,9 +9,19 @@ import {
   type XYPosition,
 } from "@xyflow/react";
 import { motion } from "motion/react";
-import { ChevronDown, Columns3, Copy, Grid2x2, LayoutGrid, Rows3, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  Columns3,
+  Copy,
+  Grid2x2,
+  LayoutGrid,
+  Rows3,
+  ScanFace,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
+import { FILING_BATCH_LIMIT } from "@/api/virtual-human/filing-batch";
 import {
   ChromeButton,
   ChromePill,
@@ -30,10 +40,48 @@ import { arrangeNodes, type ArrangeMode } from "@/utils/canvas/arrange";
 import { absolutePosition, isGroupNode, localizePositions } from "@/utils/canvas/group";
 import { canvasNodeSize } from "@/utils/canvas/node-frame";
 import { useCurrentCanvasId } from "@/utils/canvas/canvas-id";
-import { selectionMediaManifest } from "@/utils/canvas/selection-media";
+import { selectionFilingSummary, selectionMediaManifest } from "@/utils/canvas/selection-media";
 
 import { animatePositions } from "./arrange-animation";
+import { useCanvasFiling } from "./canvas-filing";
 import { MOD } from "./keys";
+
+function selectionFilingAction(summary: ReturnType<typeof selectionFilingSummary>) {
+  if (summary.unknown) return { text: `未知 ${summary.unknown}`, label: "状态未知，重试查询" };
+  if (summary.checking) return { text: "检查中", label: "备案状态检查中", disabled: true };
+  if (summary.unfiled > FILING_BATCH_LIMIT) {
+    return {
+      text: `待备 ${summary.unfiled}`,
+      label: `单批最多备案 ${FILING_BATCH_LIMIT} 张，请缩小选区`,
+      disabled: true,
+    };
+  }
+  if (summary.unfiled) {
+    return {
+      text: `待备 ${summary.unfiled}`,
+      label: `批量备案 ${summary.unfiled} 张`,
+      submit: true,
+    };
+  }
+  if (summary.attention) {
+    return { text: `需处理 ${summary.attention}`, label: "处理问题", filter: "attention" as const };
+  }
+  if (summary.inProgress) {
+    return {
+      text: `处理中 ${summary.inProgress}`,
+      label: "查看进度",
+      filter: "inProgress" as const,
+    };
+  }
+  if (summary.active) {
+    return { text: `已备 ${summary.active}`, label: "查看备案", filter: "active" as const };
+  }
+  return {
+    text: summary.generating ? `生成中 ${summary.generating}` : `待出图 ${summary.noResult}`,
+    label: "没有可备案图片",
+    disabled: true,
+  };
+}
 import { SelectionFanHandle } from "./selection-fan-handle";
 import { SelectionDownloadMenu, useSelectionDownload } from "./selection-download";
 import { duplicateSelection } from "./use-canvas-shortcuts";
@@ -161,6 +209,28 @@ function CanvasSelectionToolbar({
   const zoom = useStore((state) => state.transform[2]);
   const selectedNodes = useStore((state) => state.nodes);
   const manifest = manifestOf(selectedNodes as FlowNode[]);
+  const filing = useCanvasFiling();
+  const selectedImages = selectedNodes.flatMap((node) =>
+    node.selected &&
+    node.type === "canvas" &&
+    (node.data.kind === "image" || node.data.kind === "character")
+      ? [node.data as CanvasNode["data"]]
+      : [],
+  );
+  const filingSummary = selectionFilingSummary(selectedImages, filing?.imageSummaries ?? null);
+  const filingAction = selectionFilingAction(filingSummary);
+  const filingDescription = [
+    [filingSummary.unfiled, "待备案"],
+    [filingSummary.active, "已有渠道通过"],
+    [filingSummary.attention, "需处理"],
+    [filingSummary.inProgress, "处理中"],
+    [filingSummary.generating, "生成中"],
+    [filingSummary.noResult, "待出图"],
+  ]
+    .filter(([count]) => count)
+    .map(([count, label]) => `${label} ${count} 张`)
+    .join(" · ");
+  const filingLabel = [filingAction.label, filingDescription].filter(Boolean).join(" · ");
   const zip = useSelectionDownload(canvasId, () => manifestOf(getNodes()));
 
   const arrange = useCallback(
@@ -265,6 +335,30 @@ function CanvasSelectionToolbar({
               onZip={canvasId ? () => void zip.begin() : undefined}
               onEach={downloadEach}
             />
+            {filing && selectedImages.length > 0 && (
+              <ChromeTooltip label={filingLabel}>
+                <ChromeButton
+                  size="lg"
+                  variant="ghost"
+                  className={
+                    filingAction.submit
+                      ? "bg-foreground text-background hover:bg-foreground/90 font-medium"
+                      : undefined
+                  }
+                  aria-label={filingAction.submit ? filingAction.label : filingLabel}
+                  aria-haspopup={filingAction.disabled ? undefined : "dialog"}
+                  disabled={filingAction.disabled}
+                  title={filingAction.disabled ? filingLabel : undefined}
+                  onClick={() => {
+                    if (filingAction.submit) filing.start({ ids: filingSummary.assetIds });
+                    else filing.show(undefined, filingAction.filter ?? "all");
+                  }}
+                >
+                  <ScanFace />
+                  <span className="text-xs tabular-nums">{filingAction.text}</span>
+                </ChromeButton>
+              </ChromeTooltip>
+            )}
             <ChromeTooltip label="删除" shortcut="⌫">
               <ChromeButton
                 size="lg"

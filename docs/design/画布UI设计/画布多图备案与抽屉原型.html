@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>画布多图备案与抽屉优化 · 交互原型</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --background: oklch(1 0 0);
+        --foreground: oklch(0.145 0 0);
+        --card: oklch(1 0 0);
+        --popover: oklch(1 0 0);
+        --primary: oklch(0.205 0 0);
+        --primary-foreground: oklch(0.985 0 0);
+        --muted: oklch(0.97 0 0);
+        --muted-foreground: oklch(0.556 0 0);
+        --border: oklch(0.922 0 0);
+        --ring: oklch(0.708 0 0);
+        --canvas: oklch(0.975 0 0);
+        --chrome: oklch(1 0 0 / 0.82);
+        --chrome-border: oklch(0 0 0 / 0.08);
+        --chrome-hover: oklch(0 0 0 / 0.05);
+        --success: oklch(0.6 0.15 155);
+        --warning: oklch(0.7 0.16 70);
+        --danger: oklch(0.577 0.245 27.325);
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; color: var(--foreground); background: var(--background); font: 14px/1.5 "Geist Variable", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+      button, input { font: inherit; }
+      button { color: inherit; cursor: pointer; }
+      .app { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 420px; background: var(--canvas); }
+      .stage { min-width: 0; padding: 26px clamp(16px, 3vw, 44px); background-image: radial-gradient(oklch(0 0 0 / 0.13) 1px, transparent 1px); background-size: 18px 18px; }
+      .topline { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+      h1, h2, h3, p { margin: 0; }
+      h1 { font-size: 18px; letter-spacing: -0.02em; }
+      h2 { font-size: 15px; }
+      h3 { font-size: 13px; }
+      .muted { color: var(--muted-foreground); }
+      .small { font-size: 12px; }
+      .demo-controls { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+      .demo-controls button, .secondary, .tab, .filter, .close {
+        min-height: 34px; border: 1px solid var(--chrome-border); border-radius: 999px; background: var(--chrome); padding: 6px 12px; transition: background 120ms var(--ease), border-color 120ms var(--ease), transform 120ms var(--ease);
+      }
+      button:hover { background: var(--chrome-hover); border-color: var(--ring); }
+      button:active { transform: scale(.98); }
+      .demo-controls button[aria-pressed="true"], .tab[aria-selected="true"], .filter[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+      .selection-wrap { position: relative; width: fit-content; max-width: 100%; margin: 0 auto 28px; }
+      .selection { width: fit-content; max-width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border: 1px solid var(--chrome-border); border-radius: 999px; background: var(--chrome); box-shadow: 0 12px 34px oklch(0 0 0 / .09); backdrop-filter: blur(18px) saturate(150%); }
+      .selection-popover { position: absolute; z-index: 4; top: calc(100% + 9px); right: 0; width: min(320px, calc(100vw - 28px)); padding: 14px; border: 1px solid var(--chrome-border); border-radius: 18px; background: var(--popover); box-shadow: 0 16px 44px oklch(0 0 0 / .16); animation: pop 180ms var(--ease); }
+      .selection-popover h3 { margin-bottom: 9px; }
+      .selection-popover button { width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 8px 5px; border: 0; border-top: 1px solid var(--chrome-border); background: transparent; text-align: left; }
+      @keyframes pop { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
+      .selection-copy { display: grid; min-width: 0; }
+      .selection-copy strong { font-size: 12px; line-height: 1.35; white-space: nowrap; }
+      .selection-copy span { color: var(--muted-foreground); font-size: 11px; white-space: nowrap; }
+      .face { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--chrome-hover); font-size: 17px; }
+      .primary { min-height: 34px; border: 0; border-radius: 999px; padding: 7px 13px; color: var(--primary-foreground); background: var(--primary); font-weight: 600; white-space: nowrap; }
+      .primary:disabled { cursor: not-allowed; opacity: .42; }
+      .text-action { border: 0; padding: 5px 8px; background: transparent; color: var(--muted-foreground); white-space: nowrap; }
+      .text-action:hover { color: var(--foreground); background: transparent; }
+      .canvas { min-height: 440px; border: 1px dashed oklch(0 0 0 / .12); border-radius: 22px; padding: 26px; display: flex; align-items: center; justify-content: center; }
+      .nodes { display: grid; grid-template-columns: repeat(3, minmax(112px, 156px)); gap: 16px; }
+      .node { padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 6px 18px oklch(0 0 0 / .06); }
+      .node.selected { outline: 2px solid var(--primary); outline-offset: 2px; }
+      .art { height: 108px; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(150deg, oklch(.89 .035 66), oklch(.76 .06 35)); font-size: 32px; }
+      .node:nth-child(2) .art { background: linear-gradient(150deg, oklch(.86 .04 202), oklch(.72 .08 265)); }
+      .node:nth-child(3) .art { background: linear-gradient(150deg, oklch(.88 .04 125), oklch(.72 .08 155)); }
+      .node-name { display: flex; justify-content: space-between; gap: 4px; align-items: center; padding: 8px 2px 1px; font-size: 11px; }
+      .chip { padding: 2px 6px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 10px; white-space: nowrap; }
+      .drawer { min-width: 0; height: 100vh; position: sticky; top: 0; display: flex; flex-direction: column; border-left: 1px solid var(--chrome-border); background: var(--chrome); backdrop-filter: blur(24px) saturate(150%); box-shadow: -12px 0 36px oklch(0 0 0 / .05); }
+      .drawer-head { padding: 20px 18px 12px; }
+      .head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+      .head-row h2 { font-size: 16px; }
+      .head-row p { margin-top: 3px; font-size: 12px; color: var(--muted-foreground); }
+      .close { width: 34px; min-width: 34px; padding: 0; font-size: 18px; }
+      .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+      .stat { padding: 9px 10px; min-width: 0; border: 1px solid var(--chrome-border); border-radius: 13px; background: var(--chrome-hover); text-align: left; }
+      .stat b { display: block; font-size: 18px; line-height: 1.15; }
+      .stat span { display: block; margin-top: 3px; color: var(--muted-foreground); font-size: 11px; }
+      .stat[data-tone="warning"] b { color: oklch(.59 .13 60); }
+      .stat[data-tone="success"] b { color: oklch(.48 .12 155); }
+      .tabs { display: flex; gap: 4px; padding: 0 18px 12px; border-bottom: 1px solid var(--chrome-border); }
+      .tab { min-height: 32px; padding-inline: 13px; font-size: 12px; }
+      .tools { display: flex; align-items: center; gap: 7px; padding: 12px 18px; }
+      .filter { min-height: 30px; padding: 4px 10px; font-size: 11px; }
+      .search { flex: 1; min-width: 90px; height: 32px; padding: 0 12px; border: 1px solid var(--chrome-border); border-radius: 999px; outline: none; background: var(--chrome-hover); }
+      .search:focus { box-shadow: 0 0 0 2px var(--ring); }
+      .rows { min-height: 0; overflow: auto; padding: 0 18px 18px; }
+      .row { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 11px; padding: 13px 0; border-bottom: 1px solid var(--chrome-border); }
+      .thumb { width: 54px; height: 54px; display: grid; place-items: center; border: 0; border-radius: 11px; background: linear-gradient(150deg, oklch(.89 .035 66), oklch(.76 .06 35)); font-size: 23px; }
+      .row:nth-child(2) .thumb { background: linear-gradient(150deg, oklch(.86 .04 202), oklch(.72 .08 265)); }
+      .row:nth-child(3) .thumb { background: linear-gradient(150deg, oklch(.88 .04 125), oklch(.72 .08 155)); }
+      .row-title { display: flex; align-items: center; gap: 7px; min-width: 0; }
+      .row-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+      .status { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 10px; }
+      .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-foreground); }
+      .status[data-state="waiting"] .dot { background: var(--warning); }
+      .status[data-state="done"] .dot { background: var(--success); }
+      .status[data-state="running"] .dot { background: var(--ring); }
+      .status[data-state="failed"] .dot { background: var(--danger); }
+      .row-meta { margin-top: 4px; color: var(--muted-foreground); font-size: 11px; }
+      .row-error { margin-top: 3px; color: oklch(.53 .14 35); font-size: 11px; }
+      .row-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+      .row-actions button { min-height: 27px; padding: 3px 9px; border: 1px solid var(--chrome-border); border-radius: 999px; background: transparent; font-size: 10px; }
+      .row-actions .do { border-color: transparent; background: var(--primary); color: var(--primary-foreground); }
+      .empty { display: grid; justify-items: center; gap: 10px; padding: 56px 16px; color: var(--muted-foreground); text-align: center; }
+      .foot { margin-top: auto; padding: 12px 18px; border-top: 1px solid var(--chrome-border); display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted-foreground); font-size: 11px; }
+      dialog { width: min(420px, calc(100vw - 32px)); border: 1px solid var(--chrome-border); border-radius: 20px; padding: 22px; color: var(--foreground); background: var(--popover); box-shadow: 0 24px 80px oklch(0 0 0 / .22); }
+      dialog::backdrop { background: oklch(0 0 0 / .28); backdrop-filter: blur(3px); }
+      dialog h2 { margin-bottom: 8px; }
+      dialog p { color: var(--muted-foreground); font-size: 13px; }
+      .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+      .toast { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; border-radius: 999px; padding: 10px 16px; color: var(--primary-foreground); background: var(--primary); box-shadow: 0 8px 30px oklch(0 0 0 / .16); opacity: 0; pointer-events: none; transition: opacity 160ms var(--ease), transform 160ms var(--ease); transform: translateY(8px); }
+      .toast.show { opacity: 1; transform: translateY(0); }
+      @media (max-width: 900px) {
+        .app { grid-template-columns: minmax(0, 1fr); }
+        .stage { min-height: 58vh; }
+        .drawer { position: fixed; z-index: 5; inset: auto 0 0; height: min(80vh, 720px); border: 1px solid var(--chrome-border); border-radius: 22px 22px 0 0; box-shadow: 0 -16px 44px oklch(0 0 0 / .13); }
+        .drawer-head { padding-top: 14px; }
+        .drawer-head::before { content: ""; display: block; width: 34px; height: 4px; margin: -5px auto 13px; border-radius: 999px; background: var(--ring); opacity: .5; }
+      }
+      @media (max-width: 560px) {
+        .stage { padding: 16px 12px; }
+        .topline { margin-bottom: 16px; }
+        .demo-controls { gap: 5px; }
+        .demo-controls button { min-height: 31px; padding: 5px 9px; font-size: 11px; }
+        .selection { gap: 6px; padding-left: 8px; }
+        .selection-copy span { display: none; }
+        .selection-copy strong { max-width: 105px; overflow: hidden; text-overflow: ellipsis; }
+        .text-action { display: none; }
+        .nodes { grid-template-columns: repeat(2, minmax(100px, 140px)); }
+        .canvas { padding: 16px; }
+        .tools { padding-inline: 12px; flex-wrap: wrap; }
+        .tabs, .drawer-head { padding-inline: 14px; }
+        .rows { padding-inline: 14px; }
+        .foot { padding-inline: 14px; }
+      }
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="stage" aria-label="画布选区演示">
+        <div class="topline"><div><h1>画布 · 夏日短片</h1><p class="muted small">选择不同场景，检查工具栏状态汇总</p></div><span class="chip">原型 v2</span></div>
+        <nav class="demo-controls" aria-label="切换选区场景">
+          <button type="button" data-scenario="mixed" aria-pressed="true">混合：待备案 + 已备案</button>
+          <button type="button" data-scenario="plain" aria-pressed="false">只有图片节点</button>
+          <button type="button" data-scenario="unfiled" aria-pressed="false">全部未备案</button>
+          <button type="button" data-scenario="filed" aria-pressed="false">全部已备案</button>
+          <button type="button" data-scenario="running" aria-pressed="false">备案中 / 重复素材</button>
+        </nav>
+        <div class="selection-wrap">
+          <div class="selection" aria-live="polite">
+            <span class="face" aria-hidden="true">◎</span>
+            <div class="selection-copy"><strong id="summary">3 张待备案 · 2 张已备案</strong><span id="subsummary">共 5 张不同图片 · 当前账号</span></div>
+            <button class="text-action" id="detailToggle" type="button" aria-expanded="false">明细⌄</button>
+            <button class="primary" id="batchAction" type="button">批量备案 3</button>
+          </div>
+          <div class="selection-popover" id="selectionDetails" hidden><h3>选区备案明细</h3><button type="button" data-detail="待备案"><span>待备案</span><b>3 张</b></button><button type="button" data-detail="已备案"><span>已备案</span><b>2 张</b></button><button type="button" data-detail="不可处理"><span>待出图 / 处理中</span><b>0 张</b></button></div>
+        </div>
+        <div class="canvas"><div class="nodes">
+          <article class="node selected"><div class="art">👩🏻</div><div class="node-name"><span>林夏 · 主图</span><span class="chip" data-node-state>待备案</span></div></article>
+          <article class="node selected"><div class="art">👩🏽</div><div class="node-name"><span>林夏 · 侧脸</span><span class="chip" data-node-state>已备案</span></div></article>
+          <article class="node selected"><div class="art">👩🏻</div><div class="node-name"><span>造型参考</span><span class="chip" data-node-state>待备案</span></div></article>
+        </div></div>
+        <p class="muted small" style="margin-top:14px">状态摘要是一个整体操作，不再是孤立的人脸图标。尝试上方不同选择。</p>
+      </section>
+      <aside class="drawer" aria-label="人像备案抽屉">
+        <header class="drawer-head">
+          <div class="head-row"><div><h2>人像备案</h2><p>当前画布 <span aria-hidden="true">·</span> 当前账号</p></div><button class="close" type="button" aria-label="关闭抽屉">×</button></div>
+          <div class="stats" aria-label="备案概览">
+            <button class="stat" data-jump="running"><b>2</b><span>进行中</span></button>
+            <button class="stat" data-jump="attention" data-tone="warning"><b>1</b><span>需处理</span></button>
+            <button class="stat" data-jump="done" data-tone="success"><b>8</b><span>已备案</span></button>
+          </div>
+        </header>
+        <nav class="tabs" role="tablist" aria-label="备案内容">
+          <button class="tab" role="tab" aria-selected="true" data-tab="progress">进度</button>
+          <button class="tab" role="tab" aria-selected="false" data-tab="active">已备案</button>
+          <button class="tab" role="tab" aria-selected="false" data-tab="batches">批次记录</button>
+        </nav>
+        <div class="tools">
+          <button class="filter" type="button" aria-pressed="true" data-filter="all">全部</button>
+          <button class="filter" type="button" aria-pressed="false" data-filter="attention">需处理</button>
+          <input class="search" type="search" placeholder="搜索真人 / 图片" aria-label="搜索真人或图片" />
+          <button class="secondary" style="min-height:30px;padding:4px 9px;font-size:11px" type="button" id="refresh">刷新</button>
+        </div>
+        <div class="rows" id="rows" aria-live="polite"></div>
+        <footer class="foot"><span id="rowCount">显示 4 项 · 状态自动更新</span><button class="text-action" type="button" id="newBatch">＋ 备案选中图片</button></footer>
+      </aside>
+      <button class="primary" id="reopenDrawer" type="button" hidden style="position:fixed;right:16px;bottom:16px;z-index:6">◎ 打开人像备案</button>
+    </main>
+    <dialog id="confirm">
+      <h2>确认批量备案</h2>
+      <p id="confirmText">将提交 3 张未备案图片。已备案、处理中和不可用的图片不会重复提交。</p>
+      <div class="dialog-actions"><button class="secondary" type="button" data-close>取消</button><button class="primary" type="button" id="confirmSubmit">确认并查看进度</button></div>
+    </dialog>
+    <div class="toast" role="status" aria-live="polite" id="toast"></div>
+    <script>
+      const sets = {
+        mixed: { summary: "3 张待备案 · 2 张已备案", sub: "共 5 张不同图片 · 当前账号", action: "批量备案 3", disabled: false, nodes: ["待备案", "已备案", "待备案"] },
+        plain: { summary: "0 张可备案 · 3 张待出图", sub: "选区里暂时没有已生成图片", action: "暂无可备案图片", disabled: true, nodes: ["无结果", "无结果", "生成中"] },
+        unfiled: { summary: "3 张待备案", sub: "共 3 张不同图片 · 当前账号", action: "批量备案 3", disabled: false, nodes: ["待备案", "待备案", "待备案"] },
+        filed: { summary: "3 张已备案 · 全部完成", sub: "当前渠道均已可用 · 当前账号", action: "查看备案", disabled: false, nodes: ["已备案", "已备案", "已备案"] },
+        running: { summary: "1 张待备案 · 1 张备案中", sub: "另有 1 个重复引用已合并", action: "批量备案 1", disabled: false, nodes: ["备案中", "待备案", "重复引用"] },
+      };
+      const records = [
+        { name: "林夏 · 主图", human: "林夏", channel: "Seedance 2.0", state: "failed", label: "需处理", error: "备案被拒绝 · 点击查看原因", kind: "attention", art: "👩🏻", buttons: ["重试", "真人详情", "定位节点"] },
+        { name: "林夏 · 侧脸", human: "林夏", channel: "Seedance 2.0", state: "running", label: "备案中", error: "正在等待渠道结果", kind: "running", art: "👩🏽", buttons: ["查看进度", "定位节点"] },
+        { name: "咖啡店镜头", human: "场景素材", channel: "Seedance 2.0", state: "waiting", label: "待备案", error: "素材已就绪 · 尚未提交", kind: "attention", art: "☕", buttons: ["开始备案", "定位节点"] },
+        { name: "林夏 · 正面照", human: "林夏", channel: "Seedance 2.0 · 即梦", state: "done", label: "已备案", error: "通过 2 个渠道", kind: "done", art: "👩🏻", buttons: ["真人详情", "定位节点"] },
+      ];
+      let current = sets.mixed;
+      let tab = "progress";
+      let filter = "all";
+      const rows = document.querySelector("#rows");
+      const toast = (text) => { const node = document.querySelector("#toast"); node.textContent = text; node.classList.add("show"); clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => node.classList.remove("show"), 1800); };
+      function renderRows() {
+        const query = document.querySelector(".search").value.trim().toLowerCase();
+        const list = records.filter((item) => (tab !== "active" || item.kind === "done") && (tab !== "batches" || item.kind !== "done") && (filter === "all" || item.kind === filter) && `${item.name} ${item.human} ${item.channel}`.toLowerCase().includes(query));
+        rows.innerHTML = list.length ? list.map((item) => `<article class="row"><button class="thumb" type="button" aria-label="定位 ${item.name}" data-row-action="定位节点">${item.art}</button><div><div class="row-title"><strong title="${item.name}">${item.name}</strong><span class="status" data-state="${item.state}"><i class="dot"></i>${item.label}</span></div><p class="row-meta">${tab === "batches" ? "批次 B-20261210 · " : ""}${item.human} · ${item.channel}</p><p class="${item.state === "failed" ? "row-error" : "row-meta"}">${item.error}</p><div class="row-actions">${item.buttons.map((button, index) => `<button type="button" class="${index === 0 && item.kind === "attention" ? "do" : ""}" data-row-action="${button}">${button}</button>`).join("")}</div></div></article>`).join("") : `<div class="empty"><span aria-hidden="true" style="font-size:24px">◎</span><strong>暂无匹配记录</strong></div>`;
+        document.querySelector("#rowCount").textContent = `显示 ${list.length} 项 · 状态自动更新`;
+      }
+      document.querySelectorAll("[data-scenario]").forEach((button) => button.addEventListener("click", () => {
+        document.querySelectorAll("[data-scenario]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+        current = sets[button.dataset.scenario];
+        document.querySelector("#summary").textContent = current.summary;
+        document.querySelector("#subsummary").textContent = current.sub;
+        const action = document.querySelector("#batchAction"); action.textContent = current.action; action.disabled = current.disabled;
+        document.querySelectorAll("[data-node-state]").forEach((node, index) => node.textContent = current.nodes[index] || "已备案");
+      }));
+      document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => { tab = button.dataset.tab; document.querySelectorAll("[data-tab]").forEach((item) => item.setAttribute("aria-selected", String(item === button))); renderRows(); }));
+      document.querySelectorAll("[data-filter]").forEach((button) => button.addEventListener("click", () => { filter = button.dataset.filter === "attention" ? "attention" : "all"; document.querySelectorAll("[data-filter]").forEach((item) => item.setAttribute("aria-pressed", String(item === button))); renderRows(); }));
+      document.querySelectorAll("[data-jump]").forEach((button) => button.addEventListener("click", () => {
+        const target = button.dataset.jump;
+        if (target === "done") { document.querySelector('[data-tab="active"]').click(); return; }
+        document.querySelector('[data-tab="progress"]').click();
+        filter = target === "attention" ? "attention" : "all";
+        document.querySelectorAll("[data-filter]").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.filter === filter)));
+        renderRows();
+      }));
+      document.querySelector(".search").addEventListener("input", renderRows);
+      document.querySelector("#refresh").addEventListener("click", () => toast("备案状态已刷新"));
+      document.querySelector("#detailToggle").addEventListener("click", (event) => { const button = event.currentTarget; const open = button.getAttribute("aria-expanded") !== "true"; button.setAttribute("aria-expanded", String(open)); document.querySelector("#selectionDetails").hidden = !open; });
+      document.querySelectorAll("[data-detail]").forEach((button) => button.addEventListener("click", () => { document.querySelector("#selectionDetails").hidden = true; document.querySelector("#detailToggle").setAttribute("aria-expanded", "false"); toast(`筛选选区中的${button.dataset.detail}图片`); }));
+      const confirm = document.querySelector("#confirm");
+      function openAction() { if (document.querySelector("#batchAction").disabled) return; if (current.action.startsWith("批量备案")) { document.querySelector("#confirmText").textContent = `将提交 ${current.action.match(/\d+/)?.[0] || 0} 张未备案图片。已备案、处理中和不可用的图片不会重复提交。`; confirm.showModal(); } else toast("已切换到画布备案进度"); }
+      document.querySelector("#batchAction").addEventListener("click", openAction);
+      document.querySelector("#newBatch").addEventListener("click", () => toast("已载入当前选区的待备案图片"));
+      document.querySelector(".close").addEventListener("click", () => { document.querySelector(".drawer").hidden = true; document.querySelector("#reopenDrawer").hidden = false; });
+      document.querySelector("#reopenDrawer").addEventListener("click", () => { document.querySelector(".drawer").hidden = false; document.querySelector("#reopenDrawer").hidden = true; });
+      document.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => confirm.close()));
+      document.querySelector("#confirmSubmit").addEventListener("click", () => { confirm.close(); toast("批次已创建 · 抽屉切换到本次进度"); document.querySelector('[data-tab="progress"]').click(); });
+      rows.addEventListener("click", (event) => { const action = event.target.closest("[data-row-action]")?.dataset.rowAction; if (action) toast(action === "重试" || action === "开始备案" ? `${action}已加入确认流程` : `${action}：${action === "定位节点" ? "画布已定位到对应图片" : "打开对应记录"}`); });
+      renderRows();
+    </script>
+  </body>
+</html>

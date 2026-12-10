@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { ScanFace } from "lucide-react";
+import { RefreshCw, ScanFace } from "lucide-react";
 
 import type { FilingBatch } from "@/api/virtual-human/filing-batch";
 import { ChromeButton, ChromeTooltip } from "@/components/canvas/chrome/chrome";
@@ -30,11 +30,12 @@ import {
 
 import { CanvasFilingDialog, type CanvasFilingRequest } from "./canvas-filing-dialog";
 
-type FilingView = "progress" | "active" | "batches";
+type FilingView = "images" | "batches";
+type FilingFilter = "all" | "inProgress" | "attention" | "active";
 
 type CanvasFilingActions = {
   start: (request: CanvasFilingRequest) => void;
-  show: (assetId?: string) => void;
+  show: (assetId?: string, filter?: FilingFilter) => void;
   imageSummaries: ReadonlyMap<string, ImageFilingSummary> | "unavailable" | null;
 };
 
@@ -72,7 +73,8 @@ export function CanvasFilingProvider({
 }) {
   const [request, setRequest] = useState<CanvasFilingRequest | null>(null);
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<FilingView>("progress");
+  const [view, setView] = useState<FilingView>("images");
+  const [filter, setFilter] = useState<FilingFilter>("all");
   const [focus, setFocus] = useState<string>();
   const [recentBatch, setRecentBatch] = useState<FilingBatch>();
   const [batchSeed, setBatchSeed] = useState<FilingBatch>();
@@ -92,10 +94,11 @@ export function CanvasFilingProvider({
   const closeRequest = useCallback(() => setRequest(null), []);
   const { reload } = humans;
   const show = useCallback(
-    (assetId?: string) => {
+    (assetId?: string, nextFilter?: FilingFilter) => {
       setFocus(assetId);
-      if (assetId || focus || batchAsset) {
-        setView("progress");
+      if (assetId || focus || batchAsset || nextFilter) {
+        setView("images");
+        setFilter(nextFilter ?? "all");
         setBatchAsset(undefined);
       }
       setOpen(true);
@@ -125,15 +128,18 @@ export function CanvasFilingProvider({
   };
   /** 有图片真正入队：通知发起方，再看进度 */
   const accept = (batch: FilingBatch) => {
-    request?.onAccepted?.();
-    openProgress(batch);
+    request?.onAccepted?.(batch);
+    if (request?.keepResultOpen) {
+      setRecentBatch(batch);
+      reload();
+    } else {
+      openProgress(batch);
+    }
   };
   const openHuman = (id: string, replaceImageId?: string) => setDetail({ id, replaceImageId });
-  const count = rows.filter((row) =>
-    row.filings.some((filing) => filing.status === "active"),
-  ).length;
-  const visibleRows =
-    view === "active" || !focus ? rows : rows.filter((row) => row.asset.id === focus);
+  const historyAsset = batchAsset ?? focus;
+  const scopedRows = focus ? rows.filter((row) => row.asset.id === focus) : rows;
+  const visibleRows = filter === "all" ? scopedRows : scopedRows.filter(filingFilters[filter]);
 
   return (
     <CanvasFilingContext.Provider value={context}>
@@ -147,28 +153,65 @@ export function CanvasFilingProvider({
         <SheetContent
           side="left"
           showOverlay={false}
-          className={cn(GLASS_POPUP, "border-chrome-border w-96 gap-0 sm:max-w-96")}
+          className={cn(
+            GLASS_POPUP,
+            "border-chrome-border w-[min(26rem,calc(100vw-1rem))] gap-0 sm:max-w-[26rem]",
+          )}
         >
           <SheetHeader>
             <SheetTitle>人像备案</SheetTitle>
-            <SheetDescription>当前画布 · 当前账号</SheetDescription>
+            <SheetDescription>当前画布 · 当前账号 · 图片状态与处理记录</SheetDescription>
           </SheetHeader>
-          <div className="flex flex-wrap items-center gap-1 px-4" aria-label="备案视图">
+          <div className="grid grid-cols-3 gap-2 px-4 pb-3" aria-label="备案状态概览">
+            {(
+              [
+                ["inProgress", "进行中"],
+                ["attention", "需处理"],
+                ["active", "已备案"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={view === "images" && filter === value}
+                onClick={() => {
+                  setView("images");
+                  setFilter(view === "images" && filter === value ? "all" : value);
+                }}
+                className={cn(
+                  "border-chrome-border bg-muted/40 hover:bg-muted/70 rounded-xl border px-2.5 py-2 text-left transition-colors",
+                  view === "images" && filter === value && "border-primary/50 bg-primary/5",
+                )}
+              >
+                <span className="text-foreground block text-lg leading-none font-semibold tabular-nums">
+                  {filingCount(scopedRows, value)}
+                </span>
+                <span className="text-muted-foreground mt-1 block text-xs">{label}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1 px-4 pb-2" aria-label="备案视图">
             <Button
               size="sm"
-              variant={view === "progress" ? "secondary" : "ghost"}
-              aria-pressed={view === "progress"}
-              onClick={() => setView("progress")}
+              variant={view === "images" && filter === "all" ? "secondary" : "ghost"}
+              aria-pressed={view === "images" && filter === "all"}
+              onClick={() => {
+                setView("images");
+                setFilter("all");
+              }}
             >
-              进度
+              全部
             </Button>
             <Button
               size="sm"
-              variant={view === "active" ? "secondary" : "ghost"}
-              aria-pressed={view === "active"}
-              onClick={() => setView("active")}
+              variant={view === "images" && filter === "active" ? "secondary" : "ghost"}
+              aria-pressed={view === "images" && filter === "active"}
+              onClick={() => {
+                setView("images");
+                setFilter("active");
+              }}
             >
-              已备案 {count}
+              已备案 {filingCount(scopedRows, "active")}
             </Button>
             <Button
               className="ml-auto"
@@ -179,6 +222,15 @@ export function CanvasFilingProvider({
             >
               批次记录
             </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="刷新备案状态"
+              className="shrink-0"
+              onClick={reload}
+            >
+              <RefreshCw />
+            </Button>
           </div>
           {view === "batches" ? (
             <FilingRecordsBody
@@ -186,12 +238,12 @@ export function CanvasFilingProvider({
               open={open}
               seed={batchSeed}
               onHuman={openHuman}
-              assetIds={batchAsset ? new Set([batchAsset]) : assetIds}
+              assetIds={historyAsset ? new Set([historyAsset]) : assetIds}
               embedded
             />
           ) : (
             <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
-              {view === "progress" && (focus || recentBatch) && (
+              {(focus || recentBatch) && (
                 <div className="mb-2 flex flex-wrap justify-end gap-1">
                   {focus && (
                     <Button size="sm" variant="ghost" onClick={() => setFocus(undefined)}>
@@ -218,7 +270,7 @@ export function CanvasFilingProvider({
               {humans.humans && (
                 <CanvasFilingList
                   rows={visibleRows}
-                  view={view}
+                  filter={filter}
                   onHuman={openHuman}
                   onHandle={(assetId) =>
                     showBatch(
@@ -261,25 +313,28 @@ export function CanvasFilingProvider({
 
 function CanvasFilingList({
   rows,
-  view,
+  filter,
   onHuman,
   onHandle,
   onLocate,
 }: {
   rows: CanvasFilingRow[];
-  view: "progress" | "active";
+  filter: FilingFilter;
   onHuman: (id: string) => void;
   onHandle: (assetId: string) => void;
   onLocate: (id: string) => void;
 }) {
-  const items =
-    view === "active"
-      ? rows.filter(({ filings }) => filings.some(({ status }) => status === "active"))
-      : rows;
+  const items = rows;
   if (!items.length)
     return (
       <p className="text-muted-foreground py-3 text-sm">
-        {view === "active" ? "当前画布还没有已备案图片" : "暂无备案记录"}
+        {filter === "active"
+          ? "当前没有已备案图片"
+          : filter === "attention"
+            ? "当前没有需要处理的图片"
+            : filter === "inProgress"
+              ? "当前没有进行中的备案"
+              : "暂无备案记录"}
       </p>
     );
   return (
@@ -290,7 +345,7 @@ function CanvasFilingList({
             type="button"
             aria-label={`定位 ${human.name} 的图片`}
             onClick={() => onLocate(nodeId)}
-            className="bg-muted focus-visible:ring-ring relative size-12 shrink-0 overflow-hidden rounded-lg focus-visible:ring-2"
+            className="bg-muted focus-visible:ring-ring relative size-14 shrink-0 overflow-hidden rounded-xl focus-visible:ring-2"
           >
             <AssetCover asset={asset} />
           </button>
@@ -298,7 +353,7 @@ function CanvasFilingList({
             <p className="truncate text-sm font-medium" title={human.name}>
               {human.name}
             </p>
-            {view === "active" ? (
+            {filter === "active" ? (
               <p className="text-muted-foreground truncate text-xs" title={activeChannels(filings)}>
                 {activeChannels(filings)}
               </p>
@@ -321,12 +376,11 @@ function CanvasFilingList({
             )}
           </div>
           <div className="flex shrink-0 gap-1">
-            {view === "progress" &&
-              filings.some((filing) => filing.status === "failed" || filing.canRefresh) && (
-                <Button size="xs" variant="secondary" onClick={() => onHandle(asset.id)}>
-                  处理
-                </Button>
-              )}
+            {filter !== "active" && filings.some(isFilingAttention) && (
+              <Button size="xs" variant="secondary" onClick={() => onHandle(asset.id)}>
+                处理
+              </Button>
+            )}
             <Button size="xs" variant="ghost" onClick={() => onHuman(human.id)}>
               详情
             </Button>
@@ -342,4 +396,19 @@ function activeChannels(filings: CanvasFilingRow["filings"]) {
     .filter(({ status }) => status === "active")
     .map(({ site, channel }) => filingChannelLabel(site, channel))
     .join(" · ");
+}
+
+function isFilingAttention(filing: CanvasFilingRow["filings"][number]) {
+  return filing.status === "failed" || filing.phase === "paused" || filing.canRefresh;
+}
+
+const filingFilters = {
+  active: ({ filings }: CanvasFilingRow) => filings.some(({ status }) => status === "active"),
+  attention: ({ filings }: CanvasFilingRow) => filings.some(isFilingAttention),
+  inProgress: ({ filings }: CanvasFilingRow) =>
+    filings.some((filing) => filing.status !== "active" && !isFilingAttention(filing)),
+};
+
+function filingCount(rows: CanvasFilingRow[], filter: Exclude<FilingFilter, "all">) {
+  return new Set(rows.filter(filingFilters[filter]).map(({ asset }) => asset.id)).size;
 }

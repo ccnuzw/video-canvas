@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { useVideoFiling, VideoFiling } from "./video-filing";
+import { useVideoFiling, useVideoRefFiling, VideoFiling } from "./video-filing";
 import { ChevronDown } from "lucide-react";
 import { Position, useReactFlow } from "@xyflow/react";
 import { toast } from "sonner";
@@ -193,6 +193,7 @@ export function TaskPromptPanel({
     vm.filingImages,
     filedReferences,
   );
+  const refFiling = useVideoRefFiling(vm, filing, filedReferences, kind === "video");
   const meta = NODE_META.get(kind);
   // 连着图片 / 视频 / 音频节点，或手动加过参考素材，就算有参考素材（文本不算）
   const hasRefs =
@@ -373,11 +374,35 @@ export function TaskPromptPanel({
           errors={REF_KEYS.flatMap((ref) => (vm.errors[ref.key] ? [vm.errors[ref.key]] : []))}
           notices={vm.bindings.notices}
           referencePrompt={referencePrompt}
+          headerLabel={kind === "video" ? "参考素材" : undefined}
+          headerActions={
+            kind === "video" ? <VideoFiling vm={vm} filing={filing} disabled={locked} /> : undefined
+          }
+          humanPicker={
+            kind === "video" && filing.check?.supported
+              ? {
+                  channel: filing.check.channel,
+                  onConfirm: (assets) => {
+                    const asset = assets[0];
+                    if (!asset) return;
+                    if (vm.op !== "omni" && vm.caps?.ops?.includes("omni")) vm.setOp("omni");
+                    vm.addRef(
+                      "images",
+                      asset.id,
+                      {
+                        url: asset.url,
+                        fileName: asset.fileName ?? "真人图片",
+                        mediaType: "image",
+                      },
+                      true,
+                    );
+                  },
+                }
+              : undefined
+          }
+          filingItems={refFiling}
           disabled={locked}
         />
-        {kind === "video" && (
-          <VideoFiling vm={vm} required={filedReferences} filing={filing} disabled={locked} />
-        )}
       </NodePromptInput>
       <SwitchModelDialog vm={vm} />
     </>

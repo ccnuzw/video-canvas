@@ -1,4 +1,5 @@
 import type { CanvasNodeData } from "@/types";
+import type { ImageFilingSummary } from "@/utils/virtual-human/canvas-filing";
 
 import { activeOutputIdOf, isGenerating, readOutputs } from "./outputs";
 
@@ -44,4 +45,64 @@ export function selectionMediaManifest(nodes: readonly CanvasNodeData[]) {
     else files.set(file.assetId, file);
   }
   return { files: [...files.values()], skipped };
+}
+
+export function selectionFilingSummary(
+  nodes: readonly CanvasNodeData[],
+  filingSummaries: ReadonlyMap<string, ImageFilingSummary> | "unavailable" | null,
+) {
+  const assets = new Map<string, ImageFilingSummary | "unfiled" | "unknown" | "checking">();
+  let noResult = 0;
+  let generating = 0;
+  let duplicates = 0;
+
+  for (const data of nodes) {
+    if (mediaKind(data.kind) !== "image") continue;
+    const media = activeSelectionMedia(data);
+    if (!media) {
+      if (isGenerating(data)) generating += 1;
+      else noResult += 1;
+      continue;
+    }
+    if (assets.has(media.assetId)) {
+      duplicates += 1;
+      continue;
+    }
+    const status =
+      filingSummaries === "unavailable"
+        ? "unknown"
+        : filingSummaries === null
+          ? "checking"
+          : (filingSummaries.get(media.assetId) ?? "unfiled");
+    assets.set(media.assetId, status);
+  }
+
+  let unfiled = 0;
+  let active = 0;
+  let inProgress = 0;
+  let attention = 0;
+  let unknown = 0;
+  let checking = 0;
+  for (const status of assets.values()) {
+    if (status === "unfiled") unfiled += 1;
+    else if (status === "active") active += 1;
+    else if (status === "pending") inProgress += 1;
+    else if (status === "attention") attention += 1;
+    else if (status === "unknown") unknown += 1;
+    else checking += 1;
+  }
+
+  return {
+    assetIds: [...assets].filter(([, status]) => status === "unfiled").map(([assetId]) => assetId),
+    unfiled,
+    active,
+    inProgress,
+    attention,
+    unknown,
+    checking,
+    noResult,
+    generating,
+    duplicates,
+    total: assets.size,
+  };
 }
