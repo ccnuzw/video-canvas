@@ -158,7 +158,9 @@ function CanvasSelectionToolbar({
     FlowNode,
     CanvasEdge
   >();
-  const zoom = useStore((state) => state.transform[2]);
+  // 工具条只在多选时才用缩放算偏移；没多选时别订阅，不然每个缩放帧都会重渲染工具条和下载弹窗
+  const multiple = ids.length >= 2;
+  const zoom = useStore((state) => (multiple ? state.transform[2] : 1));
   const selectedNodes = useStore((state) => state.nodes);
   const manifest = manifestOf(selectedNodes as FlowNode[]);
   const zip = useSelectionDownload(canvasId, () => manifestOf(getNodes()));
