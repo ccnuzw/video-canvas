@@ -161,7 +161,9 @@ const (
 )
 
 // SendForgotPasswordCode 给邮箱发找回密码验证码（POST /auth/forgot-password/code）。
-// 邮箱不存在时同样返回成功且不发信：响应不能用来枚举账号。
+// 响应不能用来枚举账号：邮箱存不存在都同样快速返回成功，查账号和发信都放在后台做。
+// 同步发信的话，已注册邮箱要多等一次 SMTP 往返（且失败会把 SMTP 错误带给调用方），
+// 这个耗时与报错差异足以判断邮箱是否注册。
 func (s *UserService) SendForgotPasswordCode(ctx context.Context, email string, meta ClientMeta) error {
 	enabled, err := s.Mail.Enabled(ctx)
 	if err != nil {
@@ -192,18 +194,32 @@ func (s *UserService) SendForgotPasswordCode(ctx context.Context, email string, 
 	if err != nil {
 		return err
 	}
+	// 邮箱不存在也照常保存验证码，让这一步的耗时与存在时一致
 	if err := s.ResetCodes.Save(ctx, email, code, forgotCodeTTL); err != nil {
 		return err
 	}
-	// 邮箱不存在也走完保存流程，只是不发文：响应对外的成功/失败不能区分账号是否存在
-	_, err = s.Repo.GetByEmail(ctx, email)
-	if errors.Is(err, repository.ErrNotFound) {
-		return nil
+	// 请求返回后 ctx 会被取消，后台任务要脱离它，并自己限时
+	go s.sendResetCodeMail(context.WithoutCancel(ctx), email, code)
+	return nil
+}
+
+// forgotMailTimeout 是后台发找回密码邮件（含查账号）的总时限。
+const forgotMailTimeout = 30 * time.Second
+
+// sendResetCodeMail 在后台查账号并发验证码邮件：邮箱不存在就不发；任何失败只记日志，不回传给调用方。
+func (s *UserService) sendResetCodeMail(ctx context.Context, email, code string) {
+	ctx, cancel := context.WithTimeout(ctx, forgotMailTimeout)
+	defer cancel()
+	// 日志不记邮箱明文和验证码
+	if _, err := s.Repo.GetByEmail(ctx, email); err != nil {
+		if !errors.Is(err, repository.ErrNotFound) {
+			logger.Warn("找回密码：查询账号失败", zap.Error(err))
+		}
+		return
 	}
-	if err != nil {
-		return err
+	if err := s.Mail.SendPasswordResetCode(ctx, email, code); err != nil {
+		logger.Warn("找回密码：验证码邮件发送失败", zap.Error(err))
 	}
-	return s.Mail.SendPasswordResetCode(ctx, email, code)
 }
 
 // ResetPasswordByEmail 用邮箱验证码设置新密码（POST /auth/forgot-password/reset）。

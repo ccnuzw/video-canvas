@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"sync"
+	"testing"
 	"time"
 
 	"video-canvas/internal/cache"
@@ -270,16 +271,23 @@ func (p *fakePolicy) RegisterEnabled(context.Context) (bool, error) { return p.e
 func (p *fakePolicy) InitialCredits(context.Context) (int, error)   { return p.initial, p.err }
 
 // fakeMail 实现 service.RegisterMail。
+// 找回密码是异步发信，发信 goroutine 与测试同时读写 sent，所以用 mu 保护；
+// block 非空时，找回密码的发信会卡到它被关闭，用来验证接口不等发信。
 type fakeMail struct {
 	enabled bool
 	sendErr error
 	sent    []sentCode
+
+	mu    sync.Mutex
+	block chan struct{}
 }
 
 type sentCode struct{ to, code string }
 
 func (m *fakeMail) Enabled(context.Context) (bool, error) { return m.enabled, nil }
 func (m *fakeMail) SendVerifyCode(_ context.Context, to, code string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	if m.sendErr != nil {
 		return m.sendErr
 	}
@@ -288,14 +296,37 @@ func (m *fakeMail) SendVerifyCode(_ context.Context, to, code string) error {
 }
 
 func (m *fakeMail) SendPasswordResetCode(ctx context.Context, to, code string) error {
+	if m.block != nil {
+		<-m.block
+	}
 	return m.SendVerifyCode(ctx, to, code)
 }
 
 func (m *fakeMail) lastCode() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	if len(m.sent) == 0 {
 		return ""
 	}
 	return m.sent[len(m.sent)-1].code
+}
+
+// waitSent 轮询等到至少发出 n 封邮件（找回密码异步发信），超时则判失败，返回当时的发送记录。
+func (m *fakeMail) waitSent(t *testing.T, n int) []sentCode {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		m.mu.Lock()
+		got := append([]sentCode(nil), m.sent...)
+		m.mu.Unlock()
+		if len(got) >= n {
+			return got
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("等了 3 秒仍只发出 %d 封，期望至少 %d 封", len(got), n)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
 
 // fakeAudit 实现 service.AdminAuditWriter。

@@ -41,8 +41,9 @@ func TestUserService_SendForgotPasswordCode(t *testing.T) {
 		if err := svc.SendForgotPasswordCode(ctx, "  ALICE@example.com ", meta); err != nil {
 			t.Fatal(err)
 		}
-		if len(mail.sent) != 1 || mail.sent[0].to != "alice@example.com" {
-			t.Fatalf("收件人不对：%+v", mail.sent)
+		sent := mail.waitSent(t, 1)
+		if len(sent) != 1 || sent[0].to != "alice@example.com" {
+			t.Fatalf("收件人不对：%+v", sent)
 		}
 		if code := mail.lastCode(); len(code) != 6 {
 			t.Fatalf("验证码不是 6 位：%q", code)
@@ -51,12 +52,50 @@ func TestUserService_SendForgotPasswordCode(t *testing.T) {
 
 	t.Run("邮箱不存在：同样成功且不发信，避免枚举账号", func(t *testing.T) {
 		repo := newFakeUserRepo()
+		repo.seed(model.User{Username: "alice", Email: "a@x.com", Password: hashPw(t, "oldpw1")})
 		svc, mail := newForgotSvc(repo)
 		if err := svc.SendForgotPasswordCode(ctx, "nobody@x.com", meta); err != nil {
 			t.Fatal(err)
 		}
-		if len(mail.sent) != 0 {
-			t.Fatalf("不存在的邮箱不应发信：%+v", mail.sent)
+		// 发信是异步的，不能靠「等一会儿没动静」证明没发：再给真实账号发一封当哨兵，
+		// 等它到了，发送记录里应该只有它
+		if err := svc.SendForgotPasswordCode(ctx, "a@x.com", meta); err != nil {
+			t.Fatal(err)
+		}
+		mail.waitSent(t, 1)
+		time.Sleep(50 * time.Millisecond) // 给「误发」留一点冒头的时间
+		sent := mail.waitSent(t, 1)
+		if len(sent) != 1 || sent[0].to != "a@x.com" {
+			t.Fatalf("不存在的邮箱不应发信：%+v", sent)
+		}
+	})
+
+	t.Run("发信不阻塞接口：邮件服务卡住时也立刻返回成功", func(t *testing.T) {
+		repo := newFakeUserRepo()
+		repo.seed(model.User{Username: "alice", Email: "a@x.com", Password: hashPw(t, "oldpw1")})
+		svc, mail := newForgotSvc(repo)
+		mail.block = make(chan struct{})
+		done := make(chan error, 1)
+		go func() { done <- svc.SendForgotPasswordCode(ctx, "a@x.com", meta) }()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("发信卡住时接口不应等它：SMTP 的耗时会暴露邮箱是否注册")
+		}
+		close(mail.block)
+		mail.waitSent(t, 1)
+	})
+
+	t.Run("发信失败不外露：存在的邮箱也返回成功，不暴露 SMTP 错误", func(t *testing.T) {
+		repo := newFakeUserRepo()
+		repo.seed(model.User{Username: "alice", Email: "a@x.com", Password: hashPw(t, "oldpw1")})
+		svc, mail := newForgotSvc(repo)
+		mail.sendErr = errcode.ErrSMTPSendFailed.WithMsg("550 mailbox unavailable")
+		if err := svc.SendForgotPasswordCode(ctx, "a@x.com", meta); err != nil {
+			t.Fatalf("发信失败只记日志，接口应照常成功：%v", err)
 		}
 	})
 
@@ -80,6 +119,7 @@ func TestUserService_ResetPasswordByEmail(t *testing.T) {
 		if err := svc.SendForgotPasswordCode(ctx, "a@x.com", meta); err != nil {
 			t.Fatal(err)
 		}
+		mail.waitSent(t, 1)
 		code := mail.lastCode()
 		if err := svc.ResetPasswordByEmail(ctx, " A@X.COM ", code, "newpw123", meta); err != nil {
 			t.Fatal(err)
@@ -128,6 +168,7 @@ func TestUserService_ResetPasswordByEmail(t *testing.T) {
 		if err := svc.SendForgotPasswordCode(ctx, "a@x.com", meta); err != nil {
 			t.Fatal(err)
 		}
+		mail.waitSent(t, 1)
 		code := mail.lastCode()
 		wantErrCode(t, svc.ResetPasswordByEmail(ctx, "a@x.com", code, "123", meta), errcode.ErrInvalidParams.Code)
 		if err := svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw123", meta); err != nil {
