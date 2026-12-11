@@ -103,7 +103,7 @@ func projectNode(value any, mediaURL func(string) string, live bool) error {
 	voiceTask, _ := data["voiceTaskId"].(string)
 	imageTask, _ := data["characterImageTaskId"].(string)
 	imageAsset, _ := data["characterImageAssetId"].(string)
-	keepFields(data, "mediaAspect frameAspect outpaintFrom kind label color labelColor prompt text model status assetId src mediaType uploaded fileName params paramAssets character storyboard timeline scene outputs importedOutputs activeOutputId outputSelection generationRevision voiceError storyboardSplitRunning")
+	keepFields(data, "mediaAspect frameAspect outpaintFrom kind label color labelColor prompt text model status assetId src mediaType uploaded fileName params paramAssets character storyboard timeline scene outputs importedOutputs activeOutputId outputSelection generationRevision voiceError storyboardSplitRunning filedImageRefs importedRelations")
 	if !live {
 		delete(data, "storyboardSplitRunning")
 	}
@@ -169,7 +169,11 @@ func cleanSharedObject(obj map[string]any, mediaURL func(string) string) error {
 	id := scalarString(obj["assetId"])
 	for key, child := range obj {
 		switch {
-		case key == "activeOutputId" || key == "assetId":
+		case key == "activeOutputId":
+			if !validSharedActiveOutputID(obj, scalarString(child)) {
+				return ErrInvalid
+			}
+		case key == "assetId":
 			if !validSharedID(scalarString(child)) {
 				return ErrInvalid
 			}
@@ -208,6 +212,25 @@ func scalarString(value any) string {
 func validSharedID(id string) bool {
 	value, err := strconv.ParseUint(id, 10, 64)
 	return err == nil && value > 0 && strconv.FormatUint(value, 10) == id
+}
+
+func validSharedActiveOutputID(obj map[string]any, id string) bool {
+	if validSharedID(id) {
+		return true
+	}
+	if id == "" {
+		return false
+	}
+	for _, key := range []string{"outputs", "importedOutputs"} {
+		items, _ := obj[key].([]any)
+		for _, item := range items {
+			output, _ := item.(map[string]any)
+			if scalarString(output["id"]) == id {
+				return true
+			}
+		}
+	}
+	return false
 }
 func cleanParamAssets(child, parameters any, mediaURL func(string) string) error {
 	entries, ok := child.(map[string]any)
