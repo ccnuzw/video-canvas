@@ -11,6 +11,7 @@ import {
   codeButtonState,
   mapAuthError,
   nextCountdown,
+  validateConfirm,
   validateEmail,
 } from "@/utils/auth/register-rules";
 import { ApiError } from "@/utils/requests/request";
@@ -19,7 +20,7 @@ import { AUTH_ICON, AUTH_INPUT, AUTH_SUBMIT } from "./auth-panel";
 import { PasswordField } from "./password-field";
 
 /**
- * 找回密码：邮箱收验证码 → 设新密码。成功后回到登录页，不自动登录。
+ * 找回密码：邮箱收验证码 → 设新密码（输两遍，须一致）。成功后回到登录页，不自动登录。
  * 邮箱是否存在不体现在响应里（后端做了防枚举）。
  * 邮箱和验证码都可以改：输错邮箱不必退出重填，冷却结束能直接重发。
  */
@@ -27,6 +28,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [remaining, setRemaining] = useState(0);
@@ -70,6 +72,12 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (loading) return;
+    // 两次输入不一致时不发请求：手误输错的密码一旦通过规则就会真的成为新密码，而且验证码已被消耗
+    const mismatch = validateConfirm(password, confirm);
+    if (mismatch) {
+      setError(mismatch);
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -155,6 +163,25 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
           placeholder="新密码（至少 8 位）"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          disabled={loading}
+          className={AUTH_INPUT}
+        />
+      </div>
+
+      <div className="relative">
+        <Label htmlFor="forgot-confirm" className="sr-only">
+          确认新密码
+        </Label>
+        <LockKeyhole className={AUTH_ICON} />
+        {/* 不加 required：留空时用 validateConfirm 的文案提示，与不一致的提示同一处显示 */}
+        <PasswordField
+          id="forgot-confirm"
+          name="confirm"
+          autoComplete="new-password"
+          maxLength={128}
+          placeholder="再次输入新密码"
+          value={confirm}
+          onChange={(event) => setConfirm(event.target.value)}
           disabled={loading}
           className={AUTH_INPUT}
         />
