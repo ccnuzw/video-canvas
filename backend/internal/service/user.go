@@ -107,6 +107,9 @@ const maxUserAgentLen = 255
 // Login 用户名密码登录，成功返回 token、过期时间与角色。
 // 用户不存在和密码错误统一返回同一个错误，避免暴露「用户名是否存在」；停用账号在密码正确后才提示，避免泄露账号状态。
 func (s *UserService) Login(ctx context.Context, username, password string, meta ClientMeta) (*model.LoginView, error) {
+	// 账号裁掉首尾空格：从后台复制、或移动端输入法补空格时，带空格的账号查不到用户，
+	// 用户只会看到「用户名或密码错误」，与邮箱路径的归一化行为保持一致
+	username = strings.TrimSpace(username)
 	// 1. 按用户名查用户，不存在时记一条 badpw（user_id=0）并返回「用户名或密码错误」
 	user, err := s.Repo.GetByUsername(ctx, username)
 	// 用户名优先：只有查不到且输入含 @ 时才按邮箱找。两者冲突时用户名获胜，
@@ -205,7 +208,10 @@ func (s *UserService) SendForgotPasswordCode(ctx context.Context, email string, 
 
 // ResetPasswordByEmail 用邮箱验证码设置新密码（POST /auth/forgot-password/reset）。
 // 验证码一次性；不直接返回 token，前端跳登录页用新密码登录。
-func (s *UserService) ResetPasswordByEmail(ctx context.Context, email, code, newPassword string) error {
+// 成功后写一条 kind=reset 的登录记录：自助改密码没有管理员在场，出问题只能靠这条记录追溯。
+func (s *UserService) ResetPasswordByEmail(
+	ctx context.Context, email, code, newPassword string, meta ClientMeta,
+) error {
 	email = normalizeEmail(email)
 	u, err := s.Repo.GetByEmail(ctx, email)
 	if errors.Is(err, repository.ErrNotFound) {
@@ -234,6 +240,7 @@ func (s *UserService) ResetPasswordByEmail(ctx context.Context, email, code, new
 		return err
 	}
 	s.InvalidateUser(ctx, u.ID)
+	s.logLogin(ctx, u.ID, model.LoginKindReset, model.LoginResultOK, meta)
 	return nil
 }
 

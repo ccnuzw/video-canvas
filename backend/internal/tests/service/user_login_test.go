@@ -156,6 +156,15 @@ func TestUserService_Login(t *testing.T) {
 			t.Fatalf("应按用户名登录：%+v %v", claims, err)
 		}
 	})
+
+	t.Run("用户名首尾空格被裁掉：复制粘贴不会必然 401", func(t *testing.T) {
+		repo := newFakeUserRepo()
+		repo.seed(model.User{Username: "LINWC", Password: hashPw(t, "secret1")})
+		svc, _, _, _ := newUserSvc(repo, nil)
+		if _, err := svc.Login(ctx, "  LINWC  ", "secret1", meta); err != nil {
+			t.Fatalf("用户名首尾空格应被裁掉：%v", err)
+		}
+	})
 }
 
 func TestUserService_State(t *testing.T) {

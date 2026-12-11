@@ -81,8 +81,18 @@ func TestUserService_ResetPasswordByEmail(t *testing.T) {
 			t.Fatal(err)
 		}
 		code := mail.lastCode()
-		if err := svc.ResetPasswordByEmail(ctx, " A@X.COM ", code, "newpw123"); err != nil {
+		if err := svc.ResetPasswordByEmail(ctx, " A@X.COM ", code, "newpw123", meta); err != nil {
 			t.Fatal(err)
+		}
+		// 自助改密码是高风险动作，必须在登录记录里留痕（后台重置走的是 admin_audit）
+		wroteReset := false
+		for _, l := range repo.logs {
+			if l.Kind == model.LoginKindReset && l.UserID == u.ID && l.Result == model.LoginResultOK {
+				wroteReset = true
+			}
+		}
+		if !wroteReset {
+			t.Fatalf("重置密码应写一条 reset 记录：%+v", repo.logs)
 		}
 		if _, err := svc.Login(ctx, "alice", "newpw123", meta); err != nil {
 			t.Fatalf("新密码应能登录：%v", err)
@@ -94,7 +104,7 @@ func TestUserService_ResetPasswordByEmail(t *testing.T) {
 		if err != nil || got.TokenVersion != 3 {
 			t.Fatalf("token_version 应 +1：%+v %v", got, err)
 		}
-		wantErrCode(t, svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw456"), errcode.ErrCodeInvalid.Code)
+		wantErrCode(t, svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw456", meta), errcode.ErrCodeInvalid.Code)
 	})
 
 	t.Run("验证码错误与邮箱不存在：统一报验证码错误", func(t *testing.T) {
@@ -107,7 +117,7 @@ func TestUserService_ResetPasswordByEmail(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			wantErrCode(t, svc.ResetPasswordByEmail(ctx, email, "000000", "newpw123"), errcode.ErrCodeInvalid.Code)
+			wantErrCode(t, svc.ResetPasswordByEmail(ctx, email, "000000", "newpw123", meta), errcode.ErrCodeInvalid.Code)
 		}
 	})
 
@@ -119,8 +129,8 @@ func TestUserService_ResetPasswordByEmail(t *testing.T) {
 			t.Fatal(err)
 		}
 		code := mail.lastCode()
-		wantErrCode(t, svc.ResetPasswordByEmail(ctx, "a@x.com", code, "123"), errcode.ErrInvalidParams.Code)
-		if err := svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw123"); err != nil {
+		wantErrCode(t, svc.ResetPasswordByEmail(ctx, "a@x.com", code, "123", meta), errcode.ErrInvalidParams.Code)
+		if err := svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw123", meta); err != nil {
 			t.Fatalf("验证码不应被不合规的密码消费：%v", err)
 		}
 	})

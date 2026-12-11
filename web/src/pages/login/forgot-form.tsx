@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, LoaderCircle, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
@@ -6,23 +6,47 @@ import { resetPasswordByEmail, sendForgotPasswordCode } from "@/api/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { validateEmail } from "@/utils/auth/register-rules";
+import {
+  CODE_COOLDOWN_SECONDS,
+  codeButtonState,
+  mapAuthError,
+  nextCountdown,
+  validateEmail,
+} from "@/utils/auth/register-rules";
+import { ApiError } from "@/utils/requests/request";
 
 import { AUTH_ICON, AUTH_INPUT, AUTH_SUBMIT } from "./auth-panel";
 import { PasswordField } from "./password-field";
 
 /**
  * 找回密码：邮箱收验证码 → 设新密码。成功后回到登录页，不自动登录。
- * 邮箱是否存在不体现在响应里（后端做了防枚举），失败只给统一的就地提示。
+ * 邮箱是否存在不体现在响应里（后端做了防枚举）。
+ * 邮箱和验证码都可以改：输错邮箱不必退出重填，冷却结束能直接重发。
  */
 export function ForgotForm({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-  const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [remaining, setRemaining] = useState(0);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (remaining <= 0) return;
+    const timer = window.setTimeout(() => setRemaining((value) => nextCountdown(value)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [remaining]);
+
+  /** 后端的具体原因优先（验证码错误、弱密码、限频各自不同），没有映射时才用兜底文案 */
+  const applyError = (caught: unknown, fallback: string) => {
+    if (!(caught instanceof ApiError)) {
+      setError(fallback);
+      return;
+    }
+    const hint = mapAuthError(caught.code, caught.message);
+    setError(hint?.message || caught.message || fallback);
+  };
 
   const sendCode = async () => {
     const bad = validateEmail(email);
@@ -34,10 +58,10 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
     setError("");
     try {
       await sendForgotPasswordCode({ email: email.trim() });
-      setSent(true);
+      setRemaining(CODE_COOLDOWN_SECONDS);
       toast.success("验证码已发送，10 分钟内有效");
-    } catch {
-      // 请求失败的全局 toast 由拦截器弹；这里不暴露邮箱是否注册过
+    } catch (caught) {
+      applyError(caught, "验证码发送失败，请稍后重试");
     } finally {
       setSending(false);
     }
@@ -52,12 +76,18 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
       await resetPasswordByEmail({ email: email.trim(), code: code.trim(), password });
       toast.success("密码已重置，请用新密码登录");
       onDone();
-    } catch {
-      setError("重置失败，请检查验证码和新密码");
+    } catch (caught) {
+      applyError(caught, "重置失败，请检查验证码和新密码");
     } finally {
       setLoading(false);
     }
   };
+
+  const codeButton = codeButtonState({
+    remaining,
+    sending,
+    emailValid: validateEmail(email) === null,
+  });
 
   return (
     <form className="mt-4 space-y-3" onSubmit={submit}>
@@ -76,7 +106,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
           placeholder="注册时使用的邮箱"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          disabled={sent || sending}
+          disabled={loading}
           className={AUTH_INPUT}
         />
       </div>
@@ -103,10 +133,10 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
         <button
           type="button"
           onClick={() => void sendCode()}
-          disabled={sending || sent}
+          disabled={codeButton.disabled || loading}
           className="text-on-stage-muted hover:text-on-stage absolute top-1/2 right-3 -translate-y-1/2 text-xs disabled:opacity-60"
         >
-          {sending ? "发送中..." : sent ? "已发送" : "获取验证码"}
+          {codeButton.label}
         </button>
       </div>
 
@@ -136,7 +166,7 @@ export function ForgotForm({ onDone }: { onDone: () => void }) {
         </p>
       )}
 
-      <Button type="submit" size="lg" disabled={loading || !sent} className={AUTH_SUBMIT}>
+      <Button type="submit" size="lg" disabled={loading} className={AUTH_SUBMIT}>
         {loading ? (
           <>
             <LoaderCircle className="size-4 animate-spin" /> 重置中...

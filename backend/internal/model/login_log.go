@@ -6,6 +6,7 @@ import "time"
 const (
 	LoginKindLogin    = "login"    // 用户名密码登录
 	LoginKindRegister = "register" // 注册即登录
+	LoginKindReset    = "reset"    // 用邮箱验证码自助重置密码（后台重置走 admin_audit）
 
 	LoginResultOK      = "ok"      // 成功
 	LoginResultBadPw   = "badpw"   // 密码错误（或用户不存在）
@@ -16,7 +17,7 @@ const (
 type UserLoginLog struct {
 	ID        uint64    `gorm:"primaryKey" json:"id"`                                                      // 记录 ID
 	UserID    uint64    `gorm:"not null;default:0;index:idx_login_user_created,priority:1" json:"user_id"` // 用户 ID，不存在时为 0
-	Kind      string    `gorm:"size:16;not null" json:"kind"`                                              // login / register
+	Kind      string    `gorm:"size:16;not null" json:"kind"`                                              // login / register / reset
 	Result    string    `gorm:"size:16;not null" json:"result"`                                            // ok / badpw / blocked
 	IP        string    `gorm:"size:64;not null;default:''" json:"ip"`                                     // 客户端 IP
 	UserAgent string    `gorm:"size:255;not null;default:''" json:"user_agent"`                            // User-Agent（截断）

@@ -79,7 +79,7 @@ func (h *UserHandler) ResetPasswordByEmail(c *gin.Context) {
 	if !BindJSON(c, &req) {
 		return
 	}
-	if err := h.svc.ResetPasswordByEmail(c.Request.Context(), req.Email, req.Code, req.Password); err != nil {
+	if err := h.svc.ResetPasswordByEmail(c.Request.Context(), req.Email, req.Code, req.Password, clientMeta(c)); err != nil {
 		response.Fail(c, err)
 		return
 	}
