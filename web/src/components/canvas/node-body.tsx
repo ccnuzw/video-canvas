@@ -198,10 +198,15 @@ function TextBodyView({
 
   // 有正文就摊开，不看状态（手写、Agent 写、撤销都可能只动状态）；没有正文按没跑过处理，别留一块空白
   if (text) {
+    // 平时 overflow-hidden、悬停才变滚动容器：滚动容器会被提升成独立合成层，
+    // 浏览器按「可见区上下各扩几千像素」预先栅格化整段长文，缩放每换一档倍率就得把
+    // 这些字（中文字形尤其多）全部重画一遍，几段长剧本就能把栅格线程拖垮、缩放掉帧。
+    // 不是滚动容器时只画框里看得见的那一截。hidden 下 scrollTop 会保留，悬停回来位置不丢；
+    // 光标在正文上时 nowheel 本来就不让画布缩放，所以悬停那一个节点不影响缩放。
     return (
       <BaseNodeContent>
         <div
-          className="nowheel bg-muted/40 w-full overflow-y-auto rounded-[inherit] p-4 text-sm leading-6 select-none"
+          className="nowheel bg-muted/40 w-full overflow-hidden hover:overflow-y-auto [@media(hover:none)]:overflow-y-auto rounded-[inherit] p-4 text-sm leading-6 select-none"
           style={{ aspectRatio: NODE_PREVIEW_ASPECT }}
         >
           <Markdown text={text} breaks />

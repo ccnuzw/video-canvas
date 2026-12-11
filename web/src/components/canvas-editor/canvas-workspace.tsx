@@ -15,7 +15,6 @@ import type { CanvasEdge, CanvasNode, FlowNode } from "@/types";
 import { CutEditorProvider } from "./cut-editor";
 import { CanvasZoomRuler } from "./canvas-zoom-ruler";
 import { CanvasFilingProvider } from "./canvas-filing";
-import { ImageFilingBadgeViewport } from "./image-filing-badge";
 import { canvasEdgeTypes, canvasNodeTypes } from "./renderers";
 import { CANVAS_MIN_ZOOM } from "./viewport";
 
@@ -89,7 +88,6 @@ export function CanvasFlowSurface({
     >
       <CanvasBackgroundLayer background={background} />
       <CanvasZoomRuler />
-      <ImageFilingBadgeViewport />
       {children}
       {minimap && (
         <div

@@ -10,8 +10,6 @@ test("未选中图片在标题旁显示当前版本的备案状态，缩小后�
   const { ReactFlowProvider, useStoreApi } = await import("@xyflow/react");
   const { useState } = await import("react");
   const { CanvasFilingProvider } = await import("@/components/canvas-editor/canvas-filing");
-  const { ImageFilingBadgeViewport } =
-    await import("@/components/canvas-editor/image-filing-badge");
   const { ImageCanvasNode } = await import("@/components/canvas-editor/video-node");
   const { TooltipProvider } = await import("@/components/ui/tooltip");
   const { default: service } = await import("@/utils/requests/service");
@@ -28,14 +26,7 @@ test("未选中图片在标题旁显示当前版本的备案状态，缩小后�
     const store = useStoreApi();
     return (
       <>
-        <ImageFilingBadgeViewport />
         <button onClick={() => setAssetId("102")}>切换图片版本</button>
-        <button
-          onClick={() => store.setState({ domNode: document.querySelector("[data-flow-root]") })}
-        >
-          初始化画布
-        </button>
-        <div data-flow-root />
         <button onClick={() => store.setState({ transform: [0, 0, 0.45] })}>缩小</button>
         <button onClick={() => store.setState({ transform: [0, 0, 0.6] })}>缩放至 60%</button>
         <button onClick={() => store.setState({ transform: [0, 0, 0.65] })}>缩放至 65%</button>
@@ -87,15 +78,27 @@ test("未选中图片在标题旁显示当前版本的备案状态，缩小后�
     expect(view.container.querySelector('[aria-label="空图片"] [role="status"]')).toBeNull();
     await dom.click(button("切换图片版本"));
     expect(status()?.textContent).toBe("未备案");
-    await dom.click(button("初始化画布"));
     await dom.click(button("缩小"));
+    // 清晰度档等缩放停下才切
+    await dom.flush(300);
     expect(status()?.querySelector("svg")).not.toBeNull();
     expect(status()?.querySelector(".sr-only")?.textContent).toBe("未备案");
-    const flow = view.container.querySelector<HTMLElement>("[data-flow-root]");
-    expect(flow?.style.getPropertyValue("--filing-badge-compact-size")).toBe(`${16 / 0.45}px`);
+    // 尺寸变量只写在徽标自己身上：写在画布根节点会被所有后代继承，
+    // 每个缩放帧都要把整张画布几千个元素的样式重算一遍
+    const carriers = () =>
+      [...view.container.querySelectorAll<HTMLElement>("*")].filter((element) =>
+        element.style.getPropertyValue("--filing-badge-compact-size"),
+      );
+    expect(carriers()).toEqual([status() as HTMLElement]);
+    const compactSize = () => status()?.style.getPropertyValue("--filing-badge-compact-size");
+    expect(compactSize()).toBe(`${16 / 0.45}px`);
     await dom.click(button("缩放至 60%"));
+    await dom.flush(300);
     expect(status()?.querySelector(".sr-only")).not.toBeNull();
+    expect(compactSize()).toBe(`${16 / 0.6}px`);
+    expect(carriers()).toEqual([status() as HTMLElement]);
     await dom.click(button("缩放至 65%"));
+    await dom.flush(300);
     expect(status()?.querySelector(".sr-only")).toBeNull();
   } finally {
     await view.unmount();

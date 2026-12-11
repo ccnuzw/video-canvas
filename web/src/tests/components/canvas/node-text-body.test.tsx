@@ -28,6 +28,15 @@ describe("文本节点正文", () => {
     expect(filled).not.toContain("max-h-");
   });
 
+  test("长正文平时不是滚动容器，悬停或无悬停设备上才能滚：缩放时不让每段长文按新倍率整块重栅格化", () => {
+    const out = render({ status: "done", text: "很长的剧本" });
+    const className = /class="(nowheel[^"]*)"/.exec(out)?.[1].split(" ") ?? [];
+    expect(className).toContain("overflow-hidden");
+    expect(className).toContain("hover:overflow-y-auto");
+    expect(className).toContain("[@media(hover:none)]:overflow-y-auto");
+    expect(className).not.toContain("overflow-y-auto");
+  });
+
   test("只读的正文不挡拖拽：抓着正文就能拖动节点", () => {
     const out = render({ status: "done", text: "粘贴来的一段话" });
     expect(out).not.toContain("nodrag");
