@@ -47,6 +47,15 @@ func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*m
 	return &u, nil
 }
 
+// GetByEmail 按邮箱查询用户；email 由调用方统一成小写，不存在返回 ErrNotFound。
+func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*model.User, error) {
+	var u model.User
+	if err := r.db.WithContext(ctx).Where("email = ?", email).First(&u).Error; err != nil {
+		return nil, translate(err)
+	}
+	return &u, nil
+}
+
 // List 分页查询用户（id 倒序），同时返回总数。
 func (r *UserRepository) List(ctx context.Context, offset, limit int) ([]model.User, int64, error) {
 	var (

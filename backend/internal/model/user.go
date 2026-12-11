@@ -53,6 +53,18 @@ type SendRegisterCodeReq struct {
 	Email string `json:"email" binding:"required,email,max=128" label:"邮箱"` // 接收验证码的邮箱
 }
 
+// SendForgotPasswordCodeReq 是 POST /auth/forgot-password/code 的请求参数。
+type SendForgotPasswordCodeReq struct {
+	Email string `json:"email" binding:"required,email,max=128" label:"邮箱"` // 接收验证码的邮箱
+}
+
+// ResetPasswordByEmailReq 是 POST /auth/forgot-password/reset 的请求参数。
+type ResetPasswordByEmailReq struct {
+	Email    string `json:"email" binding:"required,email,max=128" label:"邮箱"`    // 接收验证码的邮箱
+	Code     string `json:"code" binding:"required,len=6" label:"验证码"`            // 6 位数字验证码
+	Password string `json:"password" binding:"required,min=8,max=128" label:"密码"` // 新密码；统一规则在 service 校验
+}
+
 // AuthConfigView 是 GET /auth/config 的响应。
 type AuthConfigView struct {
 	RegisterEnabled     bool `json:"register_enabled"`      // 当前是否开放注册

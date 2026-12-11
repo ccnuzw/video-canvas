@@ -54,6 +54,10 @@ func (r *meHRepo) GetByID(_ context.Context, id uint64) (*model.User, error) {
 func (r *meHRepo) GetByUsername(context.Context, string) (*model.User, error) {
 	return nil, repository.ErrNotFound
 }
+
+func (r *meHRepo) GetByEmail(context.Context, string) (*model.User, error) {
+	return nil, repository.ErrNotFound
+}
 func (r *meHRepo) Update(_ context.Context, id uint64, fields map[string]any) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()

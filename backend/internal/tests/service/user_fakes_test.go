@@ -85,6 +85,19 @@ func (r *fakeUserRepo) GetByUsername(_ context.Context, name string) (*model.Use
 	return nil, repository.ErrNotFound
 }
 
+func (r *fakeUserRepo) GetByEmail(_ context.Context, email string) (*model.User, error) {
+	if err := r.errs["GetByEmail"]; err != nil {
+		return nil, err
+	}
+	for _, u := range r.users {
+		if strings.EqualFold(u.Email, email) {
+			cp := *u
+			return &cp, nil
+		}
+	}
+	return nil, repository.ErrNotFound
+}
+
 func (r *fakeUserRepo) Update(_ context.Context, id uint64, fields map[string]any) error {
 	if err := r.errs["Update"]; err != nil {
 		return err
@@ -272,6 +285,10 @@ func (m *fakeMail) SendVerifyCode(_ context.Context, to, code string) error {
 	}
 	m.sent = append(m.sent, sentCode{to, code})
 	return nil
+}
+
+func (m *fakeMail) SendPasswordResetCode(ctx context.Context, to, code string) error {
+	return m.SendVerifyCode(ctx, to, code)
 }
 
 func (m *fakeMail) lastCode() string {

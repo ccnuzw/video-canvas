@@ -94,7 +94,8 @@ export default function Login() {
 
   const registerOpen = config?.register_enabled === true;
   const registerClosedHint = wantsRegister && config !== null && !registerOpen;
-  const activeMode: AuthMode = mode === "register" && registerOpen ? "register" : "login";
+  const activeMode: AuthMode =
+    mode === "forgot" ? "forgot" : mode === "register" && registerOpen ? "register" : "login";
 
   /** 展开卡片：开始创作优先引到注册（注册开着时），顶栏「登录」永远是登录 */
   const openCard = (target: AuthMode) => {
@@ -206,7 +207,9 @@ export default function Login() {
           <IdeaDock
             open={cardOpen}
             idea={idea}
-            title={activeMode === "login" ? "登录" : "加入连镜"}
+            title={
+              activeMode === "login" ? "登录" : activeMode === "forgot" ? "找回密码" : "加入连镜"
+            }
             onIdeaChange={setIdea}
             onStart={() => openCard(registerOpen ? "register" : "login")}
             onClose={closeCard}
