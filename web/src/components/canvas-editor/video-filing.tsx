@@ -72,11 +72,7 @@ export function useVideoRefFiling(
           : hasFilingRecord(state) && canvasFiling
             ? { label: "查看备案记录", run: () => canvasFiling.show(image.id) }
             : undefined;
-      const onRequire =
-        required || filing.check?.supported
-          ? (next: boolean) => vm.setFilingRequired([image], next)
-          : undefined;
-      return image.keys.map((key) => [key, { status, required, action, onRequire }] as const);
+      return image.keys.map((key) => [key, { status, action }] as const);
     }),
   );
 }

@@ -19,7 +19,6 @@ import type { AssetDto } from "@/api/asset/type";
 import type { RefKind } from "@/api/model/type";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -74,94 +73,53 @@ const TILE =
 type RefFiling = {
   /** 缩略图状态；普通未备案参考图不显示徽标。 */
   status?: { label: string; tone: "ready" | "pending" | "attention" };
-  /** 是否已开启严格引用。 */
-  required: boolean;
-  /** 修改严格引用要求。 */
-  onRequire?: (required: boolean) => void;
   /** 开始备案或查看已有记录。 */
   action?: { label: string; run: () => void };
 };
 
-function RefFilingMenu({
+/**
+ * 缩略图右下角的备案状态角标。需要处理的状态带备案操作时是个按钮，点它直接进备案
+ * （备案这张图 / 查看备案记录）；已备案等没有操作的只是标记。点缩略图本身仍是定位到节点。
+ */
+function RefFilingBadge({
   filing,
   name,
-  children,
   disabled,
-  onLocate,
-  onRemove,
 }: {
   filing: RefFiling;
   name: string;
-  children: ReactNode;
   disabled?: boolean;
-  onLocate?: () => void;
-  onRemove: () => void;
 }) {
   const status = filing.status;
-  const Icon = status?.tone === "ready" ? Check : status?.tone === "pending" ? Clock : CircleAlert;
-  /** 角标在这一格里的位置和底色；有备案操作时是个按钮，点它直接进备案，否则只是状态标记 */
-  const badgeClass = cn(
+  if (!status) return null;
+  const Icon = status.tone === "ready" ? Check : status.tone === "pending" ? Clock : CircleAlert;
+  const className = cn(
     "right-[3px] bottom-[3px] bg-popover text-popover-foreground",
-    status?.tone === "pending" && "text-status-running",
-    status?.tone === "attention" && "text-status-warning",
+    status.tone === "pending" && "text-status-running",
+    status.tone === "attention" && "text-status-warning",
   );
+  if (!filing.action)
+    return (
+      <Badge className={cn("pointer-events-none", className)}>
+        <span title={status.label} className="contents">
+          <Icon aria-hidden="true" />
+        </span>
+      </Badge>
+    );
   return (
-    <>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger
-          aria-label={status ? `${name} · ${status.label}，素材操作` : `${name}，素材操作`}
-          title={name}
-          className="size-full outline-none focus-visible:ring-2 focus-visible:ring-node-ring focus-visible:ring-inset"
-        >
-          {children}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-56" align="start">
-          {/* Base UI 的菜单标题必须在 Group 里，否则打开菜单就会抛错 */}
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>{status?.label ?? name}</DropdownMenuLabel>
-            <DropdownMenuCheckboxItem
-              checked={filing.required}
-              disabled={disabled || !filing.onRequire}
-              onCheckedChange={filing.onRequire}
-            >
-              生成时必须使用备案
-            </DropdownMenuCheckboxItem>
-            {filing.action && (
-              <DropdownMenuItem disabled={disabled} onClick={filing.action.run}>
-                {filing.action.label}
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            {onLocate && <DropdownMenuItem onClick={onLocate}>定位到节点</DropdownMenuItem>}
-            <DropdownMenuItem disabled={disabled} onClick={onRemove}>
-              {onLocate ? "断开引用" : "移除参考素材"}
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {status &&
-        (filing.action ? (
-          <button
-            type="button"
-            aria-label={`${name}：${filing.action.label}`}
-            title={filing.action.label}
-            disabled={disabled}
-            onClick={filing.action.run}
-            className={cn(
-              "focus-visible:ring-node-ring absolute z-10 grid size-4 cursor-pointer place-items-center rounded-[5px] bg-black/60 outline-none transition-colors hover:bg-black/85 focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-2.5 [&_svg]:stroke-[2.4]",
-              badgeClass,
-            )}
-          >
-            <Icon aria-hidden="true" />
-          </button>
-        ) : (
-          <Badge className={cn("pointer-events-none", badgeClass)}>
-            <Icon aria-hidden="true" />
-          </Badge>
-        ))}
-    </>
+    <button
+      type="button"
+      aria-label={`${name}：${filing.action.label}`}
+      title={`${status.label} · ${filing.action.label}`}
+      disabled={disabled}
+      onClick={filing.action.run}
+      className={cn(
+        "focus-visible:ring-node-ring absolute z-10 grid size-4 cursor-pointer place-items-center rounded-[5px] bg-black/60 outline-none transition-colors hover:bg-black/85 focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-2.5 [&_svg]:stroke-[2.4]",
+        className,
+      )}
+    >
+      <Icon aria-hidden="true" />
+    </button>
   );
 }
 
@@ -343,27 +301,18 @@ export function RefStrip({
                       empty && "ring-foreground/12 bg-transparent ring-[1.5px] ring-inset",
                     )}
                   >
-                    {filing ? (
-                      <RefFilingMenu
-                        filing={filing}
-                        name={item.label}
-                        disabled={disabled}
-                        onLocate={() => locate(item.id)}
-                        onRemove={unlink}
-                      >
-                        <RefThumb source={item} />
-                      </RefFilingMenu>
-                    ) : (
-                      <motion.button
-                        type="button"
-                        whileTap={TAP}
-                        title={`${item.label}${note}\n点击定位到节点`}
-                        aria-label={`引用：${item.label}，点击定位到节点`}
-                        onClick={() => locate(item.id)}
-                        className={cn("size-full outline-none", !item.used && "opacity-40")}
-                      >
-                        <RefThumb source={item} />
-                      </motion.button>
+                    <motion.button
+                      type="button"
+                      whileTap={TAP}
+                      title={`${item.label}${note}\n点击定位到节点`}
+                      aria-label={`引用：${item.label}，点击定位到节点`}
+                      onClick={() => locate(item.id)}
+                      className={cn("size-full outline-none", !item.used && "opacity-40")}
+                    >
+                      <RefThumb source={item} />
+                    </motion.button>
+                    {filing && (
+                      <RefFilingBadge filing={filing} name={item.label} disabled={disabled} />
                     )}
                     <Badge className="pointer-events-none top-[3px] left-[3px]">
                       <Link2 />
@@ -418,18 +367,8 @@ export function RefStrip({
                     title={`${name}（手动添加）`}
                     className={TILE}
                   >
-                    {filing ? (
-                      <RefFilingMenu
-                        filing={filing}
-                        name={name}
-                        disabled={disabled}
-                        onRemove={remove}
-                      >
-                        {thumb}
-                      </RefFilingMenu>
-                    ) : (
-                      thumb
-                    )}
+                    {thumb}
+                    {filing && <RefFilingBadge filing={filing} name={name} disabled={disabled} />}
                     <RemoveButton label="移除这份素材" disabled={disabled} onClick={remove} />
                   </motion.span>
                 )}
