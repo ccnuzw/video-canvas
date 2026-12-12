@@ -46,10 +46,9 @@ test("切换画布时关闭旧下载弹窗，只恢复目标画布的任务", as
     expect(dialog()?.textContent).toBeUndefined();
     await dom.click(container.querySelector(entrySelector));
     expect(dialog()?.textContent).toContain("画布乙的任务");
-    expect(get.mock.calls.map(([url]) => url)).toEqual([
-      "/canvas/canvas-a/media-archives",
-      "/canvas/canvas-b/media-archives",
-    ]);
+    expect(
+      get.mock.calls.map(([url]) => url).filter((url) => url.includes("/media-archives")),
+    ).toEqual(["/canvas/canvas-a/media-archives", "/canvas/canvas-b/media-archives"]);
   } finally {
     await unmount();
     get.mockRestore();

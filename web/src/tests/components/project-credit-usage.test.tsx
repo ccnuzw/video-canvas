@@ -22,11 +22,9 @@ test("积分消耗按类型筛选，保留总额并区分历史覆盖和空数�
   const view = await dom.mount(<ProjectCreditUsagePill scope="drama" projectId="project" />);
   try {
     const trigger = view.container.querySelector<HTMLButtonElement>("button");
-    expect(trigger?.getAttribute("aria-label")).toBe("全剧已核实 100 积分");
-    const verified = [...(trigger?.querySelectorAll("span") ?? [])].find(
-      (element) => element.textContent?.trim() === "已核实",
-    );
-    expect(verified?.classList.contains("max-lg:hidden")).toBe(false);
+    expect(trigger?.getAttribute("aria-label")).toBe("全剧消耗 100 积分");
+    expect(trigger?.textContent?.trim()).toBe("100积分");
+    expect(trigger?.textContent).not.toMatch(/已核实|已消耗/);
     await dom.click(trigger);
     const panel = document.querySelector('[data-slot="popover-content"]');
     expect(panel?.classList.contains("drama-theme")).toBe(true);
@@ -227,8 +225,9 @@ test("协作积分切换保留明细和分类，忽略未选口径的迟到响�
   const switcher = () => container.querySelector('[aria-label^="切换到"]');
   try {
     await dom.act(() => root.render(component("owner")));
-    expect(trigger()?.getAttribute("aria-label")).toBe("画布总消耗（已核实） 75 积分");
-    expect(trigger()?.textContent).toMatch(/已核实\s*75/);
+    expect(trigger()?.getAttribute("aria-label")).toBe("画布总消耗 75 积分");
+    expect(trigger()?.textContent?.trim()).toBe("75积分");
+    expect(trigger()?.textContent).not.toMatch(/已核实|已消耗/);
     expect(trigger()?.querySelector(".lucide-chart-no-axes-column-increasing")).not.toBeNull();
     await dom.click(trigger());
     /** Base UI 将弹窗的初次聚焦安排到下一帧。 */
@@ -253,11 +252,12 @@ test("协作积分切换保留明细和分类，忽略未选口径的迟到响�
     expect(document.activeElement).toBe(switcher());
     await dom.click(switcher());
     await dom.act(() => personal.resolve());
-    expect(trigger()?.getAttribute("aria-label")).toBe("画布总消耗（已核实） 75 积分");
+    expect(trigger()?.getAttribute("aria-label")).toBe("画布总消耗 75 积分");
     delayPersonal = false;
     await dom.click(switcher());
-    expect(trigger()?.getAttribute("aria-label")).toBe("我在本画布的积分消耗（已核实） 70 积分");
-    expect(trigger()?.textContent).toMatch(/已核实\s*70/);
+    expect(trigger()?.getAttribute("aria-label")).toBe("我在本画布的积分消耗 70 积分");
+    expect(trigger()?.textContent?.trim()).toBe("70积分");
+    expect(trigger()?.textContent).not.toMatch(/已核实|已消耗/);
     expect(document.querySelector('button[role="tab"][aria-selected="true"]')?.textContent).toBe(
       "视频",
     );
@@ -271,7 +271,7 @@ test("协作积分切换保留明细和分类，忽略未选口径的迟到响�
     expect(request.mock.calls.at(-1)?.[1]).toEqual({ view: "personal" });
     await dom.act(() => nextAccount.resolve());
     expect(trigger()?.getAttribute("aria-label")).toBe("我在本画布的积分消耗 0 积分");
-    expect(trigger()?.textContent).not.toContain("已核实");
+    expect(trigger()?.textContent).not.toMatch(/已核实|已消耗/);
   } finally {
     personal.resolve();
     nextAccount.resolve();
