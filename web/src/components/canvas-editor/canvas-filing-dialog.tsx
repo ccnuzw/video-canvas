@@ -12,7 +12,9 @@ export type CanvasFilingRequest = {
   channel?: string;
   modelKey?: string;
   skipped?: string[];
-  onAccepted?: () => void;
+  /** 提交后留在结果页，查看进度由用户主动触发。 */
+  keepResultOpen?: boolean;
+  onAccepted?: (batch: FilingBatch) => void;
 };
 
 /** 打开画布选图后复用真人库的预检、提交和备案记录。 */

@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Link2, Loader2, Music2, Play, Plus, Upload, X } from "lucide-react";
+import {
+  Check,
+  CircleAlert,
+  Clock,
+  Link2,
+  Loader2,
+  Music2,
+  Play,
+  Plus,
+  ScanFace,
+  Upload,
+  X,
+} from "lucide-react";
 
 import { uploadAsset } from "@/api/asset";
 import type { AssetDto } from "@/api/asset/type";
@@ -18,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLocateNode } from "@/components/canvas-editor/use-focus-node";
+import { HumanPickerDialog } from "@/components/virtual-human/human-picker-dialog";
 import { DURATION, EASE_OUT, SPRING, TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { ParamAsset } from "@/types";
@@ -55,6 +68,60 @@ const ACCEPT: Record<RefKind, string> = { image: "image/*", video: "video/*", au
 
 const TILE =
   "relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-md bg-foreground/8 outline-none ring-1 ring-chrome-border transition-[box-shadow,opacity] duration-120 focus-visible:ring-2 focus-visible:ring-node-ring";
+
+/** 当前参考图的备案状态和单图操作。 */
+type RefFiling = {
+  /** 缩略图状态；普通未备案参考图不显示徽标。 */
+  status?: { label: string; tone: "ready" | "pending" | "attention" };
+  /** 开始备案或查看已有记录。 */
+  action?: { label: string; run: () => void };
+};
+
+/**
+ * 缩略图右下角的备案状态角标。需要处理的状态带备案操作时是个按钮，点它直接进备案
+ * （备案这张图 / 查看备案记录）；已备案等没有操作的只是标记。点缩略图本身仍是定位到节点。
+ */
+function RefFilingBadge({
+  filing,
+  name,
+  disabled,
+}: {
+  filing: RefFiling;
+  name: string;
+  disabled?: boolean;
+}) {
+  const status = filing.status;
+  if (!status) return null;
+  const Icon = status.tone === "ready" ? Check : status.tone === "pending" ? Clock : CircleAlert;
+  const className = cn(
+    "right-[3px] bottom-[3px] bg-popover text-popover-foreground",
+    status.tone === "pending" && "text-status-running",
+    status.tone === "attention" && "text-status-warning",
+  );
+  if (!filing.action)
+    return (
+      <Badge className={cn("pointer-events-none", className)}>
+        <span title={status.label} className="contents">
+          <Icon aria-hidden="true" />
+        </span>
+      </Badge>
+    );
+  return (
+    <button
+      type="button"
+      aria-label={`${name}：${filing.action.label}`}
+      title={`${status.label} · ${filing.action.label}`}
+      disabled={disabled}
+      onClick={filing.action.run}
+      className={cn(
+        "focus-visible:ring-node-ring absolute z-10 grid size-4 cursor-pointer place-items-center rounded-[5px] bg-black/60 outline-none transition-colors hover:bg-black/85 focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-2.5 [&_svg]:stroke-[2.4]",
+        className,
+      )}
+    >
+      <Icon aria-hidden="true" />
+    </button>
+  );
+}
 
 /** 缩略图右上角的 ×：连线来的是断开连线，手动上传的是移除素材 */
 function RemoveButton({
@@ -114,6 +181,9 @@ export function RefStrip({
   errors,
   notices = [],
   referencePrompt,
+  menuActions,
+  humanPicker,
+  filingItems,
   disabled,
 }: {
   items: RefItem[];
@@ -136,6 +206,12 @@ export function RefStrip({
   /** 非阻断提示：角色卡的声音未生效、参考图被截断等，提交照常进行 */
   notices?: string[];
   referencePrompt?: { action: string; hint: string };
+  menuActions?: ReactNode;
+  humanPicker?: {
+    channel?: string;
+    onConfirm: (assets: AssetDto[]) => void;
+  };
+  filingItems?: ReadonlyMap<string, RefFiling>;
   disabled?: boolean;
 }) {
   const refs = usePromptRefs();
@@ -146,6 +222,7 @@ export function RefStrip({
   const [choices, setChoices] = useState<RefSource[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [humanPickerOpen, setHumanPickerOpen] = useState(false);
   const voices = useOfficialVoices();
 
   // 新连上的素材排在最后，滚到能看见它
@@ -197,6 +274,11 @@ export function RefStrip({
       >
         <AnimatePresence initial={false}>
           {items.map((item) => {
+            const filing = filingItems?.get(`source:${item.id}`);
+            const unlink = () => {
+              refs?.setHighlight(null);
+              onUnlink(item.id);
+            };
             const lit = refs?.highlight === item.id;
             const empty = item.kind === "script" ? !item.text?.trim() : !item.src;
             const note =
@@ -229,6 +311,9 @@ export function RefStrip({
                     >
                       <RefThumb source={item} />
                     </motion.button>
+                    {filing && (
+                      <RefFilingBadge filing={filing} name={item.label} disabled={disabled} />
+                    )}
                     <Badge className="pointer-events-none top-[3px] left-[3px]">
                       <Link2 />
                     </Badge>
@@ -240,10 +325,7 @@ export function RefStrip({
                     <RemoveButton
                       label={`断开「${item.label}」的引用`}
                       disabled={disabled}
-                      onClick={() => {
-                        refs?.setHighlight(null);
-                        onUnlink(item.id);
-                      }}
+                      onClick={unlink}
                     />
                   </motion.span>
                 )}
@@ -252,6 +334,20 @@ export function RefStrip({
           })}
           {manual.map((ref) => {
             const name = ref.asset?.fileName ?? `素材 #${ref.assetId}`;
+            const filing =
+              ref.key === "images" ? filingItems?.get(`asset:${ref.assetId}`) : undefined;
+            const remove = () => onRemoveManual(ref.key, ref.assetId);
+            const thumb = (
+              <RefThumb
+                source={{
+                  id: ref.assetId,
+                  kind: ref.asset?.mediaType ?? "image",
+                  label: name,
+                  src: ref.asset?.url,
+                  mediaType: ref.asset?.mediaType,
+                }}
+              />
+            );
             return (
               <RefPeek
                 key={`${ref.key}:${ref.assetId}`}
@@ -271,20 +367,9 @@ export function RefStrip({
                     title={`${name}（手动添加）`}
                     className={TILE}
                   >
-                    <RefThumb
-                      source={{
-                        id: ref.assetId,
-                        kind: ref.asset?.mediaType ?? "image",
-                        label: ref.asset?.fileName ?? "",
-                        src: ref.asset?.url,
-                        mediaType: ref.asset?.mediaType,
-                      }}
-                    />
-                    <RemoveButton
-                      label="移除这份素材"
-                      disabled={disabled}
-                      onClick={() => onRemoveManual(ref.key, ref.assetId)}
-                    />
+                    {thumb}
+                    {filing && <RefFilingBadge filing={filing} name={name} disabled={disabled} />}
+                    <RemoveButton label="移除这份素材" disabled={disabled} onClick={remove} />
                   </motion.span>
                 )}
               </RefPeek>
@@ -331,6 +416,15 @@ export function RefStrip({
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
+            {humanPicker && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setHumanPickerOpen(true)}>
+                  <ScanFace />
+                  从真人库选择
+                </DropdownMenuItem>
+              </>
+            )}
             {officialVoice && (
               <>
                 <DropdownMenuSeparator />
@@ -361,6 +455,7 @@ export function RefStrip({
                 </DropdownMenuItem>
               </>
             )}
+            {menuActions}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -377,6 +472,15 @@ export function RefStrip({
           if (file) void upload(file);
         }}
       />
+      {humanPicker && (
+        <HumanPickerDialog
+          open={humanPickerOpen}
+          channel={humanPicker.channel}
+          pickImage
+          onOpenChange={setHumanPickerOpen}
+          onConfirm={humanPicker.onConfirm}
+        />
+      )}
       {messages.length > 0 && <p className="text-destructive text-xs">{messages[0]}</p>}
       {referencePrompt && <p className="text-muted-foreground text-xs">{referencePrompt.hint}</p>}
       {notices.map((notice) => (

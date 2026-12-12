@@ -1,5 +1,11 @@
 import { useCallback, useEffect } from "react";
-import { useVideoFiling, VideoFiling } from "./video-filing";
+import {
+  NO_VIDEO_FILING,
+  useVideoFiling,
+  useVideoRefFiling,
+  VideoFiling,
+  type VideoFilingState,
+} from "./video-filing";
 import { ChevronDown } from "lucide-react";
 import { Position, useReactFlow } from "@xyflow/react";
 import { toast } from "sonner";
@@ -173,6 +179,7 @@ export function TaskPromptPanel({
   width,
   className,
   secondarySubmit,
+  filing = NO_VIDEO_FILING,
 }: {
   vm: TaskNodeModel;
   data: CanvasNodeData;
@@ -183,16 +190,14 @@ export function TaskPromptPanel({
   className?: string;
   /** 发送键旁边的第二种生成（角色卡的「生成（含音色）」） */
   secondarySubmit?: SecondarySubmit;
+  /** 视频参考图的备案检查结果，由节点持有（标题行徽标也要用）；没有就当没开启 */
+  filing?: VideoFilingState;
 }) {
   const { promptEditing } = useNodeExtensions();
   const canvasId = useCurrentCanvasId();
   const generation = useCanvasGeneration();
   const filedReferences = data.filedImageRefs ?? [];
-  const filing = useVideoFiling(
-    kind === "video" ? vm.modelKey : undefined,
-    vm.filingImages,
-    filedReferences,
-  );
+  const refFiling = useVideoRefFiling(vm, filing, filedReferences, kind === "video");
   const meta = NODE_META.get(kind);
   // 连着图片 / 视频 / 音频节点，或手动加过参考素材，就算有参考素材（文本不算）
   const hasRefs =
@@ -373,11 +378,31 @@ export function TaskPromptPanel({
           errors={REF_KEYS.flatMap((ref) => (vm.errors[ref.key] ? [vm.errors[ref.key]] : []))}
           notices={vm.bindings.notices}
           referencePrompt={referencePrompt}
+          humanPicker={
+            kind === "video" && filing.check?.supported
+              ? {
+                  channel: filing.check.channel,
+                  onConfirm: (assets) => {
+                    const asset = assets[0];
+                    if (!asset) return;
+                    if (vm.op !== "omni" && vm.caps?.ops?.includes("omni")) vm.setOp("omni");
+                    vm.addRef(
+                      "images",
+                      asset.id,
+                      {
+                        url: asset.url,
+                        fileName: asset.fileName ?? "真人图片",
+                        mediaType: "image",
+                      },
+                      true,
+                    );
+                  },
+                }
+              : undefined
+          }
+          filingItems={refFiling}
           disabled={locked}
         />
-        {kind === "video" && (
-          <VideoFiling vm={vm} required={filedReferences} filing={filing} disabled={locked} />
-        )}
       </NodePromptInput>
       <SwitchModelDialog vm={vm} />
     </>
@@ -403,6 +428,13 @@ function MediaTaskNode({
   const { getNode, updateNodeData } = useReactFlow<CanvasNode>();
   const generation = useTaskGeneration(id, kind);
   const vm = useTaskNode(id, data, kind, generation);
+  // 参考图备案检查：只在选中的视频节点上跑，免得画布上每个视频节点都发请求；
+  // 结果给标题行徽标和下方生成面板共用
+  const filing = useVideoFiling(
+    kind === "video" && selected ? vm.modelKey : undefined,
+    vm.filingImages,
+    data.filedImageRefs ?? [],
+  );
   const meta = NODE_META.get(kind);
   const PlaceholderIcon = meta?.placeholderIcon;
   const KindIcon = meta?.icon;
@@ -514,14 +546,14 @@ function MediaTaskNode({
         onRename={(label) => updateNodeData(id, { label })}
         icon={KindIcon ? <KindIcon /> : undefined}
         titleSuffix={
-          kind === "image" &&
-          view.phase === "done" &&
-          data.assetId && (
+          kind === "image" && view.phase === "done" && data.assetId ? (
             <ImageFilingBadge
               assetId={data.assetId}
               shortSide={Math.min(frame.width, frame.height)}
             />
-          )
+          ) : kind === "video" && selected ? (
+            <VideoFiling vm={vm} filing={filing} disabled={vm.running || vm.submitting} />
+          ) : undefined
         }
         status={
           trimEncoding ? (
@@ -565,7 +597,14 @@ function MediaTaskNode({
         {selected && !dragSelected && !uploading && !uploadFailed && (
           <NodeOverlays key="overlays" id={id} data={data}>
             {(width) => (
-              <TaskPromptPanel vm={vm} data={data} kind={kind} nodeId={id} width={width} />
+              <TaskPromptPanel
+                vm={vm}
+                data={data}
+                kind={kind}
+                nodeId={id}
+                width={width}
+                filing={filing}
+              />
             )}
           </NodeOverlays>
         )}
@@ -580,6 +619,7 @@ function MediaTaskNode({
               nodeId={id}
               width={width}
               className={PROMPT_DIALOG_PANEL_CLASS}
+              filing={filing}
             />
           )}
         </PromptEditDialog>

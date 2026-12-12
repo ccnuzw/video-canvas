@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>连镜 · 视频参考图备案原型</title>
+<style>
+  :root{color-scheme:light;--canvas:oklch(.975 0 0);--dot:oklch(0 0 0/.16);--panel:oklch(1 0 0);--ink:oklch(.145 0 0);--primary:oklch(.205 0 0);--white:oklch(.985 0 0);--muted:oklch(.556 0 0);--soft:oklch(.97 0 0);--line:oklch(.922 0 0);--chrome:oklch(1 0 0/.82);--chrome-border:oklch(0 0 0/.08);--near:oklch(0 0 0/.06);--far:oklch(0 0 0/.18);--warn:oklch(.7 .16 70);--warn-ink:oklch(.62 .16 55);--run:oklch(.58 .15 250);--red:oklch(.577 .245 27.325);--ease:cubic-bezier(.2,0,0,1);--fast:120ms;--base:180ms;--exit:126ms;--slow:240ms;--slow-exit:168ms}
+  *{box-sizing:border-box} body{margin:0;color:var(--ink);background:var(--canvas);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif} button,select,textarea,input{font:inherit;color:inherit} button{border:0;cursor:pointer;background:none;touch-action:manipulation;transition:background var(--fast) var(--ease),transform var(--fast) var(--ease)} button:active:not(:disabled){transform:scale(.96)} button:disabled{cursor:not-allowed} :focus-visible{outline:2px solid var(--run);outline-offset:3px} [hidden]{display:none!important} h1,h2,p{margin:0} .symbol{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle} .art{width:100%;height:100%;display:block} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px clamp(16px,4vw,54px);background:var(--panel);border-bottom:1px solid var(--line)} .brand{display:flex;align-items:center;gap:11px;white-space:nowrap}.brand-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--primary);color:var(--white)} .brand strong{font-size:15px;letter-spacing:.02em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.12em}.scenes,.tabs{align-items:center;display:inline-flex;gap:2px;background:var(--soft);padding:3px;border-radius:999px}.scenes button,.tabs button{white-space:nowrap;padding:6px 12px;border-radius:999px;color:var(--muted);font-size:12px}.scenes [aria-pressed=true],.tabs [aria-pressed=true]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 4px var(--near)} .controls{display:flex;align-items:center;gap:9px}.simulation{font-size:11px;color:var(--muted);white-space:nowrap}
+  .stage{min-height:calc(100svh - 65px);padding:27px clamp(16px,4vw,54px) 34px;background:radial-gradient(var(--dot) 1px,transparent 1px) 0 0 / 19px 19px,var(--canvas)} .board{max-width:1180px;margin:auto}.board-meta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}.board-meta strong{color:var(--ink);font-weight:600}.diagram{display:grid;grid-template-columns:minmax(140px,235px) minmax(145px,1fr) minmax(260px,3.6fr);align-items:center;margin:13px 0 16px}.canvas-node{min-width:0;position:relative}.node-title{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px;font-weight:600}.node-title .symbol{width:13px;height:13px}.node-frame{aspect-ratio:1.73;border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px var(--near)} .video-node{width:min(100%,267px);margin-inline:auto}.video-node .node-frame{border-color:var(--primary);display:grid;place-items:center;box-shadow:0 7px 19px var(--near)}.node-placeholder{display:grid;justify-items:center;gap:5px;font-size:11px;color:var(--muted)}.node-placeholder .symbol{width:22px;height:22px}.wire{position:relative;height:65px;width:calc(100% + max(0px,(100vw - 880px) * .19));z-index:1;pointer-events:none;overflow:visible}.wire path{stroke:var(--warn-ink);stroke-width:1;fill:none;vector-effect:non-scaling-stroke;opacity:.63}.port{position:absolute;z-index:2;top:calc(50% + 10px);transform:translateY(-50%);width:17px;height:17px;display:grid;place-items:center;border:1px solid var(--line);border-radius:100%;background:var(--panel);color:var(--muted);font-size:13px}.output{right:-9px}.input{left:-9px}
+  .composer{position:relative;width:min(100%,758px);margin-left:auto;margin-right:clamp(0px,1.5vw,20px);background:var(--panel);border:1px solid var(--line);border-radius:25px;box-shadow:0 8px 18px var(--near),0 24px 55px -25px var(--far);padding:17px 19px 13px}.composer-top,.toolbar,.ref-heading,.summary,.dialog-head,.dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}.composer-top{margin-bottom:15px}.ref-heading{justify-content:flex-start;font-size:13px;font-weight:650;margin-bottom:8px}.count{font-size:11px;font-weight:600;color:var(--muted);background:var(--soft);border-radius:999px;padding:0 7px}.rail{display:flex;gap:10px;overflow:auto;padding:3px 3px 5px;margin:-3px -3px 0;scrollbar-width:thin}.tile{position:relative;display:block;flex:0 0 64px;width:64px;height:64px;padding:0;border-radius:13px;overflow:hidden;box-shadow:0 0 0 1px var(--chrome-border)} .tile:hover{box-shadow:0 0 0 1px var(--muted)} .tile .art{object-fit:cover}.tile.add{display:grid;place-items:center;background:var(--soft);color:var(--muted);box-shadow:none;border:1px dashed var(--line);font-size:24px}.tile.add:hover{background:var(--line)} .source-mark,.badge{display:grid;place-items:center;position:absolute;width:20px;height:20px;border-radius:999px}.source-mark{color:var(--white);background:oklch(0 0 0/.62);top:4px;left:4px}.source-mark .symbol,.badge .symbol{width:12px;height:12px}.badge{right:4px;bottom:4px;background:var(--panel);color:var(--muted);box-shadow:0 1px 3px var(--far)}.badge.warn{background:color-mix(in oklch,var(--warn) 17%,var(--panel));color:var(--warn-ink)}.badge.pending{color:var(--run)}.badge.failed{color:var(--red)}
+  .summary{margin-top:9px;min-height:40px;background:color-mix(in oklch,var(--warn) 10%,var(--panel));border-radius:11px;padding:4px 6px 4px 11px;font-size:12px;animation:fade var(--base) var(--ease)}.summary.neutral{background:var(--soft)}.summary-label,.icon-label{display:inline-flex;align-items:center;gap:8px;min-width:0}.summary-label .symbol{color:var(--warn-ink)}.summary.neutral .symbol{color:var(--run)}.summary-action{background:var(--panel);font-weight:650;border:1px solid var(--chrome-border);flex:none;padding:4px 10px;min-height:30px;border-radius:999px}.summary-action:hover{background:var(--soft)} .prompt{display:block;width:100%;height:100px;margin:13px 0 8px;padding:4px 0;border:0;background:transparent;resize:vertical;min-height:74px;max-height:180px;line-height:1.7;outline-offset:2px}.prompt::placeholder{color:var(--muted)}.toolbar{border-top:1px solid var(--soft);padding-top:10px}.toolbar-left,.toolbar-right{display:flex;align-items:center;gap:8px;min-width:0}.chip,.ghost,.primary,.icon-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 11px;border-radius:999px;white-space:nowrap;font-size:12px}.chip:hover,.ghost:hover,.icon-button:hover{background:var(--soft)}.chip{padding-inline:8px}.chip .symbol{width:12px;height:12px;color:var(--muted)}.model-dot{width:12px;height:12px;border-radius:5px;background:var(--run);transform:rotate(-25deg)} .credit{font-size:12px;color:var(--muted);white-space:nowrap}.generate{display:grid;place-items:center;border-radius:50%;width:38px;height:38px;background:var(--primary);color:var(--white)}.generate:disabled{background:var(--line);color:var(--muted)}.generate .symbol{width:20px;height:20px}.primary{background:var(--primary);color:var(--white);font-weight:650;padding-inline:15px}.primary:disabled{background:var(--line);color:var(--muted)} .primary:hover:not(:disabled){background:var(--ink)}
+  .filing-entry{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:25px;margin-left:1px;padding:2px 4px;border-radius:999px;color:var(--warn-ink)}.filing-entry:hover{background:color-mix(in oklch,var(--warn) 12%,var(--panel))}.filing-entry .symbol{width:15px;height:15px}.filing-count{display:grid;place-items:center;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:color-mix(in oklch,var(--warn) 18%,var(--panel));font-size:10px;line-height:1;font-weight:700}
+  .popover{z-index:4;position:absolute;width:min(226px,calc(100% - 24px));background:var(--chrome);backdrop-filter:blur(18px);border:1px solid var(--chrome-border);border-radius:15px;padding:5px;box-shadow:0 8px 25px var(--far);transform-origin:top left}.popover:not([hidden]){animation:enter var(--base) var(--ease)}.popover.leaving{pointer-events:none;animation:enter var(--exit) var(--ease) reverse both}.popover button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;border-radius:9px;padding:6px 8px;text-align:left;font-size:12px}.popover button:hover{background:var(--soft)}.popover button:disabled{color:var(--muted)}.popover .menu-heading{padding:5px 8px 7px;border-bottom:1px solid var(--line);margin-bottom:3px}.menu-heading strong,.menu-heading small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.menu-heading small{color:var(--muted);font-size:11px}.switch{margin-left:auto;width:24px;height:14px;background:var(--line);border-radius:999px;flex:none;padding:2px}.switch:before{content:"";display:block;width:10px;height:10px;border-radius:50%;background:var(--panel)} [aria-checked=true] .switch{background:var(--primary)} [aria-checked=true] .switch:before{transform:translateX(10px)}
+  dialog{width:min(560px,calc(100% - 32px));max-height:88svh;border:1px solid var(--chrome-border);border-radius:20px;color:var(--ink);background:var(--chrome);backdrop-filter:blur(22px);box-shadow:0 20px 56px var(--far);padding:0} dialog::backdrop{background:oklch(0 0 0/.2)} dialog[open]{animation:sheet var(--slow) var(--ease)} dialog.leaving{pointer-events:none;animation:sheet var(--slow-exit) var(--ease) reverse both} dialog.leaving::backdrop{animation:fade var(--slow-exit) var(--ease) reverse both}.dialog-shell{display:flex;flex-direction:column;max-height:min(88svh,690px)} .dialog-head{padding:17px 20px 11px}.dialog-head h2{font-size:18px;letter-spacing:-.025em}.close{width:34px;padding:0}.dialog-content{overflow:auto;padding:0 20px 12px;min-height:0}.dialog-foot{border-top:1px solid var(--line);padding:12px 20px;color:var(--muted);font-size:12px}.manager-bar{display:flex;justify-content:space-between;align-items:center;gap:9px;margin:3px 0 11px}.channel{font-size:11px;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.channel .symbol{width:13px;height:13px}.item{display:flex;align-items:center;gap:10px;min-height:60px;padding:7px 5px;border-top:1px solid var(--line)} .item input{accent-color:var(--primary);width:16px;height:16px;flex:none}.item .spacer{width:24px;flex:none}.item .art{width:42px;height:42px;border-radius:8px;flex:none}.item-name{flex:1;min-width:0}.item-name strong,.item-name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item-name strong{font-size:13px}.item-name span{font-size:11px;color:var(--muted)}.item-name .warn-text{color:var(--warn-ink)}.item-name .pending-text{color:var(--run)}.item-name .failed-text{color:var(--red)}.item .ghost{background:var(--soft);padding-inline:9px}.item .ghost:hover{background:var(--line)}
+  .field{display:grid;gap:6px;margin:14px 0;font-size:12px;font-weight:600}.field select,.field input{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 10px;width:100%}.quiet{color:var(--muted);font-size:12px}.empty{padding:24px 0;text-align:center;color:var(--muted)}.record-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px} details{color:var(--muted);font-size:12px;padding:9px 0} details summary{cursor:pointer} .toast{position:fixed;z-index:10;right:22px;bottom:20px;max-width:calc(100% - 44px);padding:10px 15px;border-radius:999px;background:var(--primary);color:var(--white);box-shadow:0 6px 20px var(--far);font-size:12px;animation:fade var(--base) var(--ease)}
+  @keyframes enter{from{opacity:0;transform:translateY(4px) scale(.96)}to{opacity:1;transform:none}}@keyframes sheet{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes fade{from{opacity:0}to{opacity:1}}
+  @media(max-width:800px){.composer{margin-right:0}.wire{width:calc(100% + 30px)}}
+  @media(min-width:571px){.diagram{grid-template-columns:minmax(140px,235px) minmax(48px,1fr) minmax(205px,267px);max-width:825px}.wire{width:100%}}
+  @media(max-width:570px){.top{flex-wrap:wrap;gap:9px;padding-block:10px}.controls{width:100%;justify-content:space-between}.scenes button{padding-inline:8px}.stage{padding:14px 12px 22px}.diagram{grid-template-columns:1fr .35fr 1fr;margin-top:8px}.video-node{width:100%}.wire{width:100%}.node-frame{border-radius:9px}.composer{padding:12px;border-radius:19px}.composer-top{margin-bottom:12px}.tabs button{padding-inline:9px}.toolbar-left{gap:0;flex-wrap:wrap}.chip{padding-inline:4px}.params-extra{display:none}.toolbar-right{gap:5px}.summary{font-size:11px}.summary-label{gap:5px}dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0}.dialog-head,.dialog-content,.dialog-foot{padding-inline:15px}}
+  @media(prefers-reduced-motion:reduce){*,*::before{transition-property:background!important} .popover:not([hidden]),dialog[open]{animation-name:fade}.popover.leaving,dialog.leaving{animation-name:fade}button:active:not(:disabled){transform:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#bbc9d0"/><stop offset="1" stop-color="#768a92"/></linearGradient>
+    <linearGradient id="peach" x2="1" y2="1"><stop stop-color="#e4c5ac"/><stop offset="1" stop-color="#967c79"/></linearGradient>
+    <linearGradient id="sage" x2="1" y2="1"><stop stop-color="#bac2aa"/><stop offset="1" stop-color="#687965"/></linearGradient>
+    <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#acbcc9"/><stop offset=".65" stop-color="#dfa899"/><stop offset="1" stop-color="#7b7c85"/></linearGradient>
+  </defs>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 .5l3.5-3.5a4 4 0 0 0-5.6-5.7l-2 2m2.1 4.7a4 4 0 0 0-6-.5L4.5 14a4 4 0 0 0 5.6 5.7l2-2"/></symbol>
+  <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-4 4 3 4-5 5 5"/></symbol>
+  <symbol id="video" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="file-check" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/><path d="M13 3v7h7m-12 5 2.5 2.5L16 13"/></symbol>
+  <symbol id="face" viewBox="0 0 24 24"><path d="M8 3H6a3 3 0 0 0-3 3v2m13-5h2a3 3 0 0 1 3 3v2M3 16v2a3 3 0 0 0 3 3h2m13-5v2a3 3 0 0 1-3 3h-2M9 10h.01M15 10h.01M9 14q3 3 6 0"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m3 9 9-5 9 5-9 5-9-5zm0 4 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+  <symbol id="art-a" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><path fill="url(#blue)" d="M0 0h100v100H0z"/><path fill="#e3ddd0" opacity=".65" d="M8 0h23v100H8zM73 0h19v100H73z"/><path fill="#556d78" opacity=".4" d="M0 72 100 36v64H0z"/><path fill="#dce0df" d="M7 100c2-15 10-24 27-29l14-7 14 2 12 7q20 5 25 27z"/><path fill="#abb5b8" d="M28 100 21 79l14-8 13 17-3 12m28 0 6-23-13-6-11 17 4 12"/><path fill="#c78e76" d="m43 58-3 14 12 9 11-10-2-14"/><path fill="#e0a98b" d="M31 38q-1-20 22-22 21 0 21 24l-3 17q-5 12-17 15-13-2-20-14z"/><path fill="#242a2d" d="M31 51q-11-15-1-28 1-8 13-12 11-7 25 1 13 4 12 21l-7 15-2-14-8-7-10 4-14-3-4 17z"/><path fill="none" stroke="#593e39" stroke-width="1.3" d="M40 43q4-3 8 0m11 0q4-3 8 0M49 59q4 2 8-1"/><path fill="#333039" d="M45 46a1 1 0 1 0 0 2 1 1 0 1 0 0-2m18 0a1 1 0 1 0 0 2 1 1 0 1 0 0-2"/></symbol>
+  <symbol id="art-b" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><path fill="url(#peach)" d="M0 0h100v100H0z"/><circle cx="77" cy="24" r="25" fill="#ecd0a9" opacity=".65"/><path fill="#594040" d="M29 45q-4-33 24-34 30 1 24 33l6 39-59 3z"/><path fill="#785868" d="M7 100q4-16 22-23l14-7h16l15 8q13 5 19 22z"/><path fill="#bf8674" d="m44 58-4 17 12 9 11-9-3-18z"/><path fill="#e6ac92" d="M34 40q1-16 17-20 18 2 20 18l-3 16q-5 15-16 17-13-3-17-15z"/><path fill="#493538" d="M31 39q-5-30 23-27 25 1 23 28l-7 9-2-14q-13-3-18-11-1 10-17 16l2 12z"/><path fill="none" stroke="#6d4847" stroke-width="1.4" d="M39 43q4-2 8 0m11 0q4-2 8 0M48 59q4 2 8 0"/><circle cx="34" cy="54" r="2" fill="#ebcc97"/><circle cx="69" cy="54" r="2" fill="#ebcc97"/></symbol>
+  <symbol id="art-c" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><path fill="url(#sage)" d="M0 0h100v100H0z"/><path fill="#d5cfb1" opacity=".55" d="M0 65 74 0h22L0 96z"/><path fill="#586153" d="M8 100q5-21 32-28l24-1q24 7 29 29z"/><path fill="#9f6e5b" d="m43 55-2 17 12 9 14-8-6-17z"/><path fill="#be896e" d="M33 41q-1-20 19-22 23-1 22 24l-4 14q-6 11-15 13-13-2-18-13z"/><path fill="#373936" d="M32 51 26 39q-4-30 23-30 18-2 23 12 12 13 0 25l-6-16q-15 8-29 4l1 15z"/><path fill="none" stroke="#403633" stroke-width="1.4" d="M39 43h10v7H39zm15 0h10v7H54zm-5 2h5m-6 14q4 2 8 0"/></symbol>
+  <symbol id="art-d" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><path fill="url(#dusk)" d="M0 0h100v100H0z"/><circle cx="62" cy="35" r="13" fill="#ecd0aa"/><path fill="#657581" d="M0 33h18v33h6V44h10v26h15v30H0zm100 2H86v21H72v-9H61v25H51v28h49z"/><path fill="#c3a69c" d="M49 67h8l29 33H17z"/><path fill="#4c5564" d="M0 52h21v15h10v11h13l-24 22H0zm100 4H79v12H68v10h-9l27 22h14z"/><path stroke="#e0c497" stroke-width="2" d="M8 63h4m9 11h4m62-11h4m-15 12h4m-36 19h13"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand"><span class="brand-icon" aria-hidden="true"><svg class="symbol"><use href="#link"/></svg></span><div><strong>视频参考图备案</strong><small>连镜 · 交互原型</small></div></div>
+  <div class="controls"><div class="scenes" aria-label="原型场景"><button data-scene="single" aria-pressed="false">单张待备案</button><button data-scene="mixed" aria-pressed="true">多张混合</button><button data-scene="ready" aria-pressed="false">全部就绪</button></div><span class="simulation">模拟数据</span></div>
+</header>
+<main class="stage">
+  <div class="board">
+    <div class="board-meta"><strong>画布</strong><span aria-hidden="true">/</span><span>镜头草稿</span></div>
+    <div class="diagram" aria-hidden="true">
+      <div class="canvas-node"><div class="node-title"><svg class="symbol"><use href="#image"/></svg>图片 3</div><div class="node-frame"><svg class="art"><use href="#art-a"/></svg></div><span class="port output">+</span></div>
+      <svg class="wire" viewBox="0 0 250 65" preserveAspectRatio="none"><path d="M0 43 C110 43 138 43 250 43"/></svg>
+      <div class="canvas-node video-node"><div class="node-title"><svg class="symbol"><use href="#video"/></svg>视频 2</div><span class="port input">+</span><div class="node-frame"><div class="node-placeholder"><svg class="symbol"><use href="#video"/></svg>视频预览</div></div></div>
+    </div>
+
+    <section class="composer" aria-label="视频生成面板">
+      <div class="composer-top"><div class="tabs" aria-label="当前生成方式"><button disabled>文生视频</button><button disabled>图生视频</button><button aria-pressed="true" data-act="mode">全能参考</button></div><button class="icon-button close" aria-label="放大生成面板" data-act="expand"><svg class="symbol"><use href="#expand"/></svg></button></div>
+      <div class="ref-heading"><span>参考素材</span><span class="count" id="ref-count">4</span><button class="filing-entry" id="filing-entry" data-act="summary" aria-label="打开待备案图片列表" hidden><svg class="symbol" aria-hidden="true"><use href="#file-check"/></svg><span class="filing-count" id="filing-count">0</span></button></div>
+      <div class="rail" id="rail" aria-label="参考素材"></div>
+      <span class="sr" id="announcement" role="status"></span>
+      <label class="sr" for="prompt">提示词</label><textarea class="prompt" id="prompt" placeholder="描述镜头怎么动、画面里发生什么。输入 @ 引用画布里的素材。"></textarea>
+      <div class="toolbar"><div class="toolbar-left"><button class="chip" data-act="model" aria-expanded="false"><span class="model-dot" aria-hidden="true"></span>seedance-2-0-mini<svg class="symbol"><use href="#chev"/></svg></button><span class="chip">16:9 · 480P · 4 秒<span class="params-extra">· 生成音频开</span></span></div><div class="toolbar-right"><span class="credit">✦ 12</span><button class="generate" id="generate" data-act="generate" aria-label="生成视频"><svg class="symbol"><use href="#arrow"/></svg></button></div></div>
+      <div class="popover" id="popover" hidden></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-shell">
+  <header class="dialog-head"><h2 id="dialog-title"></h2><button class="close icon-button" aria-label="关闭弹窗" data-act="close"><svg class="symbol"><use href="#close"/></svg></button></header>
+  <div class="dialog-content" id="dialog-content"></div><footer class="dialog-foot" id="dialog-foot"></footer>
+</div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+  const get = (id) => document.getElementById(id);
+  const icon = (name) => `<svg class="symbol" aria-hidden="true"><use href="#${name}"/></svg>`;
+  const art = (key) => `<svg class="art" aria-hidden="true"><use href="#art-${key}"/></svg>`;
+  const makeRef = (id, name, image, required, state, source = 'linked') => ({ id, name, image, required, source, states: { ark: state, plus: state === 'ordinary' ? 'ordinary' : 'missing' } });
+  const photos = () => [makeRef('a', '图片 3', 'a', true, 'missing'), makeRef('b', '图片 8', 'b', true, 'missing'), makeRef('c', '图片 5', 'c', true, 'ready'), makeRef('d', '街景', 'd', true, 'ready')];
+  const channels = { ark: '方舟', plus: 'BytePlus' };
+  const labels = { ordinary: '普通参考图', missing: '当前渠道待备案', pending: '备案中', failed: '备案失败', ready: '当前渠道已备案' };
+  let refs = photos(), channel = 'ark', popAnchor, menuCloseTimer, dialogCloseTimer, dialogOrigin, view, viewIds = [], managerTab = 'pending', managerSelection = new Set(), recordBack, enrollBack, toastTimer;
+  const stateOf = (ref) => ref.states[channel];
+  const blockers = () => refs.filter((ref) => ref.required && stateOf(ref) !== 'ready');
+  const eligible = (ref) => ['missing', 'ordinary'].includes(stateOf(ref));
+  const photoById = (id) => refs.find((ref) => ref.id === id);
+  const chosen = () => refs.filter((ref) => viewIds.includes(ref.id));
+  const badgeStyle = (state) => ({ready: ['', 'check'], pending: ['pending', 'clock'], missing: ['warn', 'alert'], failed: ['failed', 'alert']})[state];
+  const action = (id, name, style = 'ghost', extra = '') => `<button class="${style}" data-act="${id}" ${extra}>${name}</button>`;
+  const channelLabel = () => `<span class="channel">${icon('layers')} ${channels[channel]}</span>`;
+
+  function render() {
+    get('ref-count').textContent = refs.length;
+    get('rail').innerHTML = refs.map((ref) => {
+      const state = stateOf(ref);
+      const badge = state === 'missing' && !ref.required ? undefined : badgeStyle(state);
+      return `<button class="tile" data-act="tile" data-id="${ref.id}" aria-expanded="false" aria-label="${ref.name}，${badge ? labels[state] : '普通参考图'}" title="${ref.name}">${art(ref.image)}${ref.source === 'linked' ? `<span class="source-mark">${icon('link')}</span>` : ''}${badge ? `<span class="badge ${badge[0]}">${icon(badge[1])}</span>` : ''}</button>`;
+    }).join('') + `<button class="tile add" data-act="add" aria-expanded="false" aria-label="添加参考素材">+</button>`;
+    const pending = blockers();
+    const entry = get('filing-entry');
+    entry.hidden = pending.length === 0;
+    get('filing-count').textContent = pending.length;
+    entry.setAttribute('aria-label', `打开待备案图片列表，共 ${pending.length} 张`);
+    get('announcement').textContent = pending.length ? `${pending.length} 张参考图尚未完成备案` : '参考图片均已完成备案';
+    updateGenerate();
+  }
+
+  function updateGenerate() {
+    const blocked = blockers().length > 0;
+    const generate = get('generate');
+    generate.disabled = blocked || !get('prompt').value.trim();
+    generate.title = blocked ? '请先处理参考图备案' : generate.disabled ? '请先填写提示词' : '生成视频';
+  }
+
+  function notify(message) {
+    clearTimeout(toastTimer);
+    const toast = get('toast');
+    toast.hidden = false;
+    toast.textContent = message;
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 2200);
+  }
+
+  function focusReplacement(previous) {
+    if (previous?.isConnected) previous.focus();
+    else if (previous?.dataset.id) (document.querySelector(`.tile[data-id="${previous.dataset.id}"]`) ?? document.querySelector('.tile.add'))?.focus();
+    else if (previous?.dataset.act === 'add') document.querySelector('.tile.add')?.focus();
+    else (document.querySelector('[data-act="summary"]') ?? document.querySelector('.tile'))?.focus();
+  }
+
+  function closeMenu(restore = false, immediate = false) {
+    const menu = get('popover');
+    const previous = popAnchor;
+    if (!previous && !immediate) return;
+    popAnchor = undefined;
+    previous?.setAttribute('aria-expanded', 'false');
+    clearTimeout(menuCloseTimer);
+    if (immediate) { menu.hidden = true; menu.classList.remove('leaving'); }
+    else {
+      menu.classList.add('leaving');
+      menuCloseTimer = setTimeout(() => { menu.hidden = true; menu.classList.remove('leaving'); }, 126);
+    }
+    if (restore) focusReplacement(previous);
+  }
+
+  function showMenu(anchor, content) {
+    if (popAnchor === anchor) { closeMenu(true); return; }
+    closeMenu(false, true);
+    const menu = get('popover');
+    const panel = anchor.closest('.composer').getBoundingClientRect();
+    const rect = anchor.getBoundingClientRect();
+    popAnchor = anchor;
+    anchor.setAttribute('aria-expanded', 'true');
+    menu.innerHTML = content;
+    menu.hidden = false;
+    menu.style.left = `${Math.max(9, Math.min(rect.left - panel.left, panel.width - menu.offsetWidth - 9))}px`;
+    const above = rect.bottom + menu.offsetHeight + 6 > window.innerHeight && rect.top - menu.offsetHeight > 6;
+    menu.style.top = `${above ? rect.top - panel.top - menu.offsetHeight - 6 : rect.bottom - panel.top + 6}px`;
+    menu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+  }
+
+  function tileMenu(button) {
+    const ref = photoById(button.dataset.id);
+    const state = stateOf(ref);
+    const status = state === 'missing' && !ref.required ? labels.ordinary : labels[state];
+    showMenu(button, `<div class="menu-heading"><strong>${ref.name}</strong><small>${status}</small></div>` +
+      (eligible(ref) ? action('enroll-one', `${icon('face')} 备案这张图`, '', `data-id="${ref.id}"`) : action('record', `${icon('clock')} 查看备案记录`, '', `data-id="${ref.id}"`)) +
+      action('toggle', '生成时必须使用备案<span class="switch" aria-hidden="true"></span>', '', `role="switch" aria-checked="${ref.required}" data-id="${ref.id}"`) + action('remove', `${icon('close')} ${ref.source === 'linked' ? '断开引用' : '移除参考图'}`, '', `data-id="${ref.id}"`));
+  }
+
+  function row(ref, controls = '', check = '') {
+    const state = stateOf(ref);
+    const displayState = state === 'missing' && !ref.required ? 'ordinary' : state;
+    return `<div class="item">${check}${art(ref.image)}<div class="item-name"><strong>${ref.name}</strong><span class="${badgeStyle(displayState)?.[0] ?? ''}-text">${labels[displayState]}</span></div>${controls}</div>`;
+  }
+
+  function openView(next, ids = [], origin) {
+    clearTimeout(dialogCloseTimer);
+    const dialog = get('dialog');
+    dialog.classList.remove('leaving');
+    if (!dialog.open) { dialogOrigin = origin ?? popAnchor ?? document.activeElement; closeMenu(); }
+    view = next;
+    viewIds = ids;
+    drawDialog();
+    if (!dialog.open) dialog.showModal();
+    get('dialog-title').setAttribute('tabindex', '-1');
+    get('dialog-title').focus({ preventScroll: true });
+  }
+
+  function closeDialog() {
+    const dialog = get('dialog');
+    if (!dialog.open || dialog.classList.contains('leaving')) return;
+    dialog.classList.add('leaving');
+    dialogCloseTimer = setTimeout(() => {
+      dialog.close();
+      dialog.classList.remove('leaving');
+      focusReplacement(dialogOrigin);
+    }, 168);
+  }
+
+  function openManager(origin) {
+    managerTab = 'pending';
+    managerSelection = new Set(blockers().filter(eligible).map((ref) => ref.id));
+    openView('manager', [], origin);
+  }
+
+  function setDialog(title, content, foot) {
+    get('dialog-title').textContent = title;
+    get('dialog-content').innerHTML = content;
+    get('dialog-foot').innerHTML = foot;
+  }
+
+  function managerFooter() {
+    const picked = refs.filter((ref) => managerSelection.has(ref.id) && eligible(ref));
+    get('dialog-foot').innerHTML = `<span>${picked.length ? `已选 ${picked.length} 张` : ''}</span>` + (picked.length ? action('enroll-selected', `备案 ${picked.length} 张`, 'primary') : action('close', '完成'));
+  }
+
+  function drawManager() {
+    const pending = blockers();
+    const shown = managerTab === 'all' ? refs : pending;
+    const content = shown.map((ref) => {
+      const canEnroll = eligible(ref);
+      const check = canEnroll ? `<input type="checkbox" data-pick="${ref.id}" aria-label="选择${ref.name}" ${managerSelection.has(ref.id) ? 'checked' : ''}>` : '<span class="spacer"></span>';
+      const button = canEnroll ? action('enroll-one', '去备案', 'ghost', `data-id="${ref.id}"`) : action('record', stateOf(ref) === 'pending' ? '看进度' : '查看记录', 'ghost', `data-id="${ref.id}"`);
+      return row(ref, button, check);
+    });
+    setDialog('参考图备案', `<div class="manager-bar"><div class="tabs" aria-label="备案筛选">${action('filter-pending', `待处理 ${pending.length}`, '', `aria-pressed="${managerTab === 'pending'}"`)}${action('filter-all', `全部 ${refs.length}`, '', `aria-pressed="${managerTab === 'all'}"`)}</div>${channelLabel()}</div>${content.join('') || '<p class="empty">没有待处理的参考图</p>'}`, '');
+    managerFooter();
+  }
+
+  function drawEnroll() {
+    const images = chosen();
+    const scope = images.length > 1 ? '<option value="separate">每张新建一个真人</option><option value="together">全部加入同一个新真人</option>' : '<option value="together">新建真人</option>';
+    setDialog('提交人像备案', `${channelLabel()}${images.map((ref) => row(ref)).join('')}<label class="field">真人归属<select id="ownership">${scope}<option value="existing">${images.length > 1 ? '全部加入同一个已有真人' : '加入已有真人'}</option></select></label><div id="ownership-fields"></div>`, `${action('cancel-enroll', enrollBack ? '返回' : '取消')}${action('submit-enroll', '确认提交', 'primary')}`);
+    drawOwnership();
+  }
+
+  function drawOwnership() {
+    const mode = get('ownership')?.value;
+    get('ownership-fields').innerHTML = mode === 'separate' ? '' : mode === 'existing' ? '<label class="field">已有真人<select><option>林夏</option><option>沈屿</option></select></label>' : '<label class="field">真人名称<input id="human-name" value="新建角色" maxlength="40" required></label>';
+  }
+
+  function drawRecord() {
+    const ref = chosen()[0];
+    if (!ref) return;
+    const state = stateOf(ref);
+    const controls = state === 'pending' ? `<div class="record-actions"><span class="chip quiet">原型模拟</span>${action('pass', '模拟通过')}${action('fail', '模拟失败')}</div>` : state === 'failed' ? `<p class="quiet">模拟失败原因：当前图片未通过审核。</p>` : '';
+    setDialog('备案记录', `${channelLabel()}${row(ref)}${controls}<details><summary>渠道详情</summary><p>渠道标识：${channel === 'ark' ? 'demo-ark' : 'demo-byteplus'}</p></details>`, `${action('back-record', recordBack ? '返回列表' : '关闭')}${state === 'failed' ? action('retry', '模拟重试', 'primary') : ''}`);
+  }
+
+  function drawLibrary() {
+    const sample = makeRef('library', '林夏 · 主图', 'b', true, 'ready', 'library');
+    sample.states.plus = 'ready';
+    setDialog('从真人库选择', `${channelLabel()}${row(sample, action('pick-human', '添加', 'ghost', refs.some((ref) => ref.id === sample.id) ? 'disabled' : ''))}`, `<span></span>${action('close', '关闭')}`);
+  }
+
+  function drawDialog() {
+    ({ manager: drawManager, enroll: drawEnroll, record: drawRecord, library: drawLibrary })[view]?.();
+  }
+
+  function editRef(button, remove) {
+    const ref = photoById(button.dataset.id);
+    const old = popAnchor;
+    closeMenu(false, true);
+    if (remove) refs = refs.filter((item) => item !== ref);
+    else ref.required = !ref.required;
+    render();
+    focusReplacement(old);
+  }
+
+  function openEnrollment(ids, button) {
+    enrollBack = get('dialog').open && view === 'manager';
+    openView('enroll', ids, button.closest('.popover') ? popAnchor : button);
+  }
+
+  function submitEnrollment() {
+    const name = get('human-name');
+    if (name && !name.value.trim()) { name.focus(); notify('请填写真人名称'); return; }
+    const images = chosen().filter(eligible);
+    images.forEach((ref) => { ref.states[channel] = 'pending'; ref.required = true; managerSelection.delete(ref.id); });
+    render();
+    closeDialog();
+    notify(`已提交 ${images.length} 张图片备案`);
+  }
+
+  function updateRecord(state) {
+    chosen().forEach((ref) => { ref.states[channel] = state; });
+    render();
+    drawRecord();
+    get('dialog-title').focus();
+  }
+
+  function handleAction(button) {
+    const { act, id } = button.dataset;
+    switch (act) {
+      case 'tile': tileMenu(button); break;
+      case 'add': showMenu(button, action('add-demo', `${icon('image')} 加入示例普通图`, '') + action('library', `${icon('face')} 从真人库选择`, '')); break;
+      case 'add-demo': {
+        const previous = popAnchor;
+        closeMenu(false, true);
+        const next = ['d', 'extra-1', 'extra-2', 'extra-3'].find((key) => !photoById(key));
+        if (next) refs.push(makeRef(next, next === 'd' ? '街景' : `街景 ${next.slice(-1)}`, 'd', false, 'ordinary', 'manual'));
+        else notify('示例素材已全部添加');
+        render();
+        focusReplacement(previous);
+        break;
+      }
+      case 'model': showMenu(button, '<div class="menu-heading"><strong>切换演示渠道</strong></div>' + Object.entries(channels).map(([key, name]) => action('channel', `${icon(key === channel ? 'check' : 'layers')} ${name}`, '', `data-id="${key}"`)).join('')); break;
+      case 'channel': channel = id; closeMenu(true, true); render(); break;
+      case 'summary': {
+        openManager(button);
+        break;
+      }
+      case 'filter-pending': case 'filter-all': managerTab = act === 'filter-all' ? 'all' : 'pending'; drawManager(); get('dialog').querySelector(`[data-act="${act}"]`)?.focus(); break;
+      case 'toggle': case 'remove': editRef(button, act === 'remove'); break;
+      case 'enroll-one': openEnrollment([id], button); break;
+      case 'enroll-selected': openEnrollment([...managerSelection], button); break;
+      case 'cancel-enroll': enrollBack ? openView('manager') : closeDialog(); break;
+      case 'submit-enroll': submitEnrollment(); break;
+      case 'record': recordBack = get('dialog').open && view === 'manager'; openView('record', [id], button.closest('.popover') ? popAnchor : button); break;
+      case 'back-record': recordBack ? openView('manager') : closeDialog(); break;
+      case 'pass': updateRecord('ready'); break;
+      case 'fail': updateRecord('failed'); break;
+      case 'retry': updateRecord('pending'); break;
+      case 'library': openView('library', [], popAnchor); break;
+      case 'pick-human': { const ref = makeRef('library', '林夏 · 主图', 'b', true, 'ready', 'library'); ref.states.plus = 'ready'; refs.push(ref); render(); closeDialog(); break; }
+      case 'close': closeDialog(); break;
+      case 'generate': notify('原型演示：可以提交生成，不会发起真实任务'); break;
+      case 'expand': { const panel = document.querySelector('.composer'); const wide = panel.style.width !== '100%'; panel.style.width = wide ? '100%' : ''; button.setAttribute('aria-label', wide ? '还原生成面板大小' : '放大生成面板'); break; }
+      case 'mode': break;
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    const scene = target.closest('[data-scene]');
+    if (scene) {
+      const name = scene.dataset.scene;
+      refs = photos();
+      if (name === 'single') refs = refs.slice(0, 1);
+      if (name === 'ready') refs.filter((ref) => ref.required).forEach((ref) => { ref.states.ark = 'ready'; });
+      channel = 'ark';
+      closeMenu(false, true);
+      document.querySelectorAll('[data-scene]').forEach((item) => item.setAttribute('aria-pressed', String(item === scene)));
+      render();
+      return;
+    }
+    const button = target.closest('[data-act]');
+    if (button && !button.disabled) {
+      if (popAnchor && button !== popAnchor && !button.closest('.popover') && !['tile', 'add', 'model'].includes(button.dataset.act)) closeMenu();
+      handleAction(button);
+    } else if (!target.closest('.popover')) closeMenu();
+    if (target === get('dialog')) closeDialog();
+  });
+
+  document.addEventListener('change', (event) => {
+    const { dataset, checked, id } = event.target;
+    if (dataset.pick) {
+      if (checked) managerSelection.add(dataset.pick);
+      else managerSelection.delete(dataset.pick);
+      managerFooter();
+    }
+    if (id === 'ownership') drawOwnership();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && popAnchor && !get('dialog').open) { event.preventDefault(); closeMenu(true); }
+  });
+  get('dialog').addEventListener('cancel', (event) => { event.preventDefault(); closeDialog(); });
+  get('prompt').addEventListener('input', updateGenerate);
+  window.addEventListener('resize', () => closeMenu(false, true));
+  render();
+</script>
+</body>
+</html>

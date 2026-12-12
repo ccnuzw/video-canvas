@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>真人详情整理 · 交互原型</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --background: oklch(0.145 0 0);
+        --foreground: oklch(0.985 0 0);
+        --muted-foreground: oklch(0.708 0 0);
+        --popover: oklch(0.205 0 0);
+        --chrome: oklch(0.2 0 0 / 0.78);
+        --chrome-border: oklch(1 0 0 / 0.08);
+        --chrome-hover: oklch(1 0 0 / 0.07);
+        --destructive: oklch(0.704 0.191 22.216);
+        --success: oklch(0.696 0.17 162.48);
+        --warning: oklch(0.769 0.188 70.08);
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; color: var(--foreground); background: oklch(0.1 0 0); font: 14px/1.5 "Geist Variable", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+      button { font: inherit; color: inherit; cursor: pointer; }
+      p, h2 { margin: 0; }
+      ul { margin: 0; padding: 0; list-style: none; }
+      .demo { position: fixed; top: 12px; left: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+      .pill { min-height: 32px; padding: 4px 12px; border: 1px solid var(--chrome-border); border-radius: 999px; background: var(--chrome); }
+      .pill[aria-pressed="true"] { background: var(--chrome-hover); box-shadow: inset 0 0 0 1px oklch(1 0 0 / .18); }
+
+      .dialog { width: min(42rem, 100%); max-height: 88svh; display: flex; flex-direction: column; border-radius: 20px; background: var(--background); box-shadow: 0 0 0 1px var(--chrome-border), 0 24px 64px oklch(0 0 0 / .5); }
+      .head { display: flex; align-items: center; gap: 12px; padding: 24px 56px 16px 24px; position: relative; }
+      .name { flex: 1; max-width: 16rem; height: 36px; padding: 0 16px; border: 1px solid var(--chrome-border); border-radius: 999px; background: var(--chrome-hover); color: inherit; font: 600 16px/1 inherit; outline: none; }
+      .name:focus-visible { box-shadow: 0 0 0 2px oklch(1 0 0 / .25); }
+      .count { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+      .x { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent; color: var(--muted-foreground); }
+      .x:hover, .more:hover { background: var(--chrome-hover); color: var(--foreground); }
+      .body { overflow: auto; padding: 0 24px 16px; }
+      .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+      @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+      .card { display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--chrome); box-shadow: 0 0 0 1px var(--chrome-border); }
+      .img { position: relative; aspect-ratio: 1; }
+      .tag { position: absolute; top: 8px; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; background: oklch(0 0 0 / .55); backdrop-filter: blur(6px); font-size: 11px; }
+      .tag.l { left: 8px; } .tag.r { right: 8px; }
+      .tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+      .info { flex: 1; display: grid; align-content: start; gap: 8px; padding: 12px 12px 0; }
+      .ch { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+      .ch span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-foreground); font-size: 12px; }
+      .chip { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--chrome-hover); box-shadow: inset 0 0 0 1px var(--chrome-border); font-size: 11px; white-space: nowrap; }
+      .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+      .msg { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 12px; color: var(--muted-foreground); }
+      .msg.bad { color: var(--destructive); }
+      .main { justify-self: start; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: oklch(1 0 0 / .12); font-size: 12px; font-weight: 500; }
+      .main:hover { background: oklch(1 0 0 / .18); }
+      .foot { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 4px 6px 6px 12px; font-size: 11px; color: var(--muted-foreground); }
+      .more { margin-left: auto; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--muted-foreground); }
+      .more svg, .x svg { width: 16px; height: 16px; }
+      .add { display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: var(--muted-foreground); box-shadow: inset 0 0 0 1px var(--chrome-border); border: 1px dashed var(--chrome-border); }
+      .add:hover { background: var(--chrome-hover); }
+      .add span { display: grid; justify-items: center; gap: 6px; font-size: 12px; }
+      .add svg { width: 20px; height: 20px; }
+      .bar { display: flex; align-items: center; padding: 12px 24px; border-top: 1px solid var(--chrome-border); }
+      .danger { height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--destructive); }
+      .danger:hover { background: oklch(0.704 0.191 22.216 / .12); }
+      .done { margin-left: auto; height: 36px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--foreground); color: var(--background); font-weight: 500; }
+      .menu { position: fixed; z-index: 5; min-width: 9rem; padding: 4px; border-radius: 12px; background: var(--popover); box-shadow: 0 0 0 1px var(--chrome-border), 0 12px 32px oklch(0 0 0 / .45); animation: pop 140ms var(--ease); transform-origin: top right; }
+      @keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+      .menu button { display: block; width: 100%; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; font-size: 13px; }
+      .menu button:hover { background: var(--chrome-hover); }
+      .menu button[disabled] { opacity: .4; cursor: not-allowed; }
+      .menu .bad { color: var(--destructive); }
+      .menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--chrome-border); }
+      [hidden] { display: none !important; }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div class="demo">
+      <button class="pill" data-d="mixed" aria-pressed="true">失败 + 可用</button>
+      <button class="pill" data-d="multi" aria-pressed="false">多渠道</button>
+      <button class="pill" data-d="busy" aria-pressed="false">备案中</button>
+    </div>
+    <section class="dialog" aria-label="真人详情">
+      <header class="head">
+        <input class="name" value="备案演示" aria-label="真人名称" />
+        <span class="count" id="count"></span>
+        <button class="x" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </header>
+      <div class="body"><ul class="grid" id="grid"></ul></div>
+      <div class="bar"><button class="danger">移除真人</button><button class="done">完成</button></div>
+    </section>
+    <script>
+      const C = { active: "var(--success)", failed: "var(--destructive)", pending: "var(--warning)" };
+      const L = { active: "可用", failed: "失败", pending: "备案中" };
+      const sets = {
+        mixed: [
+          { hue: 20, cover: true, status: "failed", filings: [{ ch: "方舟 · demo-filing-ark", status: "failed", msg: "请检查火山引擎 IAM 密钥、方舟操作权限及素材组所属账号", action: "重新提交" }], diag: true, canReplace: true },
+          { hue: 250, status: "active", filings: [{ ch: "方舟 · demo-filing-ark", status: "active" }] },
+        ],
+        multi: [
+          { hue: 150, cover: true, status: "active", used: 2, filings: [{ ch: "方舟", status: "active" }, { ch: "BytePlus", status: "failed", msg: "图片未通过审核：人脸不清晰", action: "重新提交" }], diag: true },
+          { hue: 70, status: "pending", filings: [{ ch: "方舟", status: "pending" }, { ch: "BytePlus · 未提交", status: null, action: "提交备案" }] },
+        ],
+        busy: [
+          { hue: 200, cover: true, status: "pending", filings: [{ ch: "方舟", status: "pending", msg: "审核中，通常几分钟内完成" }], busy: true },
+        ],
+      };
+      let cur = "mixed", open = null;
+      const grid = document.getElementById("grid");
+      const dots = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+      function render() {
+        const imgs = sets[cur];
+        document.getElementById("count").textContent = imgs.length + " / 5 张";
+        grid.innerHTML = imgs.map((m, i) => {
+          const multi = m.filings.length > 1;
+          const rows = m.filings.map((f) => `<div><div class="ch"><span>${f.ch}</span>${multi && f.status ? `<span class="chip" style="--c:${C[f.status]}">${L[f.status]}</span>` : ""}</div>${f.msg ? `<p class="msg ${f.status === "failed" ? "bad" : ""}" title="${f.msg}">${f.msg}</p>` : ""}${f.action ? `<button class="main" style="margin-top:8px">${f.action}</button>` : ""}</div>`).join("");
+          return `<li class="card"><div class="img" style="background:linear-gradient(135deg,oklch(0.55 0.12 ${m.hue}),oklch(0.28 0.05 ${m.hue}))">${m.cover ? '<span class="tag l">封面</span>' : ""}<span class="tag r"><i style="--c:${C[m.status]}"></i>${L[m.status]}</span></div>
+            <div class="info">${rows}</div>
+            <div class="foot"><span>${m.used ? m.used + " 张角色卡在用" : ""}</span><button class="more" data-i="${i}" aria-label="更多操作" aria-haspopup="menu">${dots}</button></div></li>`;
+        }).join("") + `<li><button class="add" style="width:100%;height:100%;min-height:160px"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>添加图片</span></button></li>`;
+        grid.querySelectorAll(".more").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); showMenu(b, sets[cur][+b.dataset.i]); }));
+      }
+      function showMenu(btn, m) {
+        closeMenu();
+        const r = btn.getBoundingClientRect();
+        const el = document.createElement("div");
+        el.className = "menu"; el.setAttribute("role", "menu");
+        el.style.top = r.bottom + 4 + "px"; el.style.right = innerWidth - r.right + "px";
+        el.innerHTML = (m.diag ? "<button>复制诊断</button>" : "") + (m.canReplace ? "<button>换图</button>" : "") + (m.cover ? "" : "<button>设为封面</button>") + "<hr>" + `<button class="bad" ${m.busy ? "disabled title=\"备案进行中，暂时不能移除\"" : ""}>移除</button>`;
+        el.querySelectorAll("button").forEach((b) => (b.onclick = closeMenu));
+        document.body.appendChild(el); open = el;
+      }
+      function closeMenu() { if (open) open.remove(); open = null; }
+      document.addEventListener("click", closeMenu);
+      document.addEventListener("keydown", (e) => e.key === "Escape" && closeMenu());
+      document.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { cur = b.dataset.d; document.querySelectorAll("[data-d]").forEach((x) => x.setAttribute("aria-pressed", x === b)); closeMenu(); render(); }));
+      render();
+    </script>
+  </body>
+</html>
