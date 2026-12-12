@@ -87,7 +87,7 @@ function CreditUsagePill({ scope, projectId, room, collaborationRole }: UsagePro
     : `${subject}积分消耗`;
   const badge = usage ? number.format(usage.totalCredits) : failed ? "暂不可用" : "—";
   const stale = !!usage && failed;
-  const summary = canSwitch ? title : `${subject}已消耗`;
+  const summary = canSwitch ? title : `${subject}消耗`;
   const label = `${summary} ${badge}${usage ? " 积分" : ""}${stale ? "（待刷新）" : ""}`;
   const switchLabel = personal ? "切换到画布总消耗" : "切换到我的消耗";
   const Icon = personal ? UserRound : ChartNoAxesColumnIncreasing;
@@ -121,7 +121,6 @@ function CreditUsagePill({ scope, projectId, room, collaborationRole }: UsagePro
             }
           >
             <Icon aria-hidden className="text-muted-foreground" />
-            <span className="text-muted-foreground text-xs">已消耗</span>
             <span className="font-mono text-sm font-semibold tabular-nums">{badge}</span>
             {usage && <span className="text-muted-foreground text-xs">积分</span>}
             {stale && <span className="text-muted-foreground text-xs">待刷新</span>}
