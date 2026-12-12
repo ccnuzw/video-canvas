@@ -478,18 +478,27 @@ test("画布抽屉跨渠道统计与筛选一致，单图记录不沿用旧筛�
     expect(entry()?.textContent).toBe("");
     await dom.click(entry());
     expect(sheet()?.textContent).toContain("审核未通过，请换图");
-    expect(sheet()?.querySelector('button[aria-label="刷新备案状态"]')).not.toBeNull();
-    expect(button("处理")).toBeDefined();
-    expect(button("0进行中")).toBeDefined();
-    expect(button("2需处理")).toBeDefined();
-    await dom.click(button("2需处理"));
+    expect(sheet()?.textContent).not.toContain("图片状态与处理记录");
+    // 打开抽屉时自动刷新，不再放手动刷新按钮
+    expect(sheet()?.querySelector('button[aria-label="刷新备案状态"]')).toBeNull();
+    // 状态只有一个分段：全部 / 需处理 / 进行中 / 已备案，数字跟在文字后面
+    expect(button("全部2")?.getAttribute("aria-pressed")).toBe("true");
+    expect(button("进行中0")).toBeDefined();
+    expect(button("需处理2")).toBeDefined();
+    expect(button("已备案1")).toBeDefined();
+    expect(sheet()?.querySelectorAll('[aria-label="备案状态概览"]')).toHaveLength(0);
+    // 行内操作放在信息列里，和名称在同一个容器
+    const handle = button("处理");
+    expect(handle?.closest('[data-slot="filing-row-info"]')?.textContent).toContain("画布角色");
+    await dom.click(button("需处理2"));
     expect(sheet()?.textContent).toContain("失败角色");
     expect(sheet()?.textContent).toContain("画布角色");
-    expect(button("全部")?.getAttribute("aria-pressed")).toBe("false");
+    expect(button("全部2")?.getAttribute("aria-pressed")).toBe("false");
+    expect(button("需处理2")?.getAttribute("aria-pressed")).toBe("true");
     await dom.click(sheet()?.querySelector('[data-slot="sheet-close"]'));
     expect(sheet()).toBeNull();
     await dom.click(entry());
-    await dom.click(button("已备案 1"));
+    await dom.click(button("已备案1"));
     expect(sheet()?.textContent).toContain("画布角色");
     expect(sheet()?.textContent).not.toContain("失败角色");
     expect(sheet()?.textContent).not.toContain("其他画布");
@@ -505,10 +514,14 @@ test("画布抽屉跨渠道统计与筛选一致，单图记录不沿用旧筛�
     );
     expect(sheet()?.textContent).toContain("失败角色");
     expect(sheet()?.textContent).not.toContain("画布角色");
-    expect(button("全部")?.getAttribute("aria-pressed")).toBe("true");
-    expect(button("1需处理")).toBeDefined();
-    await dom.click(button("查看整个画布"));
+    expect(button("全部1")?.getAttribute("aria-pressed")).toBe("true");
+    expect(button("需处理1")).toBeDefined();
+    // 聚焦单图时数字只统计这一张，范围提示说明原因，点 × 回到整个画布
+    expect(sheet()?.querySelector('[data-slot="filing-scope"]')?.textContent).toContain("仅看");
+    await dom.click(sheet()?.querySelector('[aria-label="查看整个画布"]'));
+    expect(sheet()?.querySelector('[data-slot="filing-scope"]')).toBeNull();
     expect(sheet()?.textContent).toContain("画布角色");
+    expect(button("全部2")).toBeDefined();
   } finally {
     await view.unmount();
     request.mockRestore();
@@ -584,6 +597,14 @@ test("确认提交自动打开批次，关闭后可回到该批次并同步最�
     await dom.click(view.container.querySelector('[aria-label="人像备案"]'));
     expect(sheet()?.textContent).toContain("画布角色");
     expect(sheet()?.textContent).toContain("1 项可用");
+    // 批次页标题栏有返回，回到图片列表后批次入口在底部，刚提交的批次出现在范围行
+    await dom.click(sheet()?.querySelector('[aria-label="返回图片列表"]'));
+    expect(button("本次提交")).toBeDefined();
+    expect(sheet()?.querySelector('[data-slot="filing-footer"]')?.textContent).toContain(
+      "批次记录",
+    );
+    await dom.click(button("批次记录"));
+    expect(sheet()?.querySelector('[aria-label="返回图片列表"]')).not.toBeNull();
   } finally {
     await view.unmount();
     post.mockRestore();
