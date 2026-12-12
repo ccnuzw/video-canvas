@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -173,6 +174,111 @@ func TestUserService_ResetPasswordByEmail(t *testing.T) {
 		wantErrCode(t, svc.ResetPasswordByEmail(ctx, "a@x.com", code, "123", meta), errcode.ErrInvalidParams.Code)
 		if err := svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw123", meta); err != nil {
 			t.Fatalf("验证码不应被不合规的密码消费：%v", err)
+		}
+	})
+}
+
+// newClockedForgotSvc 给找回密码的验证码存储注入可拨动的时钟：冷却是 60 秒，
+// 测试要连发好几个码，只能拨时钟而不是真等。返回的 advance 让时间前进。
+func newClockedForgotSvc(repo *fakeUserRepo) (*UserService, *fakeMail, func(time.Duration)) {
+	now := time.Now()
+	var mu sync.Mutex
+	clock := func() time.Time { mu.Lock(); defer mu.Unlock(); return now }
+	mail := &fakeMail{enabled: true}
+	svc, _, _, _ := newUserSvc(repo, func(d *UserDeps) {
+		d.Mail = mail
+		d.ResetCodes = cache.NewMemoryRegisterCodeStore(clock)
+	})
+	return svc, mail, func(d time.Duration) { mu.Lock(); now = now.Add(d); mu.Unlock() }
+}
+
+func TestUserService_ResetPasswordByEmail_FailureLockout(t *testing.T) {
+	ctx := context.Background()
+	meta := ClientMeta{IP: "9.9.9.9", UserAgent: "ua"}
+	newRepo := func(t *testing.T) *fakeUserRepo {
+		repo := newFakeUserRepo()
+		repo.seed(model.User{Username: "alice", Email: "a@x.com", Password: hashPw(t, "oldpw1")})
+		return repo
+	}
+	// sendAndFail 换一个新码（拨过冷却），再连续猜错 n 次，返回这个码
+	sendAndFail := func(t *testing.T, svc *UserService, mail *fakeMail, advance func(time.Duration), sentBefore, n int) string {
+		t.Helper()
+		advance(61 * time.Second)
+		if err := svc.SendForgotPasswordCode(ctx, "a@x.com", meta); err != nil {
+			t.Fatal(err)
+		}
+		mail.waitSent(t, sentBefore+1)
+		code := mail.lastCode()
+		for i := 0; i < n; i++ {
+			wantErrCode(t, svc.ResetPasswordByEmail(ctx, "a@x.com", "000000", "newpw123", meta), errcode.ErrCodeInvalid.Code)
+		}
+		return code
+	}
+
+	t.Run("换新码不清零：累计猜错 10 次后，哪怕码是对的也被拒绝", func(t *testing.T) {
+		repo := newRepo(t)
+		svc, mail, advance := newClockedForgotSvc(repo)
+		sendAndFail(t, svc, mail, advance, 0, 4)
+		sendAndFail(t, svc, mail, advance, 1, 4)
+		code := sendAndFail(t, svc, mail, advance, 2, 2) // 累计 10 次，第三个码还剩 3 次机会
+		wantErrCode(t, svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw123", meta), errcode.ErrTooManyReqs.Code)
+		if _, err := svc.Login(ctx, "alice", "oldpw1", meta); err != nil {
+			t.Fatalf("被锁时密码不应被改：%v", err)
+		}
+	})
+
+	t.Run("没到上限：累计 9 次错之后，正确码仍可重置", func(t *testing.T) {
+		repo := newRepo(t)
+		svc, mail, advance := newClockedForgotSvc(repo)
+		sendAndFail(t, svc, mail, advance, 0, 4)
+		sendAndFail(t, svc, mail, advance, 1, 4)
+		code := sendAndFail(t, svc, mail, advance, 2, 1) // 累计 9 次
+		if err := svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw123", meta); err != nil {
+			t.Fatalf("没到上限应能重置：%v", err)
+		}
+	})
+
+	t.Run("被锁后不再发码，窗口（1 小时）过后解锁", func(t *testing.T) {
+		repo := newRepo(t)
+		svc, mail, advance := newClockedForgotSvc(repo)
+		sendAndFail(t, svc, mail, advance, 0, 4)
+		sendAndFail(t, svc, mail, advance, 1, 4)
+		sendAndFail(t, svc, mail, advance, 2, 2)
+		advance(61 * time.Second)
+		wantErrCode(t, svc.SendForgotPasswordCode(ctx, "a@x.com", meta), errcode.ErrTooManyReqs.Code)
+		advance(time.Hour)
+		if err := svc.SendForgotPasswordCode(ctx, "a@x.com", meta); err != nil {
+			t.Fatalf("窗口过后应解锁：%v", err)
+		}
+		code := func() string { mail.waitSent(t, 4); return mail.lastCode() }()
+		if err := svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw123", meta); err != nil {
+			t.Fatalf("解锁后应能重置：%v", err)
+		}
+	})
+
+	t.Run("不存在的邮箱同样计数并被锁：锁定状态不能用来判断账号是否存在", func(t *testing.T) {
+		repo := newRepo(t)
+		svc, _, _ := newClockedForgotSvc(repo)
+		for i := 0; i < 10; i++ {
+			wantErrCode(t, svc.ResetPasswordByEmail(ctx, "nobody@x.com", "000000", "newpw123", meta), errcode.ErrCodeInvalid.Code)
+		}
+		wantErrCode(t, svc.ResetPasswordByEmail(ctx, "nobody@x.com", "000000", "newpw123", meta), errcode.ErrTooManyReqs.Code)
+	})
+
+	t.Run("新密码不合规不算猜错：不计入失败次数", func(t *testing.T) {
+		repo := newRepo(t)
+		svc, mail, advance := newClockedForgotSvc(repo)
+		advance(61 * time.Second)
+		if err := svc.SendForgotPasswordCode(ctx, "a@x.com", meta); err != nil {
+			t.Fatal(err)
+		}
+		mail.waitSent(t, 1)
+		code := mail.lastCode()
+		for i := 0; i < 12; i++ {
+			wantErrCode(t, svc.ResetPasswordByEmail(ctx, "a@x.com", code, "123", meta), errcode.ErrInvalidParams.Code)
+		}
+		if err := svc.ResetPasswordByEmail(ctx, "a@x.com", code, "newpw123", meta); err != nil {
+			t.Fatalf("弱密码重试不应触发锁定：%v", err)
 		}
 	})
 }

@@ -172,3 +172,32 @@ func TestRegisterCodeStore_TryLockAndAllow(t *testing.T) {
 		})
 	}
 }
+
+func TestRegisterCodeStore_Count(t *testing.T) {
+	ctx := context.Background()
+	for _, c := range storeCases(t) {
+		t.Run(c.name+"：Count 只读不递增，与 Allow 的累计一致，窗口过后清零", func(t *testing.T) {
+			k := uniq("fail")
+			if n, err := c.store.Count(ctx, k); err != nil || n != 0 {
+				t.Fatalf("没计过数应为 0：%d %v", n, err)
+			}
+			for i := 1; i <= 3; i++ {
+				_, _ = c.store.Allow(ctx, k, 100, c.ttl)
+				if n, _ := c.store.Count(ctx, k); n != i {
+					t.Fatalf("Allow %d 次后 Count 应为 %d，实际 %d", i, i, n)
+				}
+			}
+			// 反复读取不改变计数
+			for i := 0; i < 3; i++ {
+				_, _ = c.store.Count(ctx, k)
+			}
+			if n, _ := c.store.Count(ctx, k); n != 3 {
+				t.Fatalf("Count 不应改变计数：%d", n)
+			}
+			c.advance(c.ttl + 50*time.Millisecond)
+			if n, _ := c.store.Count(ctx, k); n != 0 {
+				t.Fatalf("窗口过后应清零：%d", n)
+			}
+		})
+	}
+}
