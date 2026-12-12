@@ -101,7 +101,7 @@ describe("引用条上的上游缩略图", () => {
     await unmount();
   });
 
-  test("视频参考素材标题行容纳数量和备案入口，不影响默认节点", async () => {
+  test("视频参考图上方只放备案入口，不再显示「参考素材」标题和数量", async () => {
     const { container, unmount } = await dom.mount(
       <RefStrip
         items={[
@@ -115,11 +115,10 @@ describe("引用条上的上游缩略图", () => {
         onUpload={() => {}}
         onRemoveManual={() => {}}
         errors={[]}
-        headerLabel="参考素材"
         headerActions={<button aria-label="查看待备案图片 2 张">备案 2</button>}
       />,
     );
-    expect(container.textContent).toContain("参考素材");
+    expect(container.textContent).not.toContain("参考素材");
     expect(container.querySelector('[aria-label="查看待备案图片 2 张"]')).not.toBeNull();
     await unmount();
   });

@@ -201,7 +201,6 @@ export function RefStrip({
   errors,
   notices = [],
   referencePrompt,
-  headerLabel,
   headerActions,
   menuActions,
   humanPicker,
@@ -228,7 +227,6 @@ export function RefStrip({
   /** 非阻断提示：角色卡的声音未生效、参考图被截断等，提交照常进行 */
   notices?: string[];
   referencePrompt?: { action: string; hint: string };
-  headerLabel?: string;
   headerActions?: ReactNode;
   menuActions?: ReactNode;
   humanPicker?: {
@@ -292,12 +290,8 @@ export function RefStrip({
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      {headerLabel && (
-        <div tabIndex={-1} className="flex min-h-6 items-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">{headerLabel}</span>
-          <span className="bg-foreground/8 text-foreground/75 grid size-5 place-items-center rounded-full text-[10px] font-medium">
-            {count}
-          </span>
+      {headerActions && (
+        <div tabIndex={-1} className="flex min-h-6 items-center gap-1.5 text-xs empty:hidden">
           {headerActions}
         </div>
       )}

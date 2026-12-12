@@ -42,7 +42,6 @@ test("视频标题行统计待处理图片，清单可切换全部，处理中�
           onUpload={mock()}
           onRemoveManual={mock()}
           errors={[]}
-          headerLabel="参考素材"
           humanPicker={{ channel: "ark", onConfirm: mock() }}
           headerActions={
             <VideoFiling
@@ -90,7 +89,7 @@ test("视频标题行统计待处理图片，清单可切换全部，处理中�
   try {
     const trigger = view.container.querySelector('[aria-label="查看待备案图片 2 张"]');
     const header = trigger?.parentElement;
-    expect(header?.textContent).toBe("参考素材42");
+    expect(header?.textContent).not.toContain("参考素材");
     await dom.click(trigger);
     const dialog = () => document.querySelector('[role="dialog"]');
     const choose = (id: string) =>
@@ -222,4 +221,37 @@ test("视频备案只对实际入队图片启用严格引用，提交后不跳�
     get.mockRestore();
     dom.restore();
   }
+});
+
+test("标题行没有任何内容时自动隐藏，不留空行；有内容时照常显示", async () => {
+  const dom = await installStaticMotionDom();
+  const { ReactFlowProvider } = await import("@xyflow/react");
+  const { RefStrip } = await import("@/components/canvas/ref-strip");
+  const mount = (actions: React.ReactNode) =>
+    dom.mount(
+      <ReactFlowProvider>
+        <RefStrip
+          items={[]}
+          manual={[]}
+          candidates={() => []}
+          onLink={mock()}
+          onUnlink={mock()}
+          uploadKinds={[]}
+          onUpload={mock()}
+          onRemoveManual={mock()}
+          errors={[]}
+          headerActions={actions}
+        />
+      </ReactFlowProvider>,
+    );
+  // 组件保持挂载（里面有备案弹窗），但渲染不出任何东西：行本身没有子节点，并带 empty:hidden
+  const Nothing = () => null;
+  const empty = await mount(<Nothing />);
+  const row = empty.container.querySelector('[tabindex="-1"]');
+  expect(row?.childNodes.length).toBe(0);
+  expect(row?.className).toContain("empty:hidden");
+  await empty.unmount();
+  const filled = await mount(<button aria-label="待备案">2</button>);
+  expect(filled.container.querySelector('[tabindex="-1"] [aria-label="待备案"]')).not.toBeNull();
+  await filled.unmount();
 });

@@ -374,7 +374,6 @@ export function TaskPromptPanel({
           errors={REF_KEYS.flatMap((ref) => (vm.errors[ref.key] ? [vm.errors[ref.key]] : []))}
           notices={vm.bindings.notices}
           referencePrompt={referencePrompt}
-          headerLabel={kind === "video" ? "参考素材" : undefined}
           headerActions={
             kind === "video" ? <VideoFiling vm={vm} filing={filing} disabled={locked} /> : undefined
           }
