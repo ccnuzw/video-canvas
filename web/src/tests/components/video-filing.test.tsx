@@ -223,7 +223,7 @@ test("视频备案只对实际入队图片启用严格引用，提交后不跳�
   }
 });
 
-test("标题行没有任何内容时自动隐藏，不留空行；有内容时照常显示", async () => {
+test("标题行没有内容时收起为 0 高，有内容时渐显展开，不是突然撑开", async () => {
   const dom = await installStaticMotionDom();
   const { ReactFlowProvider } = await import("@xyflow/react");
   const { RefStrip } = await import("@/components/canvas/ref-strip");
@@ -244,14 +244,24 @@ test("标题行没有任何内容时自动隐藏，不留空行；有内容时�
         />
       </ReactFlowProvider>,
     );
-  // 组件保持挂载（里面有备案弹窗），但渲染不出任何东西：行本身没有子节点，并带 empty:hidden
+  // 组件保持挂载（里面有备案弹窗），但渲染不出任何东西：行里没有子节点，外层默认收起为 0 高
   const Nothing = () => null;
   const empty = await mount(<Nothing />);
-  const row = empty.container.querySelector('[tabindex="-1"]');
+  const wrap = empty.container.querySelector('[data-slot="ref-strip-actions-wrap"]');
+  const row = empty.container.querySelector('[data-slot="ref-strip-actions"]');
   expect(row?.childNodes.length).toBe(0);
-  expect(row?.className).toContain("empty:hidden");
+  // 收起是默认态；出现内容时只靠 :has 切到展开，高度和透明度走过渡，并尊重减少动态效果
+  const cls = wrap?.className ?? "";
+  expect(cls).toContain("grid-rows-[0fr]");
+  expect(cls).toContain("opacity-0");
+  expect(cls).toContain("transition-[grid-template-rows,opacity,margin]");
+  expect(cls).toContain("motion-reduce:transition-none");
+  expect(cls).toMatch(/has-\[\[data-slot=ref-strip-actions\]>\*\]:grid-rows-\[1fr\]/);
+  expect(cls).toMatch(/has-\[\[data-slot=ref-strip-actions\]>\*\]:opacity-100/);
   await empty.unmount();
   const filled = await mount(<button aria-label="待备案">2</button>);
-  expect(filled.container.querySelector('[tabindex="-1"] [aria-label="待备案"]')).not.toBeNull();
+  expect(
+    filled.container.querySelector('[data-slot="ref-strip-actions"] [aria-label="待备案"]'),
+  ).not.toBeNull();
   await filled.unmount();
 });

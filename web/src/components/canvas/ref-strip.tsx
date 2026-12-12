@@ -291,8 +291,24 @@ export function RefStrip({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       {headerActions && (
-        <div tabIndex={-1} className="flex min-h-6 items-center gap-1.5 text-xs empty:hidden">
-          {headerActions}
+        /*
+         * 备案状态是异步查出来的：没结果前这一行没有内容，结果回来才出现。
+         * 外层用 grid 行高 0fr → 1fr 加透明度做过渡，内容一出现就展开，
+         * 免得下面的内容被瞬间顶开；收起时负的下边距抵消父级的 gap，不留空隙。
+         */
+        <div
+          data-slot="ref-strip-actions-wrap"
+          className="-mb-1.5 grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,margin] duration-200 ease-out motion-reduce:transition-none has-[[data-slot=ref-strip-actions]>*]:mb-0 has-[[data-slot=ref-strip-actions]>*]:grid-rows-[1fr] has-[[data-slot=ref-strip-actions]>*]:opacity-100"
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div
+              data-slot="ref-strip-actions"
+              tabIndex={-1}
+              className="flex min-h-6 items-center gap-1.5 text-xs"
+            >
+              {headerActions}
+            </div>
+          </div>
         </div>
       )}
       <div
