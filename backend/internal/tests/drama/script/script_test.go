@@ -634,3 +634,37 @@ func TestParseCastListTrimsPunctuation(t *testing.T) {
 		t.Fatalf("人物行里没说话的人物=%v", got)
 	}
 }
+
+// 「1. 外景 · 地点 —— 时间 【N 秒】」是 AI 写拍摄剧本的常见标题，不能漏认
+func TestParseDottedSceneHeadings(t *testing.T) {
+	const text = "1. 外景 · 老街 · 面馆门口 —— 清晨 【30 秒】\n△ 老张推开门。\n老张：早。\n" +
+		"2. 内景 · 屋里 —— 夜\n△ 灯亮了。\n" +
+		"3. 内外景 · 石桥 · 桥头 —— 日 【64 秒】\n△ 风很大。"
+	r := newRoster()
+	r.chars = map[string]uint64{"老张": 1}
+	r.locs = map[string]uint64{}
+	res := script.Parse(text, r)
+	if len(res.Scenes) != 3 {
+		t.Fatalf("应识别 3 个场次，得到 %d：%+v", len(res.Scenes), res.Scenes)
+	}
+	for i, want := range []struct {
+		intExt, tm, loc string
+	}{
+		{script.Exterior, "清晨", "老街·面馆门口"},
+		{script.Interior, "夜", "屋里"},
+		{script.InteriorExterior, "日", "石桥·桥头"},
+	} {
+		sc := res.Scenes[i]
+		if sc.IntExt != want.intExt || sc.TimeLabel != want.tm || sc.LocationID == 0 || sc.LocationID != r.locs[want.loc] {
+			t.Errorf("第 %d 场解析错误：%+v %v", i+1, sc, r.locs)
+		}
+	}
+}
+
+func TestParseDottedHeadingNeedsIntExtAtHead(t *testing.T) {
+	// 普通的编号列表、没有内外景的句子不能被当成场次标题
+	res := script.Parse("1. 他走进房间。\n2. 外面下雨了 —— 很大。\n老张：早。", newRoster())
+	if len(res.Scenes) != 1 || res.Scenes[0].LocationID != 0 {
+		t.Fatalf("不应识别出场次标题：%+v", res.Scenes)
+	}
+}

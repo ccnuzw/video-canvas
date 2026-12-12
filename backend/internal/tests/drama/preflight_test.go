@@ -175,3 +175,24 @@ func TestCountBatchesMatchesNextBatchWithoutText(t *testing.T) {
 		}
 	}
 }
+
+// 拍摄剧本的标题写成「1. 外景 · 地点 —— 时间 【N 秒】」，开场几场不能被导入悄悄吃掉
+func TestScriptEpisodesKeepOpeningScenesWithDottedHeadings(t *testing.T) {
+	const text = "1. 外景 · 老街 · 面馆门口 —— 清晨 【30 秒】\n△ 老张推开门。\n老张：早。\n" +
+		"2. 外景 · 石桥 · 桥头 —— 日 【64 秒】\n△ 风很大。\n" +
+		"叠化转场：同机位切换为 1927 年黑白老照片。\n" +
+		"3. 内景 · 屋里 —— 夜 【78 秒】\n△ 灯亮了。\n老张：睡吧。"
+	episodes := drama.ScriptEpisodes(drama.Preflight(text, "script").Units, 60)
+	if len(episodes) == 0 || !strings.HasPrefix(episodes[0].ScriptMD, "**1. 外景") {
+		t.Fatalf("开场第 1 场被丢掉：%+v", episodes)
+	}
+}
+
+// 转场、画面这类正文内部元素只能证明「这里是剧本」，不能证明「剧本从这里开始」
+func TestScriptEpisodesTransitionInsideBodyIsNotBodyStart(t *testing.T) {
+	const text = "老街清晨，面馆开门。\n老张推开门，天刚亮。\n叠化转场：同机位切换为 1927 年黑白老照片。\n老张：早。"
+	episodes := drama.ScriptEpisodes(drama.Preflight(text, "script").Units, 60)
+	if len(episodes) != 1 || !strings.Contains(episodes[0].ScriptMD, "老街清晨，面馆开门。") {
+		t.Fatalf("转场行之前的正文被丢掉：%+v", episodes)
+	}
+}
