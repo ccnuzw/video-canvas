@@ -158,12 +158,12 @@ export interface UserLedgerItem {
 /** 登录记录的结果筛选 */
 export type LoginFilter = "all" | "fail";
 
-/** 一条登录 / 注册记录 */
+/** 一条登录 / 注册 / 重置密码记录 */
 export interface UserLoginItem {
   /** 记录 ID */
   id: number;
-  /** login 登录，register 注册 */
-  kind: "login" | "register";
+  /** login 登录，register 注册，reset 用邮箱验证码自助重置密码 */
+  kind: "login" | "register" | "reset";
   /** ok 成功，badpw 密码错误，blocked 账号已停用 */
   result: "ok" | "badpw" | "blocked";
   /** 来源 IP */

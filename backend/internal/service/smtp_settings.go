@@ -282,3 +282,16 @@ func (s *SMTPService) SendVerifyCode(ctx context.Context, to, code string) error
 		Body:    fmt.Sprintf("您的注册验证码是 %s，10 分钟内有效。如果不是您本人操作，请忽略这封邮件。", code),
 	})
 }
+
+// SendPasswordResetCode 实现 RegisterMail：发送找回密码验证码邮件。
+func (s *SMTPService) SendPasswordResetCode(ctx context.Context, to, code string) error {
+	cfg, err := s.mailConfig(ctx, true)
+	if err != nil {
+		return err
+	}
+	return s.send(ctx, cfg, model.MailMessage{
+		To:      to,
+		Subject: "视频画布找回密码验证码",
+		Body:    fmt.Sprintf("您正在找回密码，验证码是 %s，10 分钟内有效。如果不是您本人操作，请忽略这封邮件。", code),
+	})
+}

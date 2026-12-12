@@ -351,6 +351,7 @@ describe("loginResultView", () => {
     expect(loginResultView("login", "ok")).toEqual({ label: "成功", tone: "success" });
     expect(loginResultView("login", "badpw")).toEqual({ label: "密码错误", tone: "danger" });
     expect(loginResultView("login", "blocked")).toEqual({ label: "账号已停用", tone: "danger" });
+    expect(loginResultView("reset", "ok")).toEqual({ label: "重置密码", tone: "info" });
   });
 });
 

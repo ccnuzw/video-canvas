@@ -68,3 +68,17 @@ export const sendRegisterCode = (data: { email: string }) =>
  */
 export const register = (data: RegisterRequest) =>
   service.post<RegisterResponse>("/auth/register", data);
+
+/**
+ * 发送找回密码验证码（同邮箱 60 秒内限一次）
+ * @param data 接收验证码的邮箱
+ */
+export const sendForgotPasswordCode = (data: { email: string }) =>
+  service.post<null>("/auth/forgot-password/code", data);
+
+/**
+ * 用邮箱验证码设置新密码；成功后不返回 token，前端回登录页用新密码登录
+ * @param data 邮箱、验证码与新密码
+ */
+export const resetPasswordByEmail = (data: { email: string; code: string; password: string }) =>
+  service.post<null>("/auth/forgot-password/reset", data);

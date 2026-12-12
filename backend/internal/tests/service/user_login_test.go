@@ -124,6 +124,47 @@ func TestUserService_Login(t *testing.T) {
 			t.Fatalf("应透传：%v", err)
 		}
 	})
+
+	t.Run("邮箱登录：用户名没查到时按邮箱匹配，大小写与首尾空格不敏感", func(t *testing.T) {
+		repo := newFakeUserRepo()
+		u := repo.seed(model.User{Username: "alice", Email: "Alice@Example.com", Password: hashPw(t, "secret1")})
+		svc, _, _, _ := newUserSvc(repo, nil)
+		view, err := svc.Login(ctx, "  ALICE@example.com  ", "secret1", meta)
+		if err != nil {
+			t.Fatal(err)
+		}
+		claims, err := utils.ParseToken(view.Token, testJWTSecret)
+		if err != nil || claims.UserID != uint(u.ID) {
+			t.Fatalf("邮箱登录拿到了错的账号：%+v %v", claims, err)
+		}
+		if got := repo.logs[0].UserID; got != u.ID {
+			t.Fatalf("登录记录 user_id 应为 %d，实际 %d", u.ID, got)
+		}
+	})
+
+	t.Run("用户名优先：某人的用户名恰好是另一人的邮箱时按用户名登录", func(t *testing.T) {
+		repo := newFakeUserRepo()
+		u := repo.seed(model.User{Username: "bob@x.com", Password: hashPw(t, "pw-user")})
+		repo.seed(model.User{Username: "carol", Email: "bob@x.com", Password: hashPw(t, "pw-email")})
+		svc, _, _, _ := newUserSvc(repo, nil)
+		view, err := svc.Login(ctx, "bob@x.com", "pw-user", meta)
+		if err != nil {
+			t.Fatal(err)
+		}
+		claims, err := utils.ParseToken(view.Token, testJWTSecret)
+		if err != nil || claims.UserID != uint(u.ID) {
+			t.Fatalf("应按用户名登录：%+v %v", claims, err)
+		}
+	})
+
+	t.Run("用户名首尾空格被裁掉：复制粘贴不会必然 401", func(t *testing.T) {
+		repo := newFakeUserRepo()
+		repo.seed(model.User{Username: "LINWC", Password: hashPw(t, "secret1")})
+		svc, _, _, _ := newUserSvc(repo, nil)
+		if _, err := svc.Login(ctx, "  LINWC  ", "secret1", meta); err != nil {
+			t.Fatalf("用户名首尾空格应被裁掉：%v", err)
+		}
+	})
 }
 
 func TestUserService_State(t *testing.T) {

@@ -147,6 +147,12 @@ func (s *UserService) Register(ctx context.Context, req *model.RegisterUserReq, 
 		return nil, errcode.ErrRegisterClosed
 	}
 
+	// 1.5 用户名不能是邮箱格式：登录支持邮箱回退，两者同时存在会产生歧义。
+	//     已有历史数据不受影响（用户名优先），只挡住新建的歧义账号。
+	if strings.Contains(req.Username, "@") {
+		return nil, errcode.ErrInvalidParams.WithMsg("用户名不能包含 @，请用邮箱登录")
+	}
+
 	// 2. 密码按统一规则校验（与个人中心改密码同一份实现）。放在验证码之前：
 	//    验证码是一次性的，密码不合规时不能把它白白消费掉，用户改完密码还要能直接提交
 	if err := validateNewPassword(req.Username, req.Password); err != nil {

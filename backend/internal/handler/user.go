@@ -60,6 +60,32 @@ func (h *UserHandler) Register(c *gin.Context) {
 	response.OK(c, view)
 }
 
+// SendForgotPasswordCode 给邮箱发找回密码验证码（POST /auth/forgot-password/code）。
+func (h *UserHandler) SendForgotPasswordCode(c *gin.Context) {
+	var req model.SendForgotPasswordCodeReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	if err := h.svc.SendForgotPasswordCode(c.Request.Context(), req.Email, clientMeta(c)); err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, nil)
+}
+
+// ResetPasswordByEmail 用邮箱验证码设置新密码（POST /auth/forgot-password/reset）。
+func (h *UserHandler) ResetPasswordByEmail(c *gin.Context) {
+	var req model.ResetPasswordByEmailReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	if err := h.svc.ResetPasswordByEmail(c.Request.Context(), req.Email, req.Code, req.Password, clientMeta(c)); err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, nil)
+}
+
 // Login 用户登录，返回 JWT token、过期时间与角色（POST /auth/login）。
 func (h *UserHandler) Login(c *gin.Context) {
 	var req model.LoginUserReq

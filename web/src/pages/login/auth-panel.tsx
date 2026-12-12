@@ -8,11 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+import { ForgotForm } from "./forgot-form";
 import { PasswordField } from "./password-field";
 import { RegisterForm } from "./register-form";
 
-/** 卡片里的两种表单 */
-export type AuthMode = "login" | "register";
+/** 卡片里的三种表单：登录、注册、找回密码 */
+export type AuthMode = "login" | "register" | "forgot";
 
 /** 卡片里的胶囊输入框：半透明底 + 细描边，左侧留出图标的位置 */
 export const AUTH_INPUT =
@@ -65,7 +66,7 @@ export function AuthPanel({
 }) {
   return (
     <>
-      {registerOpen && (
+      {registerOpen && mode !== "forgot" && (
         <Segmented<AuthMode>
           variant="chrome"
           label="登录或注册"
@@ -89,7 +90,7 @@ export function AuthPanel({
           <form className="mt-4 space-y-3" onSubmit={onSubmit}>
             <div className="relative">
               <Label htmlFor="username" className="sr-only">
-                用户名
+                用户名或邮箱
               </Label>
               <UserRound className={AUTH_ICON} />
               <Input
@@ -99,7 +100,7 @@ export function AuthPanel({
                 required
                 minLength={3}
                 maxLength={64}
-                placeholder="用户名"
+                placeholder="用户名或邮箱"
                 value={username}
                 onChange={(event) => onUsernameChange(event.target.value)}
                 disabled={loading}
@@ -143,8 +144,18 @@ export function AuthPanel({
                 </>
               )}
             </Button>
+
+            <button
+              type="button"
+              onClick={() => onModeChange("forgot")}
+              className="text-on-stage-muted hover:text-on-stage mx-auto block text-sm"
+            >
+              忘记密码？
+            </button>
           </form>
         </>
+      ) : mode === "forgot" ? (
+        <ForgotForm onDone={() => onModeChange("login")} />
       ) : (
         <div className="mt-4">
           <RegisterForm needCode={config?.email_verify_required ?? true} onSuccess={onRegistered} />

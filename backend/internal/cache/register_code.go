@@ -22,6 +22,9 @@ type RegisterCodeStore interface {
 	TryLock(ctx context.Context, key string, ttl time.Duration) (bool, error)
 	// Allow 固定窗口限频：window 内第 1..limit 次返回 true，之后返回 false。用于“同 IP 每小时 20 次”。
 	Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
+	// Count 只读地返回 Allow 在当前窗口内对 key 的累计次数（不递增，没计过或窗口已过为 0）。
+	// 和 Allow 搭配做“累计失败达到上限就锁定”：失败时调 Allow 计一次，要不要拦先用 Count 看。
+	Count(ctx context.Context, key string) (int, error)
 }
 
 // NewRegisterCodeStore 按 Redis 是否启用选择实现：rdb 为 nil 时降级为进程内存。
@@ -29,13 +32,29 @@ func NewRegisterCodeStore(rdb *redis.Client) RegisterCodeStore {
 	if rdb == nil {
 		return NewMemoryRegisterCodeStore(time.Now)
 	}
-	return &redisRegisterCodeStore{rdb: rdb}
+	return &redisRegisterCodeStore{
+		rdb: rdb, codePrefix: regCodeKeyPrefix, lockPrefix: regLockKeyPrefix, ratePrefix: regRateKeyPrefix,
+	}
+}
+
+// NewPasswordResetCodeStore 是找回密码专用的验证码存储：与注册码使用不同的 key 前缀，
+// 否则同一个邮箱的注册码会被找回码覆盖（反之亦然）。内存实现本身按实例隔离，无需前缀。
+func NewPasswordResetCodeStore(rdb *redis.Client) RegisterCodeStore {
+	if rdb == nil {
+		return NewMemoryRegisterCodeStore(time.Now)
+	}
+	return &redisRegisterCodeStore{
+		rdb: rdb, codePrefix: resetCodeKeyPrefix, lockPrefix: resetLockKeyPrefix, ratePrefix: resetRateKeyPrefix,
+	}
 }
 
 const (
-	regCodeKeyPrefix = "reg:code:" // 验证码（hash：code / attempts）
-	regLockKeyPrefix = "reg:lock:" // 冷却锁
-	regRateKeyPrefix = "reg:rate:" // 限频计数
+	regCodeKeyPrefix   = "reg:code:"   // 验证码（hash：code / attempts）
+	regLockKeyPrefix   = "reg:lock:"   // 冷却锁
+	regRateKeyPrefix   = "reg:rate:"   // 限频计数
+	resetCodeKeyPrefix = "reset:code:" // 找回密码验证码，与注册码分开
+	resetLockKeyPrefix = "reset:lock:"
+	resetRateKeyPrefix = "reset:rate:"
 )
 
 // ---------------------------------------------------------------------------
@@ -43,7 +62,9 @@ const (
 // ---------------------------------------------------------------------------
 
 type redisRegisterCodeStore struct {
-	rdb *redis.Client
+	rdb                    *redis.Client
+	codePrefix, lockPrefix string
+	ratePrefix             string
 }
 
 // checkCodeScript 原子地“比对 + 计数 + 作废”：并发的多次尝试不会绕过次数上限。
@@ -68,7 +89,7 @@ return n
 `)
 
 func (s *redisRegisterCodeStore) Save(ctx context.Context, email, code string, ttl time.Duration) error {
-	key := regCodeKeyPrefix + email
+	key := s.codePrefix + email
 	pipe := s.rdb.TxPipeline()
 	pipe.Del(ctx, key)
 	pipe.HSet(ctx, key, "code", code, "attempts", 0)
@@ -78,7 +99,7 @@ func (s *redisRegisterCodeStore) Save(ctx context.Context, email, code string, t
 }
 
 func (s *redisRegisterCodeStore) Check(ctx context.Context, email, code string, maxAttempts int) (bool, error) {
-	n, err := checkCodeScript.Run(ctx, s.rdb, []string{regCodeKeyPrefix + email}, code, maxAttempts).Int()
+	n, err := checkCodeScript.Run(ctx, s.rdb, []string{s.codePrefix + email}, code, maxAttempts).Int()
 	if err != nil && !errors.Is(err, redis.Nil) {
 		return false, err
 	}
@@ -86,15 +107,23 @@ func (s *redisRegisterCodeStore) Check(ctx context.Context, email, code string, 
 }
 
 func (s *redisRegisterCodeStore) TryLock(ctx context.Context, key string, ttl time.Duration) (bool, error) {
-	return s.rdb.SetNX(ctx, regLockKeyPrefix+key, 1, ttl).Result()
+	return s.rdb.SetNX(ctx, s.lockPrefix+key, 1, ttl).Result()
 }
 
 func (s *redisRegisterCodeStore) Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, error) {
-	n, err := allowScript.Run(ctx, s.rdb, []string{regRateKeyPrefix + key}, window.Milliseconds()).Int()
+	n, err := allowScript.Run(ctx, s.rdb, []string{s.ratePrefix + key}, window.Milliseconds()).Int()
 	if err != nil {
 		return false, err
 	}
 	return n <= limit, nil
+}
+
+func (s *redisRegisterCodeStore) Count(ctx context.Context, key string) (int, error) {
+	n, err := s.rdb.Get(ctx, s.ratePrefix+key).Int()
+	if errors.Is(err, redis.Nil) {
+		return 0, nil
+	}
+	return n, err
 }
 
 // ---------------------------------------------------------------------------
@@ -207,4 +236,16 @@ func (s *memoryRegisterCodeStore) Allow(_ context.Context, key string, limit int
 	}
 	c.n++
 	return c.n <= limit, nil
+}
+
+func (s *memoryRegisterCodeStore) Count(_ context.Context, key string) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.now()
+	s.sweepLocked(now)
+	c, ok := s.counters[key]
+	if !ok || !now.Before(c.expires) {
+		return 0, nil
+	}
+	return c.n, nil
 }
