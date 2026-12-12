@@ -101,25 +101,63 @@ describe("引用条上的上游缩略图", () => {
     await unmount();
   });
 
-  test("视频参考图上方只放备案入口，不再显示「参考素材」标题和数量", async () => {
-    const { container, unmount } = await dom.mount(
-      <RefStrip
-        items={[
-          { id: "n1", kind: "image", label: "图片", src: "https://example.com/a.png", used: true },
-        ]}
-        manual={[]}
-        candidates={() => []}
-        onLink={() => {}}
-        onUnlink={() => {}}
-        uploadKinds={[]}
-        onUpload={() => {}}
-        onRemoveManual={() => {}}
-        errors={[]}
-        headerActions={<button aria-label="查看待备案图片 2 张">备案 2</button>}
-      />,
-    );
-    expect(container.textContent).not.toContain("参考素材");
-    expect(container.querySelector('[aria-label="查看待备案图片 2 张"]')).not.toBeNull();
-    await unmount();
+  describe("参考图的备案菜单和状态角标", () => {
+    const mountWithFiling = (run: () => void) =>
+      dom.mount(
+        <RefStrip
+          items={[
+            {
+              id: "n1",
+              kind: "image",
+              label: "图一",
+              src: "https://example.com/a.png",
+              used: true,
+            },
+          ]}
+          manual={[]}
+          candidates={() => []}
+          onLink={() => {}}
+          onUnlink={() => {}}
+          uploadKinds={[]}
+          onUpload={() => {}}
+          onRemoveManual={() => {}}
+          errors={[]}
+          filingItems={
+            new Map([
+              [
+                "source:n1",
+                {
+                  required: false,
+                  status: { label: "当前渠道未备案", tone: "attention" as const },
+                  action: { label: "备案这张图", run },
+                },
+              ],
+            ])
+          }
+        />,
+      );
+
+    test("点缩略图打开素材菜单，菜单标题在分组里，不会让页面崩溃", async () => {
+      const { container, unmount } = await mountWithFiling(() => {});
+      const trigger = container.querySelector<HTMLElement>('button[aria-label^="图一 ·"]');
+      expect(trigger).not.toBeNull();
+      await dom.click(trigger);
+      const menu = dom.win.document.querySelector('[data-slot="dropdown-menu-content"]');
+      expect(menu?.textContent).toContain("当前渠道未备案");
+      expect(menu?.textContent).toContain("备案这张图");
+      expect(menu?.querySelector('[data-slot="dropdown-menu-group"]')).not.toBeNull();
+      await unmount();
+    });
+
+    test("点缩略图上的状态角标直接进入备案，不打开菜单", async () => {
+      const run = mock(() => {});
+      const { container, unmount } = await mountWithFiling(run);
+      const badge = container.querySelector<HTMLElement>('button[aria-label="图一：备案这张图"]');
+      expect(badge).not.toBeNull();
+      await dom.click(badge);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(dom.win.document.querySelector('[data-slot="dropdown-menu-content"]')).toBeNull();
+      await unmount();
+    });
   });
 });

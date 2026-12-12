@@ -32,6 +32,40 @@ test("视频标题行统计待处理图片，清单可切换全部，处理中�
         <button onClick={() => setProcessing(true)}>模拟备案开始</button>
         <button onClick={() => setDone(true)}>模拟全部通过</button>
         <button onClick={() => setFailed(true)}>模拟检查失败</button>
+        <div data-testid="node-title">
+          <VideoFiling
+            vm={
+              {
+                filingImages: images,
+                modelKey: "seedance",
+                refItems: [],
+                manualRefItems: [],
+              } as unknown as TaskNodeModel
+            }
+            filing={{
+              check: failed
+                ? undefined
+                : {
+                    supported: true,
+                    channel: "ark",
+                    site: "ark",
+                    images: images.map((image, index) => ({
+                      asset_id: image.id,
+                      state:
+                        index % 2 === 0 || done
+                          ? "active"
+                          : index === 3 && processing
+                            ? "pending"
+                            : "missing",
+                    })),
+                  },
+              reason: undefined,
+              checkFailed: failed,
+              reload: () => setFailed(false),
+            }}
+            disabled={false}
+          />
+        </div>
         <RefStrip
           items={images.map((image) => ({ ...image, kind: "image", used: true }))}
           manual={[]}
@@ -43,40 +77,6 @@ test("视频标题行统计待处理图片，清单可切换全部，处理中�
           onRemoveManual={mock()}
           errors={[]}
           humanPicker={{ channel: "ark", onConfirm: mock() }}
-          headerActions={
-            <VideoFiling
-              vm={
-                {
-                  filingImages: images,
-                  modelKey: "seedance",
-                  refItems: [],
-                  manualRefItems: [],
-                } as unknown as TaskNodeModel
-              }
-              filing={{
-                check: failed
-                  ? undefined
-                  : {
-                      supported: true,
-                      channel: "ark",
-                      site: "ark",
-                      images: images.map((image, index) => ({
-                        asset_id: image.id,
-                        state:
-                          index % 2 === 0 || done
-                            ? "active"
-                            : index === 3 && processing
-                              ? "pending"
-                              : "missing",
-                      })),
-                    },
-                reason: undefined,
-                checkFailed: failed,
-                reload: () => setFailed(false),
-              }}
-              disabled={false}
-            />
-          }
         />
       </CanvasFilingProvider>
     );
@@ -88,8 +88,12 @@ test("视频标题行统计待处理图片，清单可切换全部，处理中�
   );
   try {
     const trigger = view.container.querySelector('[aria-label="查看待备案图片 2 张"]');
-    const header = trigger?.parentElement;
-    expect(header?.textContent).not.toContain("参考素材");
+    const title = view.container.querySelector('[data-testid="node-title"]');
+    // 入口是标题行里的徽标：写明张数和含义，参考图条上方不再有这一行
+    expect(trigger?.parentElement).toBe(title);
+    expect(trigger?.textContent).toContain("2 张待备案");
+    expect(view.container.querySelector('[data-slot="ref-strip-actions-wrap"]')).toBeNull();
+    expect(view.container.textContent).not.toContain("参考素材");
     await dom.click(trigger);
     const dialog = () => document.querySelector('[role="dialog"]');
     const choose = (id: string) =>
@@ -113,7 +117,7 @@ test("视频标题行统计待处理图片，清单可切换全部，处理中�
     await dom.click(button("取消"));
     await dom.click(demoButton("模拟检查失败"));
     const retry = view.container.querySelector('[aria-label="重新检查参考图备案"]');
-    expect(retry?.parentElement).toBe(header);
+    expect(retry?.parentElement).toBe(title);
     await dom.click(retry);
     expect(view.container.querySelector('[aria-label="查看待备案图片 2 张"]')).not.toBeNull();
     await dom.click(view.container.querySelector('button[aria-label="引用画布里的素材"]'));
@@ -221,47 +225,4 @@ test("视频备案只对实际入队图片启用严格引用，提交后不跳�
     get.mockRestore();
     dom.restore();
   }
-});
-
-test("标题行没有内容时收起为 0 高，有内容时渐显展开，不是突然撑开", async () => {
-  const dom = await installStaticMotionDom();
-  const { ReactFlowProvider } = await import("@xyflow/react");
-  const { RefStrip } = await import("@/components/canvas/ref-strip");
-  const mount = (actions: React.ReactNode) =>
-    dom.mount(
-      <ReactFlowProvider>
-        <RefStrip
-          items={[]}
-          manual={[]}
-          candidates={() => []}
-          onLink={mock()}
-          onUnlink={mock()}
-          uploadKinds={[]}
-          onUpload={mock()}
-          onRemoveManual={mock()}
-          errors={[]}
-          headerActions={actions}
-        />
-      </ReactFlowProvider>,
-    );
-  // 组件保持挂载（里面有备案弹窗），但渲染不出任何东西：行里没有子节点，外层默认收起为 0 高
-  const Nothing = () => null;
-  const empty = await mount(<Nothing />);
-  const wrap = empty.container.querySelector('[data-slot="ref-strip-actions-wrap"]');
-  const row = empty.container.querySelector('[data-slot="ref-strip-actions"]');
-  expect(row?.childNodes.length).toBe(0);
-  // 收起是默认态；出现内容时只靠 :has 切到展开，高度和透明度走过渡，并尊重减少动态效果
-  const cls = wrap?.className ?? "";
-  expect(cls).toContain("grid-rows-[0fr]");
-  expect(cls).toContain("opacity-0");
-  expect(cls).toContain("transition-[grid-template-rows,opacity,margin]");
-  expect(cls).toContain("motion-reduce:transition-none");
-  expect(cls).toMatch(/has-\[\[data-slot=ref-strip-actions\]>\*\]:grid-rows-\[1fr\]/);
-  expect(cls).toMatch(/has-\[\[data-slot=ref-strip-actions\]>\*\]:opacity-100/);
-  await empty.unmount();
-  const filled = await mount(<button aria-label="待备案">2</button>);
-  expect(
-    filled.container.querySelector('[data-slot="ref-strip-actions"] [aria-label="待备案"]'),
-  ).not.toBeNull();
-  await filled.unmount();
 });

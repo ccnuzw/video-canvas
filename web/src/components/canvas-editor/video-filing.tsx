@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FileCheck2, RefreshCw } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 
 import { checkGenerationFiling } from "@/api/generation-task";
 import type { FilingBatch } from "@/api/virtual-human/filing-batch";
@@ -13,6 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { TaskNodeModel } from "@/hooks/use-task-node";
+import { DURATION, EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 import {
   isCanvasFilingRequired,
   type CanvasFilingImage,
@@ -115,6 +118,20 @@ export function startVideoFiling(
   });
 }
 
+export type VideoFilingState = ReturnType<typeof useVideoFiling>;
+
+/** 没有开启备案检查时的占位状态（非视频节点、节点未选中）。 */
+export const NO_VIDEO_FILING: VideoFilingState = {
+  check: undefined,
+  reason: undefined,
+  reload: () => {},
+  checkFailed: false,
+};
+
+/** 标题行徽标的外观：和图片节点的备案标识同一套小标签。 */
+const BADGE_CLASS =
+  "bg-popover border-border pointer-events-auto inline-flex h-[18px] flex-none items-center gap-1 rounded-sm border px-1.5 text-[11px] leading-none font-medium transition-colors hover:bg-chrome-hover focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50";
+
 /** 核对当前引用和渠道，忽略上一组引用返回的备案状态。 */
 export function useVideoFiling(
   modelKey: string | undefined,
@@ -185,6 +202,7 @@ export function VideoFiling({
   const trigger = useRef<HTMLButtonElement>(null);
   const fallbackFocus = useRef<HTMLElement | null>(null);
   const canvasFiling = useCanvasFiling();
+  const reduceMotion = useReducedMotion();
   const check = filing.check;
   const unfiled = getUnfiledVideoImages(vm.filingImages, check);
   const stateOf = (id: string) => check?.images.find((item) => item.asset_id === id)?.state;
@@ -195,40 +213,40 @@ export function VideoFiling({
   return (
     <>
       {check?.supported && unfiled.length > 0 && canvasFiling && (
-        <Button
+        <motion.button
           ref={trigger}
-          size="xs"
-          variant="ghost"
+          type="button"
           aria-label={`查看待备案图片 ${unfiled.length} 张`}
           title="查看待备案图片"
           aria-haspopup="dialog"
           aria-expanded={open}
           disabled={disabled}
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: DURATION.fast, ease: EASE_OUT }}
           onClick={(event) => {
             fallbackFocus.current = event.currentTarget.parentElement;
             setShowAll(false);
             setSelected(submittable.map((image) => image.id));
             setOpen(true);
           }}
-          className="text-status-warning h-6 gap-1 rounded-full px-1"
+          className={cn(BADGE_CLASS, "text-status-warning")}
         >
-          <FileCheck2 className="size-3.5" aria-hidden="true" />
-          <span className="bg-status-warning/15 text-status-warning grid min-w-4 place-items-center rounded-full px-0.5 text-[10px] leading-4 font-semibold tabular-nums">
-            {unfiled.length}
-          </span>
-        </Button>
+          <FileCheck2 className="size-3" aria-hidden="true" />
+          <span className="tabular-nums">{unfiled.length} 张待备案</span>
+        </motion.button>
       )}
       {filing.checkFailed && vm.filingImages.length > 0 && (
-        <Button
-          size="xs"
-          variant="ghost"
+        <button
+          type="button"
           aria-label="重新检查参考图备案"
           title="暂时无法检查参考图备案，点击重试"
-          className="text-status-warning h-6 rounded-full px-1"
+          className={cn(BADGE_CLASS, "text-muted-foreground")}
           onClick={filing.reload}
         >
-          <RefreshCw className="size-3.5" aria-hidden="true" />
-        </Button>
+          <RefreshCw className="size-3" aria-hidden="true" />
+          状态未知
+        </button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
