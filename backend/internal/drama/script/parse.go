@@ -3,6 +3,7 @@ package script
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -22,6 +23,10 @@ var (
 	reNote     = regexp.MustCompile(`^【备注[:：](.+)】$`)
 	reAction   = regexp.MustCompile(`^△\s*(.+)$`)
 	reTransit  = regexp.MustCompile(`^(?:切至|切回|淡入|淡出|叠化|黑场)`)
+	// reHeadDot 是拍摄剧本常见的「1. 外景 · 地点 —— 时间 【N 秒】」标题的编号前缀
+	reHeadDot  = regexp.MustCompile(`^\d+\s*[.．、]\s*(.+)$`)
+	reHeadDur  = regexp.MustCompile(`\s*【[^】]*】\s*$`)
+	reHeadDash = regexp.MustCompile(`\s*(?:——|—|--|–)\s*`)
 	reDialogue = regexp.MustCompile(`^([\p{Han}A-Za-z·“”"「」]{1,10})\s*(?:[（(]([^）)]*)[）)])?\s*[:：]\s*(.+)$`)
 	// reSpeaker 是单独一行的说话人「人物（语气）：」，台词在下一行
 	reSpeaker = regexp.MustCompile(`^([\p{Han}A-Za-z·“”"「」]{1,10})\s*(?:[（(]([^）)]*)[）)])?\s*[:：]$`)
@@ -126,9 +131,10 @@ func BodyStart(text string) int {
 }
 
 // isOpeningCue 识别场次标题前也可以独立出现的剧本元素。
+// 转场（叠化、切至……）只会出现在两段戏之间，不算：它只能证明这里是剧本，不能证明剧本从这里开始。
 func isOpeningCue(line string) bool {
 	return reAction.MatchString(line) || reScreen.MatchString(line) || reShot.MatchString(line) ||
-		reSubtitle.MatchString(line) || reTransit.MatchString(line) ||
+		reSubtitle.MatchString(line) ||
 		line == "【闪回】" || reFlashIn.MatchString(line)
 }
 
@@ -198,7 +204,34 @@ func parseHeading(s string) (heading, bool) {
 	if reHeadBare.MatchString(s) {
 		return h, true
 	}
+	if h, ok := parseDottedHeading(s); ok {
+		return h, true
+	}
 	return parseSpacedHeading(s)
+}
+
+// parseDottedHeading 识别「1. 外景 · 老街 · 面馆门口 —— 清晨 【30 秒】」：内外景在编号后面，
+// 地点用 · 分隔，时间接在破折号后，末尾的【N 秒】时长先去掉。没有内外景开头的「1. 他走进房间。」是普通编号文字。
+func parseDottedHeading(s string) (heading, bool) {
+	var h heading
+	m := reHeadDot.FindStringSubmatch(s)
+	if m == nil {
+		return h, false
+	}
+	body := reHeadDur.ReplaceAllString(m[1], "")
+	if strings.ContainsAny(body, "：:，,。！!？?△“”\"（）()") {
+		return h, false
+	}
+	parts := reHeadDash.Split(body, 2)
+	toks := reHeadSplit.Split(strings.TrimSpace(parts[0]), -1)
+	if len(toks) == 0 || !h.setIntExt(strings.TrimSuffix(toks[0], "景")) {
+		return heading{}, false
+	}
+	h.loc = strings.Join(slices.DeleteFunc(toks[1:], func(t string) bool { return t == "" }), "·")
+	if len(parts) == 2 {
+		h.tm = strings.TrimSpace(parts[1])
+	}
+	return h, true
 }
 
 // parseSpacedHeading 识别空格分隔的「2-1 大唐 立政殿 日/黄昏 内」和省掉编号的「小兕子寝宫 日 内」：

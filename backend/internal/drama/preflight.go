@@ -61,7 +61,7 @@ type PreflightResult struct {
 
 var episodeMark = regexp.MustCompile(`^第[零〇一二三四五六七八九十百千万两0-9]+集[^\n]*$`)
 var chapterMark = regexp.MustCompile(`^第[零〇一二三四五六七八九十百千万两0-9]+[章节回卷][^\n]*$`)
-var sceneHead = regexp.MustCompile(`^(?:[0-9]+[-－.][0-9]+(?:\s|[：:、]).*|场景[：:].*|[内外]景(?:\s|[：:、]).*|(?:日|夜)[\s·/／].*)$`)
+var sceneHead = regexp.MustCompile(`^(?:[0-9]+[-－.][0-9]+(?:\s|[：:、]).*|[0-9]+\s*[.．、]\s*(?:内外|[内外])景(?:\s|[·•：:、]).*|场景[：:].*|[内外]景(?:\s|[：:、]).*|(?:日|夜)[\s·/／].*)$`)
 var dialogueLine = regexp.MustCompile(`^[\p{Han}A-Za-z·]{1,16}(?:[（(][^）)\n]{0,30}[）)])?[：:].+`)
 var noiseLine = regexp.MustCompile(`(?i)^(?:(?:https?://|www\.)\S+|(?:求推荐票|求月票|求订阅|求收藏|求打赏|笔趣阁|顶点小说|起点中文网).*|[（(]?(?:本章完|未完待续)[）)]?[。！!]*|作者有话说.*|PS[：:].*)$`)
 
