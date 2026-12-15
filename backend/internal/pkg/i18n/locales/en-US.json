@@ -121,7 +121,35 @@
   "errors.55005": "Unsupported avatar format. Upload a PNG, JPEG, WebP or GIF.",
   "errors.55006": "The avatar file is too large",
 
+  "errors.bind.badID": "Invalid id format",
+  "errors.bind.wrongType": "{{field}} has the wrong type",
+  "errors.bind.badNumber": "Invalid number format: {{value}}",
+  "errors.bind.badFormat": "Invalid request format",
+
   "errors.me.avatarTooLarge": "Avatar must be at most {{size}}",
+  "errors.me.nothingToUpdate": "Nothing to update",
+  "errors.me.nicknameTooLong": "Nickname can be at most {{max}} characters",
+  "errors.me.nicknameControlChars": "Nickname can't contain line breaks or control characters",
+  "errors.me.localeUnsupported": "Unsupported language",
+  "errors.me.badTypeFilter": "Invalid type filter",
+  "errors.me.badPageSize": "Page size must be 10, 20 or 50",
+  "errors.page.badPage": "Page must be 1 or greater",
+
+  "errors.upload.needMultipart": "Upload the file as multipart/form-data",
+  "errors.upload.noFile": "Choose a file to upload (field name: file)",
+  "errors.upload.readFailed": "The upload was interrupted or the file couldn't be read. Try again.",
+
+  "errors.auth.codeLocked": "Too many incorrect verification codes. Try again later.",
+  "errors.auth.badEmail": "Invalid email address",
+  "errors.auth.codeTooFrequent": "Verification codes are being sent too often. Try again in 60 seconds.",
+  "errors.auth.usernameHasAt": "Usernames can't contain @. Sign in with your email instead.",
+
+  "errors.password.tooShort": "Password must be at least 8 characters",
+  "errors.password.tooLong": "Password can be at most 72 bytes (about 72 English characters)",
+  "errors.password.sameAsUsername": "Password can't be the same as your username",
+  "errors.password.tooFrequent": "Too many attempts. Try again in {{minutes}} minutes.",
+  "errors.password.wrongWithLeft": "Incorrect current password. {{left}} attempts left.",
+  "errors.password.wrongLocked": "Incorrect current password. No attempts left. Try again in {{minutes}} minutes.",
 
   "errors.56001": "The announcement doesn't exist or has been deleted",
   "errors.56002": "Invalid announcement content",

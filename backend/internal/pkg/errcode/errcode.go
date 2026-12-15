@@ -3,6 +3,8 @@ package errcode
 import (
 	"fmt"
 	"net/http"
+
+	"video-canvas/internal/pkg/i18n"
 )
 
 // Error 是业务错误：Code 返回给前端，status 决定 HTTP 状态码。
@@ -56,9 +58,9 @@ func (e *Error) WithMsg(msg string) *Error {
 }
 
 // WithText 返回一个换成可翻译文案的副本：key 是翻译 key（英文写在 en-US.json），zh 是中文源文案，
-// 文案里的 {{name}} 由 params 填充。
+// 文案里的 {{name}} 由 params 填充。Msg 存的是填好参数的中文，日志和 Error() 里读到的是完整的一句话。
 func (e *Error) WithText(key, zh string, params map[string]any) *Error {
-	return &Error{Code: e.Code, Msg: zh, Key: key, Params: params, status: e.status, Data: e.Data}
+	return &Error{Code: e.Code, Msg: i18n.Fill(zh, params), Key: key, Params: params, status: e.status, Data: e.Data}
 }
 
 // WithData 返回一个带结构化业务数据的错误副本，供 response.Fail 原样放进 data。

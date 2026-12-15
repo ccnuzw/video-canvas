@@ -36,6 +36,20 @@ func TestEveryErrorCodeHasEnglish(t *testing.T) {
 	}
 }
 
+// WithText 的 Msg 是填好参数的中文，日志和直接读 Msg 的地方看到的是完整句子；模板和参数留给其他语言渲染。
+func TestWithTextFillsChineseMsg(t *testing.T) {
+	e := ErrInvalidParams.WithText("errors.x", "还可尝试 {{n}} 次", map[string]any{"n": 3})
+	if e.Msg != "还可尝试 3 次" {
+		t.Fatalf("Msg 应是填好参数的中文：%q", e.Msg)
+	}
+	if e.Key != "errors.x" || e.Params["n"] != 3 || e.Code != ErrInvalidParams.Code {
+		t.Fatalf("Key、Params、Code 应保留：%+v", e)
+	}
+	if ErrInvalidParams.Msg != "参数错误" || ErrInvalidParams.Key != "errors.10001" {
+		t.Fatalf("不应改动预定义错误：%+v", ErrInvalidParams)
+	}
+}
+
 // 同一个数字码只能定义一次，否则翻译 key 会冲突。
 func TestErrorCodesUnique(t *testing.T) {
 	seen := map[int]string{}

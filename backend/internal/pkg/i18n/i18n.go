@@ -171,7 +171,9 @@ func Placeholders(text string) []string {
 	return out
 }
 
-// fill 把 {{name}} 换成参数值；没传的参数保留原样，方便发现漏传。
+// Fill 把 {{name}} 换成参数值；没传的参数保留原样，方便发现漏传。
+func Fill(text string, params map[string]any) string { return fill(text, params) }
+
 func fill(text string, params map[string]any) string {
 	if len(params) == 0 || !strings.Contains(text, "{{") {
 		return text
