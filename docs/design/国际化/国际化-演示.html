@@ -513,10 +513,11 @@ if e.Key != "" { msg = i18n.T(locale(c), e.Key, e.Params) }</pre></div>
               <li><b>切换入口放在头像菜单和登录页</b>：切换后立即生效，不刷新页面。</li>
               <li><b>代码内置的内容翻译，人录入的不翻译</b>：管理员录入内容的双语字段已搁置。</li>
               <li><b>分模块推进，包括后台</b>：接受迁移期间中英文混杂。</li>
+              <li><b>中文标语改为「意义，在镜头之间。」</b>：和英文标语对应。主文档已回写（§6.6、§11）。</li>
             </ol>
             <div class="callout c-warn" style="margin-top: 12px">
               <i data-lucide="circle-help"></i>
-              <div><b>仍待确认：</b>① Kule 的商标和域名（品牌文档当时标过风险）；② 中文标语是继续用“有想法，就能出片。”，还是改成「意义，在镜头之间。」。</div>
+              <div><b>仍待确认：</b>Kule 的商标和域名（品牌文档当时标过风险）。阶段 1 已经在英文 README 里用上了 Kule，合并到 master 前需要确认。</div>
             </div>
           </div>
         </div>
@@ -715,7 +716,7 @@ if e.Key != "" { msg = i18n.T(locale(c), e.Key, e.Params) }</pre></div>
       /* ================= 3. 可点击原型 ================= */
       const T = {
         "zh-CN": {
-          brand: "连镜", slogan: "有想法，就能出片。", user: "用户名或邮箱", pwd: "密码", login: "登录", logging: "登录中…",
+          brand: "连镜", slogan: "意义，在镜头之间。", user: "用户名或邮箱", pwd: "密码", login: "登录", logging: "登录中…",
           home: "我的画布", newCanvas: "新建画布", empty: "还没有画布", emptyBtn: "从一个想法开始",
           save: "保存", saving: "保存中…", saved: "已保存", profile: "个人中心", theme: "主题", lang: "语言", logout: "退出登录",
           admin: "后台管理", adminTitle: "模型配置", adminRow: "已启用的模型", drama: "短剧工作室", dramaHint: "导入小说，拆成分集", edited: "2 分钟前编辑",
