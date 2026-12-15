@@ -1,0 +1,17 @@
+{
+  "$comment": "已完成国际化迁移的文件或目录（相对 web/）。列在这里的文件不能再写死中文文案，由 bun run i18n:check 检查。按阶段往里加，见 docs/design/国际化/国际化.md §10。",
+  "paths": [
+    "src/components/admin-ui/nav-user.tsx",
+    "src/components/canvas-workbench/canvas-account-toolbar.tsx",
+    "src/components/home",
+    "src/components/language-menu.tsx",
+    "src/components/theme-toggle.tsx",
+    "src/constants/creation.ts",
+    "src/pages/home/index.tsx",
+    "src/pages/login",
+    "src/utils/auth",
+    "src/utils/home/home.ts",
+    "src/utils/login",
+    "src/utils/page-title.ts"
+  ]
+}

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { toast } from "sonner";
 import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { getCurrentLocale } from "@/i18n/current";
 import { parseCanvasVersions, stringifyCanvasVersions } from "../canvas/collaboration-version";
 import { clearSession } from "../storage/session";
 import { getToken } from "../storage/token";
@@ -130,6 +131,8 @@ instance.interceptors.request.use(
   (config) => {
     const token = getToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
+    // 后端按它返回对应语言的错误文案
+    config.headers.set("Accept-Language", getCurrentLocale());
     if (/^\/(?:canvas(?:\/|$)|agent\/|generation-tasks(?:\/|$))/.test(config.url ?? "")) {
       const transform = config.transformResponse;
       config.transformResponse = [

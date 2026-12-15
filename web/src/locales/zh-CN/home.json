@@ -1,0 +1,155 @@
+{
+  "nav": {
+    "create": "创作",
+    "explore": "探索",
+    "assets": "资产",
+    "drama": "短剧工作室",
+    "marketing": "营销工作室"
+  },
+  "sidebar": {
+    "canvases": "画布",
+    "all": "全部",
+    "admin": "管理后台"
+  },
+  "soon": "即将上线",
+  "announcement": {
+    "region": "公告",
+    "close": "关闭这条公告"
+  },
+  "canvasCard": {
+    "moreActions": "更多操作",
+    "share": "共享画布",
+    "delete": "删除",
+    "deleteTitle": "删除「{{title}}」？",
+    "deleteDescription": "画布里的节点和连线会一起删除，删除后无法恢复。",
+    "cancel": "取消",
+    "open": "打开画布 {{title}}",
+    "creating": "正在创建…",
+    "newCanvas": "新建画布"
+  },
+  "canvasTab": {
+    "more": "更多"
+  },
+  "dramaTab": {
+    "open": "打开短剧 {{title}}",
+    "new": "新建短剧"
+  },
+  "marketingTab": {
+    "open": "打开营销片 {{title}}",
+    "new": "新建营销片"
+  },
+  "modelMenu": {
+    "empty": "暂无可用模型",
+    "loadFailed": "模型加载失败",
+    "loading": "加载模型…",
+    "trigger": "选择模型，当前 {{model}}"
+  },
+  "params": {
+    "trigger": "生成参数"
+  },
+  "refs": {
+    "limit": {
+      "image": "图片最多 {{count}} 个",
+      "video": "视频最多 {{count}} 个",
+      "audio": "音频最多 {{count}} 个"
+    },
+    "listSeparator": "、",
+    "noModel": "暂无可用模型",
+    "unsupportedAll": "当前模型不支持参考素材",
+    "full": "参考素材已满（{{limits}}）",
+    "overLimit": {
+      "image": "超出当前模型的图片参考数量（最多 {{count}} 个）",
+      "video": "超出当前模型的视频参考数量（最多 {{count}} 个）",
+      "audio": "超出当前模型的音频参考数量（最多 {{count}} 个）"
+    },
+    "unsupported": {
+      "image": "当前模型不支持图片参考",
+      "video": "当前模型不支持视频参考",
+      "audio": "当前模型不支持音频参考"
+    },
+    "retry": "重试",
+    "remove": "移除 {{name}}",
+    "upload": "上传参考图",
+    "uploadHint": "上传参考素材（{{limits}}），也可以直接粘贴或拖入",
+    "peekAlt": "{{name}} 的大图"
+  },
+  "composer": {
+    "inputLabel": "输入想法、剧本或上传参考",
+    "placeholder": "描述你想生成的画面、镜头或声音，也可以上传、粘贴参考图",
+    "mode": "创作模式",
+    "mentionSoon": "引用资产，即将上线",
+    "creditsEstimate": "预估积分，以实际扣费为准",
+    "creditsEstimateWithBalance": "预估积分，以实际扣费为准；可用 {{available}}",
+    "submit": "开始创作",
+    "submitHint": "开始创作（Enter，Shift+Enter 换行）"
+  },
+  "conversations": {
+    "title": "对话",
+    "new": "新对话",
+    "loadFailedRetry": "加载失败 · 重试",
+    "generating": "有生成进行中",
+    "actions": "「{{title}}」的操作",
+    "rename": "重命名",
+    "delete": "删除",
+    "deleteTitle": "删除「{{title}}」？",
+    "deleteDescription": "对话里的记录会一起删除；进行中的生成会继续跑完，生成的素材仍保留在资产里。"
+  },
+  "rename": {
+    "title": "重命名对话",
+    "description": "给这段对话起个好认的名字，最多 {{max}} 个字。",
+    "inputLabel": "对话标题",
+    "cancel": "取消",
+    "save": "保存"
+  },
+  "greeting": {
+    "lead": "{{hello}}，今天想要",
+    "highlight": "创作",
+    "end": "什么？",
+    "full": "{{hello}}，今天想要创作什么？"
+  },
+  "importCanvas": {
+    "pickFile": "选择画布文件",
+    "button": "导入画布"
+  },
+  "importResult": {
+    "title_one": "导入完成，有 {{count}} 项需要注意",
+    "title_other": "导入完成，有 {{count}} 项需要注意",
+    "description": "新画布已创建，下面这些地方可能需要你补一补。",
+    "missing_one": "{{count}} 个素材找不到，已留空",
+    "missing_other": "{{count}} 个素材找不到，已留空",
+    "node": "节点",
+    "edgesDropped_one": "{{count}} 根连线指向不存在的节点，已丢弃",
+    "edgesDropped_other": "{{count}} 根连线指向不存在的节点，已丢弃",
+    "open": "打开画布"
+  },
+  "hello": {
+    "morning": "早上好",
+    "noon": "中午好",
+    "afternoon": "下午好",
+    "evening": "晚上好"
+  },
+  "canvasTime": {
+    "today": "今天 {{clock}}"
+  },
+  "tabs": {
+    "label": "创作方式",
+    "gen": "生成",
+    "canvas": "画布",
+    "drama": "短剧",
+    "marketing": "营销"
+  },
+  "modes": {
+    "image": {
+      "label": "图片生成",
+      "desc": "直接出图，适合角色设定、场景、海报"
+    },
+    "video": {
+      "label": "视频生成",
+      "desc": "文生视频或用参考图生成镜头"
+    },
+    "audio": {
+      "label": "音频生成",
+      "desc": "配音、音效和配乐"
+    }
+  }
+}

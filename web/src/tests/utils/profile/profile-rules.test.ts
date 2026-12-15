@@ -131,7 +131,24 @@ describe("接口映射", () => {
       avatarUrl: null,
       createdAt: "2025-03-12T00:00:00Z",
       emailVerifiedAt: null,
+      // 旧版后端没有 locale 字段：当作没选过
+      locale: "",
     });
+  });
+  test("MeView：带上账号里的界面语言", () => {
+    expect(
+      mapMe({
+        id: 1,
+        username: "lin",
+        nickname: "",
+        email: "",
+        role: "user",
+        avatar_url: "",
+        created_at: "2025-03-12T00:00:00Z",
+        email_verified_at: null,
+        locale: "en-US",
+      }).locale,
+    ).toBe("en-US");
   });
   test("统计：snake_case 转 camelCase", () => {
     expect(
