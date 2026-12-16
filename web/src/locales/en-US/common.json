@@ -55,5 +55,10 @@
       "drama": "Drama Studio",
       "marketing": "Marketing Studio"
     }
+  },
+  "request": {
+    "failed": "Request failed",
+    "timeout": "Request timed out",
+    "network": "Network error. Check that the backend service is running."
   }
 }

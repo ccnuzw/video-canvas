@@ -55,5 +55,10 @@
       "drama": "短剧工作室",
       "marketing": "营销工作室"
     }
+  },
+  "request": {
+    "failed": "请求失败",
+    "timeout": "请求超时",
+    "network": "网络异常，请检查后端服务"
   }
 }
