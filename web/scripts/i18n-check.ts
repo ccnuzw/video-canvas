@@ -4,6 +4,7 @@
  *   2. 同一个 key 两种语言里的 {{占位}}、$t(引用)、<标签> 一致，英文不能是空串；
  *   3. 每个翻译文件都登记在 src/i18n/index.ts 的 NAMESPACES 里；
  *   4. i18n-migrated.json 列出的文件里不能写死中文（注释、console.* 不算；确需保留的行加 // i18n-ignore: 原因）。
+ *      加 --paths <路径...> 时改为检查这些路径（迁移过程中自查用）。
  * 有问题时逐条打印并以退出码 1 结束。
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -101,7 +102,12 @@ for (const lng of TARGETS) {
 
 // ---------- 4：已迁移文件里的硬编码中文 ----------
 const HAN = /\p{Script=Han}/u;
-const migrated = (readJson(join(ROOT, "i18n-migrated.json")) as { paths?: string[] }).paths ?? [];
+// 迁移中想检查某些目录时：bun scripts/i18n-check.ts --paths src/components/canvas src/utils/canvas
+const pathsFlag = process.argv.indexOf("--paths");
+const migrated =
+  pathsFlag >= 0
+    ? process.argv.slice(pathsFlag + 1)
+    : ((readJson(join(ROOT, "i18n-migrated.json")) as { paths?: string[] }).paths ?? []);
 
 function listFiles(path: string): string[] {
   const abs = join(ROOT, path);

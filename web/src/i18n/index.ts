@@ -20,7 +20,20 @@ import {
 } from "./locale";
 
 /** 全部命名空间；新增命名空间时在两种语言下各建一个同名 JSON */
-export const NAMESPACES = ["common", "auth", "home"] as const;
+export const NAMESPACES = [
+  "common",
+  "auth",
+  "home",
+  "canvas",
+  "editor",
+  "agent",
+  "collab",
+  "director",
+  "timeline",
+  "storyboard",
+  "presets",
+  "generation",
+] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];
 
