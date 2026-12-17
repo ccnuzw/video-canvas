@@ -1,4 +1,5 @@
 import type { ModelListItem } from "@/api/admin/ai/type.d";
+import { useTranslation } from "react-i18next";
 import { DataPanelBody, DataPanelPagination } from "@/components/admin-ui/data-panel";
 import { ListSearch } from "@/components/admin-ui/list-search";
 import { OptionSelect } from "@/components/admin-ui/option-select";
@@ -53,17 +54,18 @@ export function ModelTable({
   onToggleEnabled: (key: string, enabled: boolean) => void;
   onDelete: (item: ModelListItem) => void;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <div className="bg-chrome ring-chrome-border ring-1 shadow-lg backdrop-blur-xl backdrop-saturate-150 flex min-h-64 flex-1 flex-col overflow-hidden rounded-3xl">
       <div className="flex flex-wrap items-center gap-2 p-4">
         <ListSearch
           value={list.q}
           onCommit={list.setQ}
-          placeholder="搜索模型标识或显示名称"
+          placeholder={t("ai.searchModel")}
           className="[&_input]:h-8"
         />
         <OptionSelect
-          aria-label="按能力筛选"
+          aria-label={t("ai.filterByCapability")}
           size="sm"
           className="w-auto text-xs"
           value={list.filters.kind ?? ""}
@@ -71,7 +73,7 @@ export function ModelTable({
           options={KIND_OPTIONS}
         />
         <OptionSelect
-          aria-label="按状态筛选"
+          aria-label={t("ai.filterByStatus")}
           size="sm"
           className="w-auto text-xs"
           value={list.filters.status ?? ""}
@@ -92,7 +94,7 @@ export function ModelTable({
           onSelectedChange={onSelectedChange}
           busyKey={busyKey}
           onReorder={onReorder}
-          empty={list.filtering ? "没有匹配的模型" : "这个渠道下还没有模型"}
+          empty={list.filtering ? t("ai.noMatchingModels") : t("ai.noModelsInChannel")}
           onEdit={onEdit}
           onTest={onTest}
           onToggleEnabled={onToggleEnabled}
