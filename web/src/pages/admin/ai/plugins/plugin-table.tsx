@@ -1,4 +1,5 @@
 import { CircleArrowUp, Trash2, Upload, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { PluginListItem } from "@/api/admin/ai/type.d";
 import { DataPanel, DataPanelBody, DataPanelPagination } from "@/components/admin-ui/data-panel";
@@ -71,18 +72,19 @@ export function PluginTable({
   onUpgrade: (plugin: PluginListItem) => void;
   onDelete: (plugin: PluginListItem) => void;
 }) {
+  const { t } = useTranslation("admin");
   const { items: rows, state: status } = list;
   const columns = 6;
 
   if (status === "ready" && list.total === 0 && !list.filtering) {
     return (
       <EmptyState>
-        <EmptyStateTitle>还没有插件</EmptyStateTitle>
+        <EmptyStateTitle>{t("ai.noPlugins")}</EmptyStateTitle>
         <EmptyStateActions>
           <ReasonTooltip reason={canWrite ? null : SUPER_ONLY}>
             <Button disabled={!canWrite} onClick={onUpload}>
               <Upload />
-              上传插件
+              {t("ai.uploadPlugin")}
             </Button>
           </ReasonTooltip>
         </EmptyStateActions>
@@ -96,7 +98,7 @@ export function PluginTable({
         <ListSearch
           value={list.q}
           onCommit={list.setQ}
-          placeholder="搜索名称或 key"
+          placeholder={t("ai.searchPlugin")}
           className="[&_input]:h-8"
         />
         <KindFilter
@@ -105,13 +107,13 @@ export function PluginTable({
           slideId="plugin-kind"
         />
         <FilterSelect
-          aria-label="按来源筛选"
+          aria-label={t("ai.filterSource")}
           value={list.filters.source ?? ""}
           onValueChange={(value) => list.setFilter("source", value)}
           options={SOURCE_OPTIONS}
         />
         <FilterSelect
-          aria-label="按状态筛选"
+          aria-label={t("ai.filterByStatus")}
           value={list.filters.status ?? ""}
           onValueChange={(value) => list.setFilter("status", value)}
           options={STATUS_OPTIONS}
@@ -119,7 +121,7 @@ export function PluginTable({
         {list.filtering && (
           <RowAction onClick={list.clear}>
             <X />
-            重置
+            {t("ai.resetFilters")}
           </RowAction>
         )}
         <TableToolbarCount shown={rows.length} total={list.total} />
@@ -129,14 +131,20 @@ export function PluginTable({
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="text-muted-foreground px-3 text-xs">插件</TableHead>
+              <TableHead className="text-muted-foreground px-3 text-xs">{t("ai.plugin")}</TableHead>
               <TableHead className="text-muted-foreground px-3 text-xs max-md:hidden">
-                能力
+                {t("ai.capabilities")}
               </TableHead>
-              <TableHead className="text-muted-foreground px-3 text-xs">最新版本</TableHead>
-              <TableHead className="text-muted-foreground px-3 text-xs">模型</TableHead>
-              <TableHead className="text-muted-foreground px-3 text-xs">启用</TableHead>
-              <TableHead className="text-muted-foreground px-3 text-right text-xs">操作</TableHead>
+              <TableHead className="text-muted-foreground px-3 text-xs">
+                {t("ai.latestVersion")}
+              </TableHead>
+              <TableHead className="text-muted-foreground px-3 text-xs">{t("ai.models")}</TableHead>
+              <TableHead className="text-muted-foreground px-3 text-xs">
+                {t("ai.enabled")}
+              </TableHead>
+              <TableHead className="text-muted-foreground px-3 text-right text-xs">
+                {t("ai.actions")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
