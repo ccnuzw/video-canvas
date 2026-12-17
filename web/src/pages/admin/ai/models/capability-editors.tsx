@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, Star, Trash2, X } from "lucide-react";
 
 import type {
@@ -100,6 +101,7 @@ export function OpsEditor({
   ops: GenerationOp[];
   onChange: (next: GenerationOp[]) => void;
 }) {
+  const { t } = useTranslation("admin");
   const all = OPS_OF_KIND[kind] ?? [];
   const toggle = (op: GenerationOp) => {
     const next = all.filter((item) => (item === op ? !ops.includes(op) : ops.includes(item)));
@@ -107,7 +109,7 @@ export function OpsEditor({
   };
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="生成方式">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("ai.generationMode")}>
         {all.map((op) => (
           <ToggleChip key={op} pressed={ops.includes(op)} onClick={() => toggle(op)}>
             {OP_LABEL[op]}
@@ -122,7 +124,9 @@ export function OpsEditor({
               className={cn("border-b last:border-0", !ops.includes(op) && "opacity-40")}
             >
               <td className="w-24 py-1.5 font-medium">{OP_LABEL[op]}</td>
-              <td className="text-muted-foreground py-1.5">提示词 + {OP_REFS[op]}</td>
+              <td className="text-muted-foreground py-1.5">
+                {t("ai.promptPlus")} {OP_REFS[op]}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -139,15 +143,16 @@ export function ContextEditor({
   value: { window: number; output: number } | undefined;
   onChange: (next: { window: number; output: number }) => void;
 }) {
+  const { t } = useTranslation("admin");
   const window = value?.window ?? 0;
   const output = value?.output ?? 0;
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
       <label className="flex items-center gap-2">
-        上下文窗口
+        {t("ai.contextWindow")}
         <IntInput
           id="model-context-window"
-          label="上下文窗口"
+          label={t("ai.contextWindow")}
           value={window}
           range={LIMITS.contextWindow}
           className="w-32"
@@ -156,9 +161,9 @@ export function ContextEditor({
         <span className="text-muted-foreground text-xs">Token</span>
       </label>
       <label className="flex items-center gap-2">
-        最大输出
+        {t("ai.maxOutput")}
         <IntInput
-          label="最大输出"
+          label={t("ai.maxOutput")}
           value={output}
           range={LIMITS.contextOutput}
           className="w-28"
