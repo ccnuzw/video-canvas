@@ -138,7 +138,7 @@ export function ModelParamsForm({
           </FormSectionHeader>
           <FormField
             size="default"
-            label="任务超时"
+            label={t("ai.taskTimeout")}
             htmlFor="model-deadline"
             error={deadlineError ?? issueFor(issues, "deadline")}
             warning={issueFor(warnings, "deadline")}
@@ -154,8 +154,8 @@ export function ModelParamsForm({
                 </ToggleChip>
               ))}
               <Input
-                aria-label="自定义超时"
-                placeholder="自定义，如 90s"
+                aria-label={t("ai.customTimeout")}
+                placeholder={t("ai.customTimeoutPlaceholder")}
                 className="h-8 w-36 font-mono text-xs"
                 value={custom ? deadline : ""}
                 onChange={(event) => setField("deadline", event.target.value)}
@@ -172,10 +172,10 @@ export function ModelParamsForm({
           </FormSectionHeader>
           <FormField
             size="default"
-            label="上游响应超时"
+            label={t("ai.upstreamTimeout")}
             htmlFor="model-idle-timeout"
             error={idleTimeoutError ?? issueFor(issues, "idle_timeout")}
-            hint="10 秒 – 10 分钟，超时自动重试一次"
+            hint={t("ai.upstreamTimeoutHint")}
           >
             <div className="flex flex-wrap items-center gap-2" id="model-idle-timeout">
               {IDLE_TIMEOUTS.map(([value, label]) => (
@@ -188,8 +188,8 @@ export function ModelParamsForm({
                 </ToggleChip>
               ))}
               <Input
-                aria-label="自定义上游响应超时"
-                placeholder="自定义，如 150s"
+                aria-label={t("ai.customUpstreamTimeout")}
+                placeholder={t("ai.customUpstreamTimeoutPlaceholder")}
                 className="h-8 w-36 font-mono text-xs"
                 value={idleCustom ? idleTimeout : ""}
                 onChange={(event) => setField("idle_timeout", event.target.value)}
@@ -198,10 +198,10 @@ export function ModelParamsForm({
           </FormField>
           <FormField
             size="default"
-            label="正文停滞超时"
+            label={t("ai.contentStallTimeout")}
             htmlFor="model-content-stall"
             error={contentStallError ?? issueFor(issues, "content_stall_timeout")}
-            hint="30 秒 – 15 分钟；上游一直发思考但没有正文时判定失败。留空用平台默认 3 分钟，长上下文（>5 万 token）会自动放宽"
+            hint={t("ai.contentStallHint")}
           >
             <div className="flex flex-wrap items-center gap-2" id="model-content-stall">
               {CONTENT_STALLS.map(([value, label]) => (
@@ -214,8 +214,8 @@ export function ModelParamsForm({
                 </ToggleChip>
               ))}
               <Input
-                aria-label="自定义正文停滞超时"
-                placeholder="自定义，如 180s"
+                aria-label={t("ai.customContentStall")}
+                placeholder={t("ai.customContentStallPlaceholder")}
                 className="h-8 w-36 font-mono text-xs"
                 value={contentStallCustom ? contentStall : ""}
                 onChange={(event) => setField("content_stall_timeout", event.target.value)}
@@ -264,12 +264,12 @@ export function ModelParamsForm({
             <FormField
               size="default"
               className="mt-4"
-              label="看图"
+              label={t("ai.vision")}
               error={issueFor(issues, "capabilities.vision")}
             >
               <div className="flex">
                 <ToggleChip pressed={!!caps.vision} onClick={() => patch({ vision: !caps.vision })}>
-                  能看图
+                  {t("ai.canSeeImages")}
                 </ToggleChip>
               </div>
             </FormField>
@@ -278,10 +278,10 @@ export function ModelParamsForm({
             <FormField
               size="default"
               className="mt-4"
-              label="看视频"
+              label={t("ai.videoUnderstanding")}
               htmlFor="model-video"
               error={issueFor(issues, "capabilities.video")}
-              hint={gemini ? undefined : "仅 Gemini 原生接口格式支持"}
+              hint={gemini ? undefined : t("ai.geminiOnly")}
             >
               <div className="flex">
                 <ToggleChip
@@ -290,7 +290,7 @@ export function ModelParamsForm({
                   disabled={!gemini && !caps.video}
                   onClick={() => patch({ video: !caps.video })}
                 >
-                  能看视频
+                  {t("ai.canSeeVideos")}
                 </ToggleChip>
               </div>
             </FormField>
