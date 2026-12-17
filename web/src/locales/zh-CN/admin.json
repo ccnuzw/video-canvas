@@ -145,7 +145,11 @@
     "checkDisabled": "检查更新已关闭",
     "devBuild": "开发构建，不检查更新",
     "unavailable": "未能检查",
-    "latest": "已是最新版本"
+    "latest": "已是最新版本",
+    "migrationUnknown": "库里有、程序里没有",
+    "migrationModified": "已执行，但文件被改过",
+    "migrationApplied": "已执行",
+    "migrationPending": "待执行"
   },
   "upgrade": {
     "history": "升级记录与备份",

@@ -145,7 +145,11 @@
     "checkDisabled": "Update checks are disabled",
     "devBuild": "Development build, updates are not checked",
     "unavailable": "Could not check",
-    "latest": "Up to date"
+    "latest": "Up to date",
+    "migrationUnknown": "In database, missing from the program",
+    "migrationModified": "Applied, but the file was modified",
+    "migrationApplied": "Applied",
+    "migrationPending": "Pending"
   },
   "upgrade": {
     "history": "Upgrade history and backups",

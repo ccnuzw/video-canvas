@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { motion } from "motion/react";
@@ -463,10 +464,10 @@ function ManualStepsCard({
 
 /** 迁移文件状态 → 标签 */
 function migrationTag(f: MigrationFile) {
-  if (f.unknown) return <Tag tone="warning">库里有、程序里没有</Tag>;
-  if (f.modified) return <Tag tone="danger">已执行，但文件被改过</Tag>;
-  if (f.applied) return <Tag tone="success">已执行</Tag>;
-  return <Tag>待执行</Tag>;
+  if (f.unknown) return <Tag tone="warning">{i18n.t("admin:version.migrationUnknown")}</Tag>;
+  if (f.modified) return <Tag tone="danger">{i18n.t("admin:version.migrationModified")}</Tag>;
+  if (f.applied) return <Tag tone="success">{i18n.t("admin:version.migrationApplied")}</Tag>;
+  return <Tag>{i18n.t("admin:version.migrationPending")}</Tag>;
 }
 
 /**
