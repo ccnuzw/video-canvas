@@ -39,5 +39,17 @@
     "announcements": "公告",
     "showcase": "登录页展示",
     "version": "版本与升级"
+  },
+  "steps": {
+    "running": "进行中",
+    "ok": "通过",
+    "warn": "提示",
+    "failed": "失败",
+    "skipped": "已跳过",
+    "notrun": "未执行"
+  },
+  "code": {
+    "collapse": "收起",
+    "expand": "展开全部（{{count}} 字符）"
   }
 }

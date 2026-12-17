@@ -39,5 +39,17 @@
     "announcements": "Announcements",
     "showcase": "Login page showcase",
     "version": "Version and updates"
+  },
+  "steps": {
+    "running": "In progress",
+    "ok": "Passed",
+    "warn": "Notice",
+    "failed": "Failed",
+    "skipped": "Skipped",
+    "notrun": "Not run"
+  },
+  "code": {
+    "collapse": "Collapse",
+    "expand": "Expand all ({{count}} characters)"
   }
 }
