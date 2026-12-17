@@ -179,6 +179,17 @@
     "filingDiagnostics": "Filing diagnostics",
     "filingDescription": "Investigate batch filing issues and review filing performance by channel.",
     "batchLookup": "Batch lookup",
-    "channelStats": "Channel statistics"
+    "channelStats": "Channel statistics",
+    "filingInvalidId": "Enter the complete 32-character batch ID.",
+    "filingBatchId": "Batch ID",
+    "filingPasteId": "Paste the batch ID",
+    "filingQuerying": "Looking up…",
+    "filingQuery": "Look up",
+    "filingHelp": "Ask the user to copy the batch ID from the filing records in the human library.",
+    "filingBatchResult": "Batch result",
+    "filingImageCount": "{{count}} image records",
+    "loadingChannelStats": "Loading channel statistics…",
+    "channelStatsFailed": "Could not load channel statistics.",
+    "noFilingRecords": "No filing records yet."
   }
 }

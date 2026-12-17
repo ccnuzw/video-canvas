@@ -179,6 +179,17 @@
     "filingDiagnostics": "备案诊断",
     "filingDescription": "排查真人库批量备案问题，查看各渠道的备案表现。",
     "batchLookup": "批次查询",
-    "channelStats": "渠道统计"
+    "channelStats": "渠道统计",
+    "filingInvalidId": "请输入完整的 32 位批次编号。",
+    "filingBatchId": "批次编号",
+    "filingPasteId": "粘贴批次编号",
+    "filingQuerying": "查询中…",
+    "filingQuery": "查询",
+    "filingHelp": "请让用户在真人库的「备案记录」中复制批次编号。",
+    "filingBatchResult": "批次结果",
+    "filingImageCount": "共 {{count}} 条图片记录",
+    "loadingChannelStats": "正在加载渠道统计…",
+    "channelStatsFailed": "渠道统计加载失败。",
+    "noFilingRecords": "暂无渠道备案记录。"
   }
 }
