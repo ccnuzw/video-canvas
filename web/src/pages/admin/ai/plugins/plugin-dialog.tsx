@@ -12,6 +12,7 @@ import {
   Boxes,
 } from "lucide-react";
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
 
 import { deletePluginVersion, listModelOptions } from "@/api/admin/ai";
 import type { ConfigListItem, PluginVersionView, PluginView } from "@/api/admin/ai/type.d";
@@ -170,6 +171,7 @@ function PluginDialogBody({
   onChanged: () => Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const [current, changeTab] = useState<PluginTab>(tab);
   // 头部和页签角标：详情回来前用列表里的，回来后用最新的
   const head = detail ?? summary;
@@ -177,7 +179,7 @@ function PluginDialogBody({
   return (
     <>
       <DetailDialogHeader
-        fallbackTitle="插件详情"
+        fallbackTitle={t("ai.pluginDetails")}
         title={head?.name ?? null}
         avatar={
           head && <InitialAvatar name={head.name} seed={head.key} className="size-10 text-base" />
@@ -197,11 +199,11 @@ function PluginDialogBody({
       <UnderlineTabs>
         <UnderlineTab selected={current === "overview"} onClick={() => changeTab("overview")}>
           <Info />
-          概览
+          {t("ai.overview")}
         </UnderlineTab>
         <UnderlineTab selected={current === "versions"} onClick={() => changeTab("versions")}>
           <History />
-          版本历史
+          {t("ai.versionHistory")}
           {head && (
             <span className="text-muted-foreground text-xs tabular-nums">
               {head.versions.length}
