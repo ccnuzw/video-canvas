@@ -111,5 +111,27 @@
     "queueMultiplier": "排队倍数",
     "queueTimeout": "排队超时（分钟）",
     "cliDays": "命令行登录有效期（天）"
+  },
+  "email": {
+    "notTested": "尚未测试",
+    "testPassed": "最近一次测试通过",
+    "testFailed": "最近一次测试失败",
+    "testTitle": "发送测试邮件",
+    "recipient": "测试收件邮箱",
+    "send": "发送",
+    "saveFirst": "先保存再测试",
+    "saved": "邮件服务已保存",
+    "server": "服务器",
+    "port": "端口",
+    "encryption": "加密",
+    "username": "用户名",
+    "password": "密码",
+    "passwordSet": "已设置",
+    "passwordUnset": "未设置",
+    "replacePassword": "替换密码",
+    "setPassword": "设置密码",
+    "fromAddress": "发件人地址",
+    "fromName": "发件人名称",
+    "readOnly": "修改邮件服务、替换密码、发送测试邮件"
   }
 }

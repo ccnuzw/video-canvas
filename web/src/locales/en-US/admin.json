@@ -111,5 +111,27 @@
     "queueMultiplier": "Queue multiplier",
     "queueTimeout": "Queue timeout (minutes)",
     "cliDays": "CLI login validity (days)"
+  },
+  "email": {
+    "notTested": "Not tested",
+    "testPassed": "Last test passed",
+    "testFailed": "Last test failed",
+    "testTitle": "Send a test email",
+    "recipient": "Test recipient email",
+    "send": "Send",
+    "saveFirst": "Save before testing",
+    "saved": "Email settings saved",
+    "server": "Server",
+    "port": "Port",
+    "encryption": "Encryption",
+    "username": "Username",
+    "password": "Password",
+    "passwordSet": "Set",
+    "passwordUnset": "Not set",
+    "replacePassword": "Replace password",
+    "setPassword": "Set password",
+    "fromAddress": "From address",
+    "fromName": "From name",
+    "readOnly": "Edit email settings, replace the password, and send test emails"
   }
 }
