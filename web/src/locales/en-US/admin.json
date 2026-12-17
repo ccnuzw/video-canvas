@@ -93,5 +93,15 @@
   },
   "presets": {
     "kind": "Preset type"
+  },
+  "pricing": {
+    "currentRate": "Current exchange rate",
+    "stale": "Expired",
+    "saved": "Pricing settings saved",
+    "creditsPerYuan": "1 yuan = N credits",
+    "markup": "Default markup (%)",
+    "fxOverride": "USD exchange rate override",
+    "fxPlaceholder": "Leave blank to use the live rate",
+    "save": "Save"
   }
 }

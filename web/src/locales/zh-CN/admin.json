@@ -93,5 +93,15 @@
   },
   "presets": {
     "kind": "预设种类"
+  },
+  "pricing": {
+    "currentRate": "当前汇率",
+    "stale": "已过期",
+    "saved": "定价设置已保存",
+    "creditsPerYuan": "1 元 = N 积分",
+    "markup": "默认加价率（%）",
+    "fxOverride": "美元汇率覆盖",
+    "fxPlaceholder": "留空使用实时汇率",
+    "save": "保存"
   }
 }
