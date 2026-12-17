@@ -90,5 +90,8 @@
     "loadFailed": "Could not load tokens",
     "revokeConfirm": "Revoke “{{name}}”?",
     "revokeDescription": "It takes effect immediately and cannot be undone"
+  },
+  "presets": {
+    "kind": "Preset type"
   }
 }

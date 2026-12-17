@@ -90,5 +90,8 @@
     "loadFailed": "令牌列表加载失败",
     "revokeConfirm": "注销「{{name}}」？",
     "revokeDescription": "立即失效，不可恢复"
+  },
+  "presets": {
+    "kind": "预设种类"
   }
 }
