@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import type { ConfigIssue } from "@/api/admin/ai/type.d";
@@ -74,6 +75,7 @@ export function ModelBasicForm({
   warnings: ConfigIssue[];
   onChange: (mutate: BodyMutator) => void;
 }) {
+  const { t } = useTranslation("admin");
   const { plugins, pluginsStatus } = catalog;
   const kind = readModelKind(body);
   const protocol = readModelProtocol(body);
@@ -112,17 +114,17 @@ export function ModelBasicForm({
     <>
       <FormSection>
         <FormSectionHeader>
-          <FormSectionTitle>模型身份</FormSectionTitle>
+          <FormSectionTitle>{t("ai.modelIdentity")}</FormSectionTitle>
         </FormSectionHeader>
         {channelNote && (
-          <Notice tone={channelNote.tone} title="所属渠道" className="mb-4">
+          <Notice tone={channelNote.tone} title={t("ai.channel")} className="mb-4">
             {channelNote.text}
           </Notice>
         )}
         <div className="grid gap-5 md:grid-cols-2">
           <FormField
             size="default"
-            label="展示名称"
+            label={t("ai.displayName")}
             htmlFor="model-label"
             required
             error={issueFor(issues, "label")}
@@ -137,7 +139,7 @@ export function ModelBasicForm({
           </FormField>
           <FormField
             size="default"
-            label="上游模型标识"
+            label={t("ai.upstreamModel")}
             htmlFor="model-upstream"
             required
             error={issueFor(issues, "channels[0].upstream_model")}
@@ -156,7 +158,7 @@ export function ModelBasicForm({
           </FormField>
           <FormField
             size="default"
-            label="模型 Logo"
+            label={t("ai.modelLogo")}
             htmlFor="model-vendor"
             error={issueFor(issues, "vendor")}
           >
