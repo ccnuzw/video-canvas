@@ -184,6 +184,7 @@ export function RefCardEditor({
   value: RefSpec;
   onChange: (next: RefSpec) => void;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <div className={cn("rounded-lg border p-3", !value.on && "bg-muted/30")}>
       <div className="flex items-center gap-2">
@@ -200,7 +201,9 @@ export function RefCardEditor({
           }
         />
         <span className="text-sm font-medium">{REF_LABEL[kind]}</span>
-        <span className="text-muted-foreground ml-auto text-xs">用于：{REF_USED[kind]}</span>
+        <span className="text-muted-foreground ml-auto text-xs">
+          {t("ai.usedFor")} {REF_USED[kind]}
+        </span>
       </div>
       {value.on && (
         <div className="mt-3 space-y-2">

@@ -249,6 +249,7 @@
     "promptPlus": "Prompt +",
     "contextWindow": "Context window",
     "maxOutput": "Maximum output",
+    "usedFor": "Used for:",
     "messageLengthLimit": "Message length limit",
     "promptLengthLimit": "Prompt length limit",
     "promptFormat": "Prompt format",
