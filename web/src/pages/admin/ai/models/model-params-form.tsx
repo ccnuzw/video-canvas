@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ConfigIssue } from "@/api/admin/ai/type.d";
 import type { Capabilities, GenerationOp, ParamField, RefKind, RefSpec } from "@/api/model/type.d";
 import { FormField } from "@/components/admin-ui/form-field";
@@ -96,6 +97,7 @@ export function ModelParamsForm({
   warnings: ConfigIssue[];
   onChange: (mutate: BodyMutator) => void;
 }) {
+  const { t } = useTranslation("admin");
   const deadline = readModelString(body, "deadline");
   const custom = !!deadline && !DEADLINES.some(([value]) => value === deadline);
   const deadlineError = deadline ? checkDeadline(deadline) : null;
@@ -132,7 +134,7 @@ export function ModelParamsForm({
       {!isAgent && (
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>任务设置</FormSectionTitle>
+            <FormSectionTitle>{t("ai.taskSettings")}</FormSectionTitle>
           </FormSectionHeader>
           <FormField
             size="default"
@@ -166,7 +168,7 @@ export function ModelParamsForm({
       {isAgent && (
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>调用设置</FormSectionTitle>
+            <FormSectionTitle>{t("ai.callSettings")}</FormSectionTitle>
           </FormSectionHeader>
           <FormField
             size="default"
@@ -226,7 +228,7 @@ export function ModelParamsForm({
       {OPS_OF_KIND[kind] && (
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>生成方式</FormSectionTitle>
+            <FormSectionTitle>{t("ai.generationMode")}</FormSectionTitle>
           </FormSectionHeader>
           <OpsEditor
             kind={kind}
@@ -242,7 +244,7 @@ export function ModelParamsForm({
       {(kind === "text" || isAgent) && (
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>上下文能力</FormSectionTitle>
+            <FormSectionTitle>{t("ai.contextCapabilities")}</FormSectionTitle>
           </FormSectionHeader>
           <ContextEditor value={caps.context} onChange={(context) => patch({ context })} />
           <ContextLimitsAssist
@@ -304,7 +306,7 @@ export function ModelParamsForm({
       {hasRefs && (
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>参考素材</FormSectionTitle>
+            <FormSectionTitle>{t("ai.referenceMedia")}</FormSectionTitle>
           </FormSectionHeader>
           <div className="grid gap-3 sm:grid-cols-2">
             {refKinds.map((refKind) => (
@@ -329,7 +331,7 @@ export function ModelParamsForm({
 
       <FormSection>
         <FormSectionHeader>
-          <FormSectionTitle>提示词</FormSectionTitle>
+          <FormSectionTitle>{t("ai.promptSettings")}</FormSectionTitle>
         </FormSectionHeader>
         <FormField
           size="default"
@@ -374,7 +376,7 @@ export function ModelParamsForm({
       {!isAgent && (
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>生成参数</FormSectionTitle>
+            <FormSectionTitle>{t("ai.generationParams")}</FormSectionTitle>
           </FormSectionHeader>
           <div id="model-capabilities-params" className="space-y-3">
             {Object.keys(params).length === 0 && (
@@ -405,7 +407,7 @@ export function ModelParamsForm({
       {kind === "text" && (
         <FormSection>
           <FormSectionHeader>
-            <FormSectionTitle>固定系统提示</FormSectionTitle>
+            <FormSectionTitle>{t("ai.fixedSystemPrompt")}</FormSectionTitle>
           </FormSectionHeader>
           <Textarea
             id="model-system"
