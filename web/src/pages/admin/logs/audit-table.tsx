@@ -1,5 +1,6 @@
 import { Eye } from "lucide-react";
 import type { KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { AuditItem } from "@/api/admin/logs/type";
 import { TableSkeletonRows } from "@/components/admin-ui/table-skeleton-rows";
@@ -49,6 +50,7 @@ function AuditTable({
   loading: boolean;
   onOpen: (item: AuditItem) => void;
 }) {
+  const { t } = useTranslation("admin");
   const now = useNow(false);
   const onKey = (event: KeyboardEvent, item: AuditItem) => {
     if (event.target !== event.currentTarget) return;
@@ -61,12 +63,12 @@ function AuditTable({
     <Table data-slot="audit-table">
       <TableHeader>
         <TableRow className="bg-muted/50 hover:bg-muted/50">
-          <TableHead className="pl-4">时间</TableHead>
-          <TableHead>操作者</TableHead>
-          <TableHead>动作</TableHead>
-          <TableHead>对象</TableHead>
-          <TableHead>变化</TableHead>
-          <TableHead className="pr-4 text-right">操作</TableHead>
+          <TableHead className="pl-4">{t("audit.time")}</TableHead>
+          <TableHead>{t("audit.actor")}</TableHead>
+          <TableHead>{t("audit.action")}</TableHead>
+          <TableHead>{t("audit.target")}</TableHead>
+          <TableHead>{t("audit.changes")}</TableHead>
+          <TableHead className="pr-4 text-right">{t("audit.operations")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

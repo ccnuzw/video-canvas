@@ -51,5 +51,22 @@
   "code": {
     "collapse": "Collapse",
     "expand": "Expand all ({{count}} characters)"
+  },
+  "audit": {
+    "title": "Audit log",
+    "searchActor": "Search operator",
+    "moduleFilter": "Filter by module",
+    "allModules": "All modules",
+    "range": "Time range",
+    "noMatch": "No matching records",
+    "empty": "No audit records",
+    "clear": "Clear filters",
+    "expandRange": "Expand time range",
+    "time": "Time",
+    "actor": "Operator",
+    "action": "Action",
+    "target": "Target",
+    "changes": "Changes",
+    "operations": "Actions"
   }
 }
