@@ -68,5 +68,27 @@
     "target": "对象",
     "changes": "变化",
     "operations": "操作"
+  },
+  "tokens": {
+    "saveHint": "写入",
+    "issued": "令牌已签发",
+    "once": "明文只显示这一次",
+    "saved": "我已保存",
+    "issue": "签发新令牌",
+    "purpose": "用途",
+    "purposePlaceholder": "如：本机 Codex",
+    "validDays": "有效期（天，{{min}}–{{max}}）",
+    "issueButton": "签发",
+    "empty": "还没有令牌",
+    "prefix": "前缀",
+    "expires": "到期",
+    "lastUsed": "最近使用",
+    "status": "状态",
+    "actions": "操作",
+    "revokeNamed": "注销 {{name}}",
+    "revoke": "注销",
+    "loadFailed": "令牌列表加载失败",
+    "revokeConfirm": "注销「{{name}}」？",
+    "revokeDescription": "立即失效，不可恢复"
   }
 }

@@ -68,5 +68,27 @@
     "target": "Target",
     "changes": "Changes",
     "operations": "Actions"
+  },
+  "tokens": {
+    "saveHint": "Write to",
+    "issued": "Token issued",
+    "once": "The plaintext is shown only once",
+    "saved": "I saved it",
+    "issue": "Issue a new token",
+    "purpose": "Purpose",
+    "purposePlaceholder": "For example, local Codex",
+    "validDays": "Validity (days, {{min}}–{{max}})",
+    "issueButton": "Issue",
+    "empty": "No tokens yet",
+    "prefix": "Prefix",
+    "expires": "Expires",
+    "lastUsed": "Last used",
+    "status": "Status",
+    "actions": "Actions",
+    "revokeNamed": "Revoke {{name}}",
+    "revoke": "Revoke",
+    "loadFailed": "Could not load tokens",
+    "revokeConfirm": "Revoke “{{name}}”?",
+    "revokeDescription": "It takes effect immediately and cannot be undone"
   }
 }
