@@ -10,7 +10,9 @@
     "checking": "Checking admin permission",
     "admin": "Admin",
     "console": "Admin console",
-    "backToCanvas": "Back to canvas"
+    "backToCanvas": "Back to canvas",
+    "loadFailed": "Could not load",
+    "cancel": "Cancel"
   },
   "nav": {
     "ai": "AI configuration",
@@ -132,6 +134,9 @@
     "setPassword": "Set password",
     "fromAddress": "From address",
     "fromName": "From name",
-    "readOnly": "Edit email settings, replace the password, and send test emails"
+    "readOnly": "Edit email settings, replace the password, and send test emails",
+    "passwordReplaced": "SMTP password replaced",
+    "smtpPassword": "SMTP password",
+    "replace": "Replace"
   }
 }

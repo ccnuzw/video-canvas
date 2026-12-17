@@ -10,7 +10,9 @@
     "checking": "正在确认管理权限",
     "admin": "后台",
     "console": "后台管理",
-    "backToCanvas": "返回画布"
+    "backToCanvas": "返回画布",
+    "loadFailed": "加载失败",
+    "cancel": "取消"
   },
   "nav": {
     "ai": "AI 配置",
@@ -132,6 +134,9 @@
     "setPassword": "设置密码",
     "fromAddress": "发件人地址",
     "fromName": "发件人名称",
-    "readOnly": "修改邮件服务、替换密码、发送测试邮件"
+    "readOnly": "修改邮件服务、替换密码、发送测试邮件",
+    "passwordReplaced": "SMTP 密码已替换",
+    "smtpPassword": "SMTP 密码",
+    "replace": "替换"
   }
 }
