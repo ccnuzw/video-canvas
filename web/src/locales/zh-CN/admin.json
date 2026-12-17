@@ -1,0 +1,43 @@
+{
+  "shell": {
+    "title": "AI 配置管理",
+    "entering": "正在进入后台",
+    "checkingPermission": "正在确认管理权限",
+    "permissionLabel": "正在进入后台",
+    "permissionFailed": "没能确认你的管理权限",
+    "serviceError": "网络或服务异常",
+    "retry": "重试",
+    "checking": "正在确认管理权限",
+    "admin": "后台",
+    "console": "后台管理",
+    "backToCanvas": "返回画布"
+  },
+  "nav": {
+    "ai": "AI 配置",
+    "overview": "总览",
+    "plugins": "插件",
+    "skills": "技能",
+    "queue": "任务队列",
+    "channels": "模型渠道",
+    "runs": "运行记录",
+    "tokens": "分析令牌",
+    "drama": "短剧工作室",
+    "dramaPresets": "短剧预设",
+    "dramaPrompts": "短剧提示词",
+    "users": "用户",
+    "userManagement": "用户管理",
+    "payment": "支付管理",
+    "usage": "使用记录",
+    "logs": "日志管理",
+    "audits": "操作审计",
+    "settings": "系统设置",
+    "storage": "存储配置",
+    "imageProcessor": "图片服务",
+    "register": "注册设置",
+    "pricing": "定价设置",
+    "email": "邮件服务",
+    "announcements": "公告",
+    "showcase": "登录页展示",
+    "version": "版本与升级"
+  }
+}

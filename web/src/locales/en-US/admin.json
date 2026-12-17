@@ -1,0 +1,43 @@
+{
+  "shell": {
+    "title": "AI configuration",
+    "entering": "Entering admin console",
+    "checkingPermission": "Checking admin permission",
+    "permissionLabel": "Entering admin console",
+    "permissionFailed": "Could not verify admin permission",
+    "serviceError": "Network or service error",
+    "retry": "Retry",
+    "checking": "Checking admin permission",
+    "admin": "Admin",
+    "console": "Admin console",
+    "backToCanvas": "Back to canvas"
+  },
+  "nav": {
+    "ai": "AI configuration",
+    "overview": "Overview",
+    "plugins": "Plugins",
+    "skills": "Skills",
+    "queue": "Task queue",
+    "channels": "Model channels",
+    "runs": "Run history",
+    "tokens": "Analysis tokens",
+    "drama": "Drama Studio",
+    "dramaPresets": "Drama presets",
+    "dramaPrompts": "Drama prompts",
+    "users": "Users",
+    "userManagement": "User management",
+    "payment": "Payments",
+    "usage": "Usage history",
+    "logs": "Logs",
+    "audits": "Audit log",
+    "settings": "System settings",
+    "storage": "Storage",
+    "imageProcessor": "Image service",
+    "register": "Registration",
+    "pricing": "Pricing",
+    "email": "Email service",
+    "announcements": "Announcements",
+    "showcase": "Login page showcase",
+    "version": "Version and updates"
+  }
+}

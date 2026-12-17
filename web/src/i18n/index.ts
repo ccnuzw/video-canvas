@@ -33,6 +33,7 @@ export const NAMESPACES = [
   "storyboard",
   "presets",
   "generation",
+  "admin",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];
