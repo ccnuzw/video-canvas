@@ -12,7 +12,8 @@
     "console": "Admin console",
     "backToCanvas": "Back to canvas",
     "loadFailed": "Could not load",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "nav": {
     "ai": "AI configuration",
@@ -197,6 +198,11 @@
     "discardTitle": "Discard unsaved changes?",
     "discardDescription": "Your unsaved changes will be lost.",
     "discard": "Discard changes",
+    "testModel": "Test {{label}}",
+    "model": "model",
+    "saveBeforeTest": "Changes will be saved before testing",
+    "startTest": "Start test",
+    "previewRequest": "Preview request without sending",
     "filingInvalidId": "Enter the complete 32-character batch ID.",
     "filingBatchId": "Batch ID",
     "filingPasteId": "Paste the batch ID",

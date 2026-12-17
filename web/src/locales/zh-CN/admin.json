@@ -12,7 +12,8 @@
     "console": "后台管理",
     "backToCanvas": "返回画布",
     "loadFailed": "加载失败",
-    "cancel": "取消"
+    "cancel": "取消",
+    "close": "关闭"
   },
   "nav": {
     "ai": "AI 配置",
@@ -197,6 +198,11 @@
     "discardTitle": "放弃未保存的修改？",
     "discardDescription": "未保存的修改会丢失。",
     "discard": "放弃修改",
+    "testModel": "测试 {{label}}",
+    "model": "模型",
+    "saveBeforeTest": "开始前会先保存修改",
+    "startTest": "开始测试",
+    "previewRequest": "只看请求（不发送）",
     "filingInvalidId": "请输入完整的 32 位批次编号。",
     "filingBatchId": "批次编号",
     "filingPasteId": "粘贴批次编号",
