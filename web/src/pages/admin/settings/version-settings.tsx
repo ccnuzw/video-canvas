@@ -309,24 +309,25 @@ function VersionCard({
  * @param check 新版本检查结果；加载中为 null
  */
 function CheckState({ check }: { check: UpdateCheck | null }) {
+  const { t } = useTranslation("admin");
   if (!check) return <Skeleton className="h-6 w-28" />;
   if (!check.enabled) {
     return (
       <>
-        <Tag>检查更新已关闭</Tag>
+        <Tag>{t("version.checkDisabled")}</Tag>
         <span className="text-muted-foreground">
           配置项 <span className="font-mono">update.check_enabled</span>
         </span>
       </>
     );
   }
-  if (check.dev_build) return <Tag>开发构建，不检查更新</Tag>;
-  if (!check.latest) return <Tag>未能检查</Tag>;
+  if (check.dev_build) return <Tag>{t("version.devBuild")}</Tag>;
+  if (!check.latest) return <Tag>{t("version.unavailable")}</Tag>;
   const checked = check.checked_at ? `上次检查 ${formatRelative(check.checked_at)}` : "";
   if (!check.has_update) {
     return (
       <>
-        <Tag tone="success">已是最新版本</Tag>
+        <Tag tone="success">{t("version.latest")}</Tag>
         {checked && <span className="text-muted-foreground">{checked}</span>}
       </>
     );

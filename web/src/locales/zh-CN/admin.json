@@ -141,6 +141,10 @@
   },
   "version": {
     "checking": "检查中…",
-    "recheck": "重新检查"
+    "recheck": "重新检查",
+    "checkDisabled": "检查更新已关闭",
+    "devBuild": "开发构建，不检查更新",
+    "unavailable": "未能检查",
+    "latest": "已是最新版本"
   }
 }

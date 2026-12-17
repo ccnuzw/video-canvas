@@ -141,6 +141,10 @@
   },
   "version": {
     "checking": "Checking…",
-    "recheck": "Check again"
+    "recheck": "Check again",
+    "checkDisabled": "Update checks are disabled",
+    "devBuild": "Development build, updates are not checked",
+    "unavailable": "Could not check",
+    "latest": "Up to date"
   }
 }
