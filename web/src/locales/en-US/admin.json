@@ -175,6 +175,10 @@
     "channels": "Channels",
     "addChannel": "Add channel",
     "searchChannel": "Search channel name or address",
-    "channelStatus": "Channel status"
+    "channelStatus": "Channel status",
+    "filingDiagnostics": "Filing diagnostics",
+    "filingDescription": "Investigate batch filing issues and review filing performance by channel.",
+    "batchLookup": "Batch lookup",
+    "channelStats": "Channel statistics"
   }
 }

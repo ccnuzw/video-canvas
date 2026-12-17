@@ -175,6 +175,10 @@
     "channels": "渠道",
     "addChannel": "新增渠道",
     "searchChannel": "搜索渠道名称或地址",
-    "channelStatus": "渠道状态"
+    "channelStatus": "渠道状态",
+    "filingDiagnostics": "备案诊断",
+    "filingDescription": "排查真人库批量备案问题，查看各渠道的备案表现。",
+    "batchLookup": "批次查询",
+    "channelStats": "渠道统计"
   }
 }

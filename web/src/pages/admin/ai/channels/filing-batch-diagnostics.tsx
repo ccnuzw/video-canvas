@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { ClipboardList } from "lucide-react";
 
 import type { ChannelOption } from "@/api/admin/ai/type.d";
@@ -27,21 +28,22 @@ import { formatFilingDuration } from "@/utils/virtual-human/filing-batch";
 type FilingChannel = Pick<ChannelOption, "key" | "name">;
 
 export function FilingBatchDiagnostics({ channels }: { channels: FilingChannel[] }) {
+  const { t } = useTranslation("admin");
   return (
     <Dialog>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
         <ClipboardList aria-hidden="true" />
-        备案诊断
+        {t("ai.filingDiagnostics")}
       </DialogTrigger>
       <DialogContent className="flex max-h-[90dvh] flex-col gap-4 sm:max-w-2xl">
         <DialogHeader className="pr-8">
-          <DialogTitle>备案诊断</DialogTitle>
-          <DialogDescription>排查真人库批量备案问题，查看各渠道的备案表现。</DialogDescription>
+          <DialogTitle>{t("ai.filingDiagnostics")}</DialogTitle>
+          <DialogDescription>{t("ai.filingDescription")}</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="batch" className="min-h-0 gap-3">
           <TabsList aria-label="备案诊断视图" className="shrink-0">
-            <TabsTrigger value="batch">批次查询</TabsTrigger>
-            <TabsTrigger value="channels">渠道统计</TabsTrigger>
+            <TabsTrigger value="batch">{t("ai.batchLookup")}</TabsTrigger>
+            <TabsTrigger value="channels">{t("ai.channelStats")}</TabsTrigger>
           </TabsList>
           <TabsContent value="batch" keepMounted className="min-h-0 overflow-y-auto">
             <FilingBatchLookup />
