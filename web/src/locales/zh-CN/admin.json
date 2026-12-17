@@ -13,7 +13,8 @@
     "backToCanvas": "返回画布",
     "loadFailed": "加载失败",
     "cancel": "取消",
-    "close": "关闭"
+    "close": "关闭",
+    "done": "完成"
   },
   "nav": {
     "ai": "AI 配置",
@@ -88,6 +89,17 @@
     "lastUsed": "最近使用",
     "status": "状态",
     "actions": "操作",
+    "choosePluginFile": "选择 .js 文件 · ≤{{size}}KB",
+    "choosePluginFileLabel": "选择插件文件",
+    "prechecking": "预检中…",
+    "runnerUnavailable": "插件运行器暂时不可用",
+    "tryLater": "稍后重试",
+    "precheckResult": "预检结果",
+    "copyRepair": "复制修复信息",
+    "copyPath": "复制路径",
+    "version": "版本",
+    "nextToChannels": "下一步：去模型渠道",
+    "upload": "上传",
     "revokeNamed": "注销 {{name}}",
     "revoke": "注销",
     "loadFailed": "令牌列表加载失败",

@@ -13,7 +13,8 @@
     "backToCanvas": "Back to canvas",
     "loadFailed": "Could not load",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "done": "Done"
   },
   "nav": {
     "ai": "AI configuration",
@@ -88,6 +89,17 @@
     "lastUsed": "Last used",
     "status": "Status",
     "actions": "Actions",
+    "choosePluginFile": "Choose a .js file · ≤{{size}}KB",
+    "choosePluginFileLabel": "Choose plugin file",
+    "prechecking": "Prechecking…",
+    "runnerUnavailable": "The plugin runner is temporarily unavailable",
+    "tryLater": "Try again later",
+    "precheckResult": "Precheck result",
+    "copyRepair": "Copy repair details",
+    "copyPath": "Copy path",
+    "version": "Version",
+    "nextToChannels": "Next: go to model channels",
+    "upload": "Upload",
     "revokeNamed": "Revoke {{name}}",
     "revoke": "Revoke",
     "loadFailed": "Could not load tokens",
