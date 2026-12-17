@@ -103,5 +103,13 @@
     "fxOverride": "美元汇率覆盖",
     "fxPlaceholder": "留空使用实时汇率",
     "save": "保存"
+  },
+  "register": {
+    "saved": "注册设置已保存",
+    "initialCredits": "新用户初始积分",
+    "concurrentLimit": "默认并发上限",
+    "queueMultiplier": "排队倍数",
+    "queueTimeout": "排队超时（分钟）",
+    "cliDays": "命令行登录有效期（天）"
   }
 }

@@ -103,5 +103,13 @@
     "fxOverride": "USD exchange rate override",
     "fxPlaceholder": "Leave blank to use the live rate",
     "save": "Save"
+  },
+  "register": {
+    "saved": "Registration settings saved",
+    "initialCredits": "Initial credits for new users",
+    "concurrentLimit": "Default concurrent task limit",
+    "queueMultiplier": "Queue multiplier",
+    "queueTimeout": "Queue timeout (minutes)",
+    "cliDays": "CLI login validity (days)"
   }
 }
