@@ -358,6 +358,7 @@ function NumberEditor({
   field: ParamField;
   onChange: (next: ParamField) => void;
 }) {
+  const { t } = useTranslation("admin");
   const min = field.min;
   const max = field.max;
   const def = typeof field.default === "number" ? field.default : undefined;
@@ -372,10 +373,10 @@ function NumberEditor({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
         {(
           [
-            ["最小", "min", min],
-            ["最大", "max", max],
-            ["默认", "default", def],
-            ["步长", "step", step],
+            [t("ai.minimum"), "min", min],
+            [t("ai.maximum"), "max", max],
+            [t("ai.defaultValue"), "default", def],
+            [t("ai.step"), "step", step],
           ] as const
         ).map(([text, key, value]) => (
           <label key={key} className="flex items-center gap-1.5">
@@ -390,7 +391,7 @@ function NumberEditor({
           </label>
         ))}
         <label className="flex items-center gap-1.5">
-          单位
+          {t("ai.unit")}
           <Input
             aria-label={`${field.label}单位`}
             className="h-8 w-14 text-xs"
@@ -408,8 +409,8 @@ function NumberEditor({
           />
         </div>
         <div className="text-muted-foreground mt-1 flex justify-between text-[10px] tabular-nums">
-          <span>最短 {min ?? "?"}</span>
-          <span>最长 {max ?? "?"}</span>
+          <span>{t("ai.shortest", { value: min ?? "?" })}</span>
+          <span>{t("ai.longest", { value: max ?? "?" })}</span>
         </div>
       </div>
     </div>
@@ -436,6 +437,7 @@ export function ParamRowEditor({
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const canSpec = field.type === "enum" || field.type === "boolean";
   return (
     <div className={cn("rounded-lg border p-3", error && "border-destructive/50")}>
@@ -447,11 +449,11 @@ export function ParamRowEditor({
           onChange={(event) => onChange({ ...field, label: event.target.value })}
         />
         <code className="text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-xs">{name}</code>
-        <Tag>{{ enum: "枚举", number: "数字", boolean: "开关" }[field.type]}</Tag>
-        {field.fanout && <Tag tone="violet">拆成 N 个任务</Tag>}
-        {field.spec && <Tag tone="info">规格价格维度</Tag>}
+        <Tag>{t(`ai.paramType.${field.type}`)}</Tag>
+        {field.fanout && <Tag tone="violet">{t("ai.splitTasks")}</Tag>}
+        {field.spec && <Tag tone="info">{t("ai.priceDimension")}</Tag>}
         <label className="ml-auto flex items-center gap-1.5 text-xs">
-          开放给用户
+          {t("ai.openToUsers")}
           <Switch
             size="sm"
             checked={field.open}
@@ -486,7 +488,7 @@ export function ParamRowEditor({
         {field.type === "number" && <NumberEditor field={field} onChange={onChange} />}
         {field.type === "boolean" && (
           <label className="flex items-center gap-2 text-xs">
-            默认开启
+            {t("ai.defaultOn")}
             <Switch
               size="sm"
               checked={field.default === true}
@@ -500,7 +502,7 @@ export function ParamRowEditor({
         <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 text-xs">
           {canSpec && (
             <label className="flex items-center gap-1.5">
-              作为规格价格维度
+              {t("ai.priceDimension")}
               <Switch
                 size="sm"
                 checked={!!field.spec}
@@ -509,7 +511,7 @@ export function ParamRowEditor({
               />
             </label>
           )}
-          {!field.open && <span>不开放，按默认值发送</span>}
+          {!field.open && <span>{t("ai.closedUsesDefault")}</span>}
         </div>
       )}
       {error && <p className="text-destructive mt-2 text-xs">{error}</p>}
