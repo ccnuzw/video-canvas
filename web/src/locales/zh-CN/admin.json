@@ -168,5 +168,13 @@
     "size": "大小",
     "time": "时间",
     "noBackups": "暂无备份"
+  },
+  "ai": {
+    "filterByCapability": "按能力筛选",
+    "all": "全部",
+    "channels": "渠道",
+    "addChannel": "新增渠道",
+    "searchChannel": "搜索渠道名称或地址",
+    "channelStatus": "渠道状态"
   }
 }

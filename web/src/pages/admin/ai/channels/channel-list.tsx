@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Reorder, useDragControls } from "motion/react";
 import { ChevronRight, GripVertical, Plus } from "lucide-react";
 
@@ -81,6 +82,7 @@ export function ChannelList({
   onReorder: (keys: string[]) => void;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const visible = channels.filter((channel) => matchChannel(channel, query, statusFilter));
   const reason = canWrite ? null : SUPER_ONLY;
   /** 看到的就是全集才能拖：搜索 / 筛选中只是子集 */
@@ -106,7 +108,7 @@ export function ChannelList({
       className="bg-chrome ring-chrome-border ring-1 shadow-lg backdrop-blur-xl backdrop-saturate-150 flex min-w-0 flex-col gap-3 rounded-3xl p-3 lg:min-h-0"
     >
       <div className="flex items-center gap-2">
-        <h2 className="text-sm font-semibold">渠道</h2>
+        <h2 className="text-sm font-semibold">{t("ai.channels")}</h2>
         <span className="bg-muted text-muted-foreground rounded-md px-1.5 text-xs tabular-nums">
           {channels.length}
         </span>
@@ -120,19 +122,19 @@ export function ChannelList({
           onClick={onNew}
         >
           <Plus />
-          新增渠道
+          {t("ai.addChannel")}
         </Button>
       </ReasonTooltip>
 
       <SearchInput
-        aria-label="搜索渠道名称或地址"
-        placeholder="搜索渠道名称或地址"
+        aria-label={t("ai.searchChannel")}
+        placeholder={t("ai.searchChannel")}
         autoComplete="off"
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
       />
 
-      <Segmented aria-label="渠道状态" className="w-full [&>button]:flex-1">
+      <Segmented aria-label={t("ai.channelStatus")} className="w-full [&>button]:flex-1">
         {STATUS_OPTIONS.map(([value, label]) => (
           <SegmentedItem
             key={value}

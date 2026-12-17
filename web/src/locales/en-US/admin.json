@@ -168,5 +168,13 @@
     "size": "Size",
     "time": "Time",
     "noBackups": "No backups"
+  },
+  "ai": {
+    "filterByCapability": "Filter by capability",
+    "all": "All",
+    "channels": "Channels",
+    "addChannel": "Add channel",
+    "searchChannel": "Search channel name or address",
+    "channelStatus": "Channel status"
   }
 }

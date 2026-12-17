@@ -6,6 +6,7 @@ import {
   Type,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Segmented, SegmentedItem } from "@/components/admin-ui/segmented";
 import { Tag } from "@/components/admin-ui/tag";
@@ -82,8 +83,9 @@ export function KindFilter({
   onChange: (kind: string) => void;
   slideId: string;
 }) {
+  const { t } = useTranslation("admin");
   return (
-    <Segmented aria-label="按能力筛选">
+    <Segmented aria-label={t("ai.filterByCapability")}>
       {["", ...PLUGIN_KIND_ORDER].map((kind) => (
         <SegmentedItem
           key={kind}
@@ -92,7 +94,7 @@ export function KindFilter({
           className="py-1"
           onClick={() => onChange(kind)}
         >
-          {kind ? MODEL_KIND_LABEL[kind] : "全部"}
+          {kind ? MODEL_KIND_LABEL[kind] : t("ai.all")}
         </SegmentedItem>
       ))}
     </Segmented>
