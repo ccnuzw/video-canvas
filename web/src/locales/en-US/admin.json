@@ -149,7 +149,17 @@
     "migrationUnknown": "In database, missing from the program",
     "migrationModified": "Applied, but the file was modified",
     "migrationApplied": "Applied",
-    "migrationPending": "Pending"
+    "migrationPending": "Pending",
+    "startUpgrade": "Start upgrade",
+    "upgradeDescription": "The service will be interrupted for about one minute. On failure, it will roll back to v{{current}}.",
+    "startRollback": "Start rollback",
+    "rollbackDescription": "The service will be interrupted for about one minute.",
+    "migrationsNotReverted": "Database changes will not be reverted",
+    "currentVersion": "Current version",
+    "latestDeployment": "The deployment uses latest, so one-click upgrade is unavailable",
+    "checkFailed": "Update check failed",
+    "upgradeSteps": "Upgrade steps",
+    "backupFirst": "Back up first"
   },
   "upgrade": {
     "history": "Upgrade history and backups",

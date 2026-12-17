@@ -149,7 +149,17 @@
     "migrationUnknown": "库里有、程序里没有",
     "migrationModified": "已执行，但文件被改过",
     "migrationApplied": "已执行",
-    "migrationPending": "待执行"
+    "migrationPending": "待执行",
+    "startUpgrade": "开始升级",
+    "upgradeDescription": "服务将中断约 1 分钟，失败自动退回 v{{current}}。",
+    "startRollback": "开始回退",
+    "rollbackDescription": "服务将中断约 1 分钟。",
+    "migrationsNotReverted": "数据库变更不会撤销",
+    "currentVersion": "当前版本",
+    "latestDeployment": "部署使用 latest，不能一键升级",
+    "checkFailed": "检查更新失败",
+    "upgradeSteps": "升级步骤",
+    "backupFirst": "先备份"
   },
   "upgrade": {
     "history": "升级记录与备份",

@@ -107,8 +107,8 @@ export default function VersionSettingsPage() {
     if (fresh) setInfo(fresh);
     await confirm({
       title: `升级到 v${target}`,
-      confirmLabel: "开始升级",
-      description: <>服务将中断约 1 分钟，失败自动退回 v{current}。</>,
+      confirmLabel: t("version.startUpgrade"),
+      description: <>{t("version.upgradeDescription", { current })}</>,
       children: <ActiveTasksNotice count={fresh?.active_tasks ?? 0} />,
       blockReason: upgradeBlockReason(fresh, isSuper),
       onConfirm: async () => {
@@ -123,12 +123,12 @@ export default function VersionSettingsPage() {
     const target = info.rollback_target;
     await confirm({
       title: `回退到 v${target}`,
-      confirmLabel: "开始回退",
+      confirmLabel: t("version.startRollback"),
       destructive: true,
-      description: "服务将中断约 1 分钟。",
+      description: t("version.rollbackDescription"),
       children:
         info.current_migrations.length > 0 ? (
-          <Notice tone="warning" title="数据库变更不会撤销">
+          <Notice tone="warning" title={t("version.migrationsNotReverted")}>
             <span className="font-mono">{info.current_migrations.join("、")}</span>
             。若含删除或改名，v{target} 可能无法启动，需用备份恢复。
           </Notice>
@@ -253,12 +253,13 @@ function VersionCard({
   block: string | null;
   onUpgrade: () => void;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <Card className={GLASS_PANEL}>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col justify-between gap-4 sm:flex-row">
           <div className="min-w-0">
-            <div className="text-muted-foreground text-xs">当前版本</div>
+            <div className="text-muted-foreground text-xs">{t("version.currentVersion")}</div>
             {version ? (
               <>
                 <div className="font-mono text-3xl font-semibold tabular-nums">
@@ -290,12 +291,12 @@ function VersionCard({
               </>
             )}
             {info?.uses_latest && check?.has_update && (
-              <span className="text-muted-foreground">部署使用 latest，不能一键升级</span>
+              <span className="text-muted-foreground">{t("version.latestDeployment")}</span>
             )}
           </div>
         </div>
         {check?.warning && (
-          <Notice tone="warning" title="检查更新失败">
+          <Notice tone="warning" title={t("version.checkFailed")}>
             {check.warning}
             {check.latest ? "（显示上次结果）" : ""}
           </Notice>
@@ -417,13 +418,14 @@ function ManualStepsCard({
   target: string;
   usesLatest: boolean;
 }) {
+  const { t } = useTranslation("admin");
   return (
     <Card className={GLASS_PANEL}>
       <CardHeader>
-        <CardTitle>升级步骤</CardTitle>
+        <CardTitle>{t("version.upgradeSteps")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <Notice tone="warning" title="先备份">
+        <Notice tone="warning" title={t("version.backupFirst")}>
           迁移不可回滚，出问题需用备份恢复
         </Notice>
         <ol className="flex flex-col gap-3">
