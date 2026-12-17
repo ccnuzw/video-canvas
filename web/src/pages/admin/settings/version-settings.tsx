@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { motion } from "motion/react";
 import ReactMarkdown from "react-markdown";
@@ -55,6 +56,7 @@ import { UpgradeHistoryCard, UpgradeProgressCard, useUpgradeRun } from "./upgrad
  * 当前版本、新版本与更新日志、升级（一键或手动）、数据库迁移、升级记录与备份。
  */
 export default function VersionSettingsPage() {
+  const { t } = useTranslation("admin");
   const role = useAdminStore((state) => state.role);
   const isSuper = canManageInfra(role);
   const check = useSystemUpdateStore((state) => state.check);
@@ -145,7 +147,7 @@ export default function VersionSettingsPage() {
       <main className="px-4 py-6 lg:px-6">
         <PageHeader>
           <PageHeaderHeading>
-            <PageHeaderTitle>版本与升级</PageHeaderTitle>
+            <PageHeaderTitle>{t("nav.version")}</PageHeaderTitle>
           </PageHeaderHeading>
           <PageHeaderActions>
             <Button
@@ -155,7 +157,7 @@ export default function VersionSettingsPage() {
               onClick={() => void loadCheck(true)}
             >
               <RefreshCw className={cn(checking && "animate-spin motion-reduce:animate-none")} />
-              {checking ? "检查中…" : "重新检查"}
+              {checking ? t("version.checking") : t("version.recheck")}
             </Button>
           </PageHeaderActions>
         </PageHeader>

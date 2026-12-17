@@ -138,5 +138,9 @@
     "passwordReplaced": "SMTP 密码已替换",
     "smtpPassword": "SMTP 密码",
     "replace": "替换"
+  },
+  "version": {
+    "checking": "检查中…",
+    "recheck": "重新检查"
   }
 }

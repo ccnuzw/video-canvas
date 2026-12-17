@@ -138,5 +138,9 @@
     "passwordReplaced": "SMTP password replaced",
     "smtpPassword": "SMTP password",
     "replace": "Replace"
+  },
+  "version": {
+    "checking": "Checking…",
+    "recheck": "Check again"
   }
 }
