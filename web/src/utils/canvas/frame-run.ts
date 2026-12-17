@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { describeTrimError, TrimError } from "./trim-run";
 import type { FrameSpec } from "./frame";
 
@@ -53,8 +55,8 @@ export async function grabFrame(
   } catch (error) {
     if (isAbort(error) || signal.aborted) throw error;
     if (error instanceof TrimError) throw error;
-    const message = describeTrimError(error);
-    // 取帧不是「修剪」，通用兜底换成截取的说法
-    throw new Error(message === "修剪失败，请稍后重试" ? "截取失败，请稍后重试" : message);
+    // 跨域或断网（TypeError）沿用修剪的说法；其余是通用兜底，取帧不是「修剪」，换成截取的说法
+    if (error instanceof TypeError) throw new Error(describeTrimError(error));
+    throw new Error(i18n.t("canvas:frameRun.failed"));
   }
 }

@@ -1,1 +1,281 @@
-{}
+{
+  "audioPlayer": {
+    "progress": "Playback progress",
+    "loading": "Loading",
+    "pause": "Pause",
+    "play": "Play"
+  },
+  "doodleOverlay": {
+    "empty": "Nothing annotated yet",
+    "uploadFailed": "Couldn't upload the annotated image. You can retry on the node.",
+    "saveFailed": "Couldn't save. Try again later."
+  },
+  "doodleStage": {
+    "loadFailed": "Couldn't load the annotation tool. Check your network and try again.",
+    "loading": "Loading annotation canvas"
+  },
+  "doodleToolbar": {
+    "tools": {
+      "pen": "Pen",
+      "rect": "Box",
+      "text": "Text"
+    },
+    "undo": "Undo",
+    "nothingToUndo": "Nothing to undo",
+    "redo": "Redo",
+    "nothingToRedo": "Nothing to redo",
+    "toolbar": "Image annotation toolbar",
+    "close": "Close annotation",
+    "closeHint": "Close annotation (without saving)",
+    "title": "Annotate",
+    "color": "Color",
+    "colorOption": "Color {{color}}",
+    "width": "Stroke width",
+    "save": "Save",
+    "saveHint": "Save as a new image node"
+  },
+  "lightboxVideo": {
+    "play": "Play (Space)",
+    "pause": "Pause (Space)",
+    "progress": "Playback progress",
+    "speed": "Playback speed",
+    "loop": "Loop",
+    "unmute": "Unmute (M)",
+    "mute": "Mute (M)"
+  },
+  "mediaLightbox": {
+    "imageFailed": "Couldn't load the original image",
+    "retry": "Retry",
+    "videoFailed": "Can't play this video",
+    "loadingVideo": "Loading video…",
+    "loadingImage": "Loading original image…",
+    "title": "Media preview",
+    "download": "Download original file",
+    "closeHint": "Close (Esc)",
+    "close": "Close",
+    "prevHint": "Previous (←)",
+    "prev": "Previous",
+    "nextHint": "Next (→)",
+    "next": "Next",
+    "countLabel": "Nearby nodes",
+    "switch": "Switch",
+    "locate": "Go to node"
+  },
+  "mediaPreview": {
+    "imageFailed": "Couldn't load image"
+  },
+  "nodeImage": {
+    "unavailable": "Media unavailable"
+  },
+  "nodeVideoBody": {
+    "processing": "Processing",
+    "uploading": "Uploading",
+    "saving": "Upload complete. Saving…"
+  },
+  "officialVoicePicker": {
+    "library": "Voice library",
+    "empty": "No voices yet",
+    "loading": "Loading…",
+    "voice": "Voice"
+  },
+  "textEditorDialog": {
+    "toolbar": {
+      "heading1": "Heading 1",
+      "heading2": "Heading 2",
+      "heading3": "Heading 3",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "code": "Inline code",
+      "bulletList": "Bulleted list",
+      "orderedList": "Numbered list",
+      "blockquote": "Quote",
+      "divider": "Divider",
+      "undo": "Undo",
+      "redo": "Redo"
+    },
+    "contentLabel": "Text content",
+    "clipped_one": "The text was too long. Only the first {{count}} character was saved.",
+    "clipped_other": "The text was too long. Only the first {{count}} characters were saved."
+  },
+  "trimOverlay": {
+    "uploadFailed": "Couldn't upload the trimmed clip. You can retry on the node.",
+    "confirmAbort": "Stop encoding? The encoded part won't be kept."
+  },
+  "trimPanel": {
+    "inPoint": "In point",
+    "outPoint": "Out point",
+    "title": "Trim video",
+    "abortEncoding": "Stop encoding",
+    "close": "Close",
+    "closeTrim": "Close trim",
+    "loading": "Loading…",
+    "keepAudio": "Keep audio",
+    "removeAudio": "Remove audio",
+    "noAudio": "This video has no audio",
+    "muteTrack": "Remove audio track",
+    "confirm": "Confirm trim",
+    "encoding": "Encoding {{progress}}%"
+  },
+  "trimStage": {
+    "unreadable": "Can't read video frames",
+    "play": "Play",
+    "pause": "Pause",
+    "unmute": "Unmute preview",
+    "mute": "Mute preview"
+  },
+  "useCanvasExport": {
+    "cancelled": "Export canceled"
+  },
+  "useCanvasImport": {
+    "cancelled": "Import canceled",
+    "imported": "Imported \"{{title}}\""
+  },
+  "useFillUpload": {
+    "onlyEmptyNode": "You can only upload to an empty node",
+    "kindMismatch": "This media type doesn't match the node",
+    "imageBusy": "This image is still generating or uploading. Replace it when it's done.",
+    "imageOnly": "This node only accepts images",
+    "someRejected_one": "{{count}} file wasn't accepted: {{reason}}",
+    "someRejected_other": "{{count}} files weren't accepted: {{reason}}",
+    "someRejected": "someRejected"
+  },
+  "useFrameNodes": {
+    "uploadFailedOne": "Couldn't upload the frame. You can retry on the node.",
+    "uploadFailedMany_one": "Couldn't upload {{count}} frame. You can retry on the node.",
+    "uploadFailedMany_other": "Couldn't upload {{count}} frames. You can retry on the nodes.",
+    "busy": "Capturing. Please wait.",
+    "failed": "Couldn't capture the frame. Try again later.",
+    "uploadFailedMany": "uploadFailedMany"
+  },
+  "useGridSplitNodes": {
+    "busy": "Splitting. Please wait.",
+    "failedOne": "1 tile couldn't be processed. You can retry on the node.",
+    "failedMany_one": "{{count}} tile couldn't be processed. You can retry on the node.",
+    "failedMany_other": "{{count}} tiles couldn't be processed. You can retry on the nodes.",
+    "failedMany": "failedMany"
+  },
+  "cutExport": {
+    "label": "{{label}} · Final cut"
+  },
+  "cutTimeline": {
+    "broken": "Media unavailable",
+    "noAdopted": "No version selected",
+    "canvasMedia": "Canvas media"
+  },
+  "directorExport": {
+    "firstFrameSuffix": "·First frame"
+  },
+  "doodleExport": {
+    "noCanvas": "Couldn't export the annotated image: your browser doesn't support canvas",
+    "failed": "Couldn't export the annotated image"
+  },
+  "doodleNode": {
+    "label": "{{label}} annotated"
+  },
+  "exportFlow": {
+    "unsaved": "Some changes aren't saved yet. Export after they're saved.",
+    "exported": "Exported \"{{title}}\"",
+    "skippedAssets_one": "{{count}} media file couldn't be read and was skipped. Its node will have no media after import.",
+    "skippedAssets_other": "{{count}} media files couldn't be read and were skipped. Their nodes will have no media after import.",
+    "skippedAssets": "skippedAssets"
+  },
+  "gridPicker": {
+    "title": "Custom grid",
+    "disabled": "At least 2 cells. 1×1 cannot be selected."
+  },
+  "trimRun": {
+    "busy": "busy",
+    "failed": "failed"
+  },
+  "transferStages": {
+    "export": {
+      "build": "build",
+      "save": "save",
+      "collect": "collect"
+    },
+    "import": {
+      "copy": "copy",
+      "create": "create",
+      "check": "check"
+    }
+  },
+  "trim": {
+    "confirm": "confirm",
+    "nodeLabel": "nodeLabel",
+    "minGap": "minGap",
+    "dragHint": "dragHint",
+    "fileName": "fileName"
+  },
+  "7:c2": "7:c2",
+  "7:c1": "7:c1",
+  "shared-refresh-seconds": "shared refresh seconds",
+  "historyDialog": {
+    "failed": "failed",
+    "zoomLabel": "zoomLabel",
+    "generating": "generating",
+    "runningHint": "runningHint"
+  },
+  "1f": "1f",
+  "fillUpload": {
+    "noFiles": "noFiles",
+    "onlyAccepts": "onlyAccepts"
+  },
+  "c1": "c1",
+  "outpaintCompose": {
+    "badStatus": "badStatus",
+    "noCanvas": "noCanvas",
+    "undecodable": "undecodable",
+    "blocked": "blocked",
+    "exportFailed": "exportFailed"
+  },
+  "gridSplit": {
+    "noCanvas": "noCanvas",
+    "exportFailed": "exportFailed"
+  },
+  "transferFile": {
+    "newerVersion": "newerVersion",
+    "invalidJson": "invalidJson",
+    "untitled": "untitled",
+    "notCanvasFile": "notCanvasFile",
+    "tooLarge": "tooLarge"
+  },
+  "outpaintRun": {
+    "uploadFailed": "uploadFailed",
+    "composeFailed": "composeFailed",
+    "unsyncedEdits": "unsyncedEdits",
+    "tooLarge": "tooLarge"
+  },
+  "frame": {
+    "nodeLabel": "nodeLabel",
+    "last": "last",
+    "first": "first"
+  },
+  "importFlow": {
+    "readFailed": "readFailed"
+  },
+  "7:c1:takeover": "7:c1:takeover",
+  "c2": "c2",
+  "media": {
+    "unsupportedType": "unsupportedType",
+    "tooLarge": "tooLarge"
+  },
+  "uploadRunner": {
+    "prepareFailed": "prepareFailed",
+    "failed": "failed"
+  },
+  "gridSplitRun": {
+    "unreadable": "unreadable",
+    "failed": "failed"
+  },
+  "frameRun": {
+    "failed": "failed"
+  },
+  "shared-auto-refresh": "shared auto refresh",
+  "versions": {
+    "timedOut": "timedOut"
+  },
+  "outpaintNode": {
+    "labelSuffix": "labelSuffix"
+  }
+}

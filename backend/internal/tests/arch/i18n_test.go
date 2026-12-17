@@ -21,6 +21,16 @@ import (
 
 // i18nMigrated 是已经完成国际化迁移的文件（相对 internal/）。按阶段往里加，加进来之后就不能再写中文 WithMsg。
 var i18nMigrated = []string{
+	"handler/canvas_share.go",
+	"service/canvas_archive_jobs.go",
+	"service/canvas_collaboration.go",
+	"service/canvas_collaboration_library.go",
+	"service/canvas_cut.go",
+	"service/canvas_media_draft.go",
+	"service/canvas_ops.go",
+	"service/canvas_project.go",
+	"service/canvas_share.go",
+	"service/canvas_share_guard.go",
 	"handler/bind.go",
 	"handler/me.go",
 	"service/me.go",

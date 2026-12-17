@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"go.uber.org/zap"
 
 	"video-canvas/internal/model"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/idcodec"
 	"video-canvas/internal/pkg/logger"
 	"video-canvas/internal/provider"
@@ -47,6 +49,12 @@ func taskView(t *model.GenerationTask) *model.GenerationTaskView {
 		SubmittedAt:     t.SubmittedAt,
 		FinishedAt:      t.FinishedAt,
 	}
+}
+
+func localizedTaskView(ctx context.Context, task *model.GenerationTask) *model.GenerationTaskView {
+	view := taskView(task)
+	view.ErrorMessage = i18n.TaskFailure(i18n.FromContext(ctx), view.ErrorCode, view.ErrorMessage)
+	return view
 }
 
 // taskRefOf 取任务编号：新任务库里有，加这一列之前创建的旧任务没有，按 id 现算（结果相同）。

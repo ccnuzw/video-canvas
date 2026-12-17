@@ -1,1 +1,281 @@
-{}
+{
+  "audioPlayer": {
+    "progress": "播放进度",
+    "loading": "加载中",
+    "pause": "暂停",
+    "play": "播放"
+  },
+  "doodleOverlay": {
+    "empty": "还没有标注内容",
+    "uploadFailed": "涂鸦图上传失败，可以在节点上重试",
+    "saveFailed": "保存失败，请稍后重试"
+  },
+  "doodleStage": {
+    "loadFailed": "涂鸦组件加载失败，请检查网络后重试",
+    "loading": "涂鸦画布加载中"
+  },
+  "doodleToolbar": {
+    "tools": {
+      "pen": "画笔",
+      "rect": "框选",
+      "text": "文字"
+    },
+    "undo": "撤销",
+    "nothingToUndo": "没有可撤销的操作",
+    "redo": "重做",
+    "nothingToRedo": "没有可重做的操作",
+    "toolbar": "图片标注工具栏",
+    "close": "关闭标注",
+    "closeHint": "关闭标注（不保存）",
+    "title": "标注",
+    "color": "颜色",
+    "colorOption": "颜色 {{color}}",
+    "width": "粗细",
+    "save": "保存",
+    "saveHint": "保存为新的图片节点"
+  },
+  "lightboxVideo": {
+    "play": "播放（空格）",
+    "pause": "暂停（空格）",
+    "progress": "播放进度",
+    "speed": "倍速",
+    "loop": "循环播放",
+    "unmute": "取消静音（M）",
+    "mute": "静音（M）"
+  },
+  "mediaLightbox": {
+    "imageFailed": "原图加载失败",
+    "retry": "重试",
+    "videoFailed": "视频无法播放",
+    "loadingVideo": "加载视频…",
+    "loadingImage": "加载原图…",
+    "title": "媒体预览",
+    "download": "下载原文件",
+    "closeHint": "关闭（Esc）",
+    "close": "关闭",
+    "prevHint": "上一个（←）",
+    "prev": "上一个",
+    "nextHint": "下一个（→）",
+    "next": "下一个",
+    "countLabel": "相邻节点",
+    "switch": "切换",
+    "locate": "定位到节点"
+  },
+  "mediaPreview": {
+    "imageFailed": "图片加载失败"
+  },
+  "nodeImage": {
+    "unavailable": "素材不可用"
+  },
+  "nodeVideoBody": {
+    "processing": "处理中",
+    "uploading": "上传中",
+    "saving": "文件已传完，正在保存"
+  },
+  "officialVoicePicker": {
+    "library": "音色库",
+    "empty": "暂无音色",
+    "loading": "加载中…",
+    "voice": "音色"
+  },
+  "textEditorDialog": {
+    "toolbar": {
+      "heading1": "一级标题",
+      "heading2": "二级标题",
+      "heading3": "三级标题",
+      "bold": "加粗",
+      "italic": "斜体",
+      "strike": "删除线",
+      "code": "行内代码",
+      "bulletList": "无序列表",
+      "orderedList": "有序列表",
+      "blockquote": "引用",
+      "divider": "分隔线",
+      "undo": "撤销",
+      "redo": "重做"
+    },
+    "contentLabel": "文本内容",
+    "clipped_one": "文字太长，只保存了前 {{count}} 个字",
+    "clipped_other": "文字太长，只保存了前 {{count}} 个字"
+  },
+  "trimOverlay": {
+    "uploadFailed": "剪辑上传失败，可以在节点上重试",
+    "confirmAbort": "中止编码？已编码的部分不会保留。"
+  },
+  "trimPanel": {
+    "inPoint": "入点",
+    "outPoint": "出点",
+    "title": "视频修剪",
+    "abortEncoding": "中止编码",
+    "close": "关闭",
+    "closeTrim": "关闭修剪",
+    "loading": "加载中…",
+    "keepAudio": "保留声音",
+    "removeAudio": "去掉声音",
+    "noAudio": "该视频没有声音",
+    "muteTrack": "去音轨",
+    "confirm": "确认修剪",
+    "encoding": "编码中 {{progress}}%"
+  },
+  "trimStage": {
+    "unreadable": "读不出视频画面",
+    "play": "播放",
+    "pause": "暂停",
+    "unmute": "预览开声音",
+    "mute": "预览静音"
+  },
+  "useCanvasExport": {
+    "cancelled": "已取消导出"
+  },
+  "useCanvasImport": {
+    "cancelled": "已取消导入",
+    "imported": "已导入「{{title}}」"
+  },
+  "useFillUpload": {
+    "onlyEmptyNode": "只有空节点能上传",
+    "kindMismatch": "素材种类和节点对不上",
+    "imageBusy": "这张图正在生成或上传，完成后再换",
+    "imageOnly": "节点只收图片",
+    "someRejected_one": "{{count}} 个文件没收下：{{reason}}",
+    "someRejected_other": "{{count}} 个文件没收下：{{reason}}",
+    "someRejected": "someRejected"
+  },
+  "useFrameNodes": {
+    "uploadFailedOne": "帧图上传失败，可以在节点上重试",
+    "uploadFailedMany_one": "{{count}} 张帧图上传失败，可以在节点上重试",
+    "uploadFailedMany_other": "{{count}} 张帧图上传失败，可以在节点上重试",
+    "busy": "正在截取，请稍候",
+    "failed": "截取失败，请稍后重试",
+    "uploadFailedMany": "uploadFailedMany"
+  },
+  "useGridSplitNodes": {
+    "busy": "正在切分，请稍候",
+    "failedOne": "有 1 个宫格处理失败，可以在节点上重试",
+    "failedMany_one": "有 {{count}} 个宫格处理失败，可以在节点上重试",
+    "failedMany_other": "有 {{count}} 个宫格处理失败，可以在节点上重试",
+    "failedMany": "failedMany"
+  },
+  "cutExport": {
+    "label": "{{label}} · 成片"
+  },
+  "cutTimeline": {
+    "broken": "素材已失效",
+    "noAdopted": "暂无采用版本",
+    "canvasMedia": "画布素材"
+  },
+  "directorExport": {
+    "firstFrameSuffix": "·首帧"
+  },
+  "doodleExport": {
+    "noCanvas": "涂鸦图导出失败：浏览器不支持画布",
+    "failed": "涂鸦图导出失败"
+  },
+  "doodleNode": {
+    "label": "{{label}} 标注"
+  },
+  "exportFlow": {
+    "unsaved": "还有内容没保存上，请保存成功后再导出",
+    "exported": "已导出「{{title}}」",
+    "skippedAssets_one": "有 {{count}} 个素材文件读不到，已跳过，对应节点导入后素材位置为空",
+    "skippedAssets_other": "有 {{count}} 个素材文件读不到，已跳过，对应节点导入后素材位置为空",
+    "skippedAssets": "skippedAssets"
+  },
+  "gridPicker": {
+    "title": "自定义宫格",
+    "disabled": "至少 2 格，1×1 不可选"
+  },
+  "trimRun": {
+    "busy": "busy",
+    "failed": "failed"
+  },
+  "transferStages": {
+    "export": {
+      "build": "build",
+      "save": "save",
+      "collect": "collect"
+    },
+    "import": {
+      "copy": "copy",
+      "create": "create",
+      "check": "check"
+    }
+  },
+  "trim": {
+    "confirm": "confirm",
+    "nodeLabel": "nodeLabel",
+    "minGap": "minGap",
+    "dragHint": "dragHint",
+    "fileName": "fileName"
+  },
+  "7:c2": "7:c2",
+  "7:c1": "7:c1",
+  "shared-refresh-seconds": "shared refresh seconds",
+  "historyDialog": {
+    "failed": "failed",
+    "zoomLabel": "zoomLabel",
+    "generating": "generating",
+    "runningHint": "runningHint"
+  },
+  "1f": "1f",
+  "fillUpload": {
+    "noFiles": "noFiles",
+    "onlyAccepts": "onlyAccepts"
+  },
+  "c1": "c1",
+  "outpaintCompose": {
+    "badStatus": "badStatus",
+    "noCanvas": "noCanvas",
+    "undecodable": "undecodable",
+    "blocked": "blocked",
+    "exportFailed": "exportFailed"
+  },
+  "gridSplit": {
+    "noCanvas": "noCanvas",
+    "exportFailed": "exportFailed"
+  },
+  "transferFile": {
+    "newerVersion": "newerVersion",
+    "invalidJson": "invalidJson",
+    "untitled": "untitled",
+    "notCanvasFile": "notCanvasFile",
+    "tooLarge": "tooLarge"
+  },
+  "outpaintRun": {
+    "uploadFailed": "uploadFailed",
+    "composeFailed": "composeFailed",
+    "unsyncedEdits": "unsyncedEdits",
+    "tooLarge": "tooLarge"
+  },
+  "frame": {
+    "nodeLabel": "nodeLabel",
+    "last": "last",
+    "first": "first"
+  },
+  "importFlow": {
+    "readFailed": "readFailed"
+  },
+  "7:c1:takeover": "7:c1:takeover",
+  "c2": "c2",
+  "media": {
+    "unsupportedType": "unsupportedType",
+    "tooLarge": "tooLarge"
+  },
+  "uploadRunner": {
+    "prepareFailed": "prepareFailed",
+    "failed": "failed"
+  },
+  "gridSplitRun": {
+    "unreadable": "unreadable",
+    "failed": "failed"
+  },
+  "frameRun": {
+    "failed": "failed"
+  },
+  "shared-auto-refresh": "shared auto refresh",
+  "versions": {
+    "timedOut": "timedOut"
+  },
+  "outpaintNode": {
+    "labelSuffix": "labelSuffix"
+  }
+}

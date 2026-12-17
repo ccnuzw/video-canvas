@@ -1,1 +1,88 @@
-{}
+{
+  "cameraPresets": {
+    "fixed": {
+      "label": "固定",
+      "description": "清空关键帧，机位全程不动"
+    },
+    "dollyIn": {
+      "label": "推近",
+      "description": "沿视线向目标前进，距离 = 到目标距离 × 强度"
+    },
+    "dollyOut": {
+      "label": "拉远",
+      "description": "沿视线后退，距离 = 到目标距离 × 强度"
+    },
+    "panLeft": {
+      "label": "左摇",
+      "description": "机位不动，原地向左转"
+    },
+    "panRight": {
+      "label": "右摇",
+      "description": "机位不动，原地向右转"
+    },
+    "tiltUp": {
+      "label": "上摇",
+      "description": "机位不动，原地抬头"
+    },
+    "tiltDown": {
+      "label": "下摇",
+      "description": "机位不动，原地低头"
+    },
+    "truckLeft": {
+      "label": "左移",
+      "description": "机位向左平移，朝向不变"
+    },
+    "truckRight": {
+      "label": "右移",
+      "description": "机位向右平移，朝向不变"
+    },
+    "craneUp": {
+      "label": "升",
+      "description": "竖直升高，同时保持看向目标"
+    },
+    "craneDown": {
+      "label": "降",
+      "description": "竖直降低（不低于 0.2 米），保持看向目标"
+    },
+    "orbit": {
+      "label": "环绕",
+      "description": "绕目标水平旋转，每 0.5 秒烘焙一帧"
+    },
+    "follow": {
+      "label": "跟拍",
+      "description": "保持起点时与目标人物的相对位置，按人物走位每 0.5 秒烘焙一帧"
+    },
+    "followNoTarget": "没有可跟随的人物：请在机位属性里设置「看向」",
+    "followNoKeys": "「{{name}}」还没有走位关键帧，跟拍效果等同固定机位；先给人物打走位关键帧"
+  },
+  "open": {
+    "noWebgl": "noWebgl",
+    "otherExporting": "otherExporting"
+  },
+  "sceneTooLarge": "sceneTooLarge",
+  "export": {
+    "noEncodedData": "noEncodedData",
+    "cameraMissing": "cameraMissing",
+    "canceled": "canceled",
+    "frameFailed": "frameFailed",
+    "unsupported": "unsupported",
+    "failed": "failed"
+  },
+  "x": "x",
+  "viewport": {
+    "unrecordedShort": "unrecordedShort"
+  },
+  "host": {
+    "loadFailed": "loadFailed"
+  },
+  "assets-width": "assets width",
+  "figureModel": {
+    "badSize": "badSize",
+    "noSkinnedMesh": "noSkinnedMesh",
+    "requestFailed": "requestFailed"
+  },
+  "defaultNames": {
+    "character": "character",
+    "camera": "camera"
+  }
+}

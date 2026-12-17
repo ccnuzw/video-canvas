@@ -28,7 +28,7 @@ func (s *GenerationTaskService) Get(ctx context.Context, userID, id uint64) (*mo
 			return nil, errcode.ErrTaskNotFound
 		}
 	}
-	return taskView(t), nil
+	return localizedTaskView(ctx, t), nil
 }
 
 // GetTestTask 查询运营试跑任务（管理端轮询试跑进度）。只返回属于该用户的 is_test 任务，其余统一返回“任务不存在”。
@@ -38,7 +38,7 @@ func (s *GenerationTaskService) GetTestTask(ctx context.Context, userID, id uint
 	if err != nil {
 		return nil, err
 	}
-	return taskView(t), nil
+	return localizedTaskView(ctx, t), nil
 }
 
 // GetTestTrace 读取试跑任务的执行追踪（trace_json，宿主已脱敏）。只返回属于该用户的 is_test 任务，
@@ -119,7 +119,7 @@ func (s *GenerationTaskService) List(ctx context.Context, userID uint64, req *mo
 	// 5. 转成视图；outputs 永远是数组
 	views := make([]model.GenerationTaskView, 0, len(tasks))
 	for i := range tasks {
-		views = append(views, *taskView(&tasks[i]))
+		views = append(views, *localizedTaskView(ctx, &tasks[i]))
 	}
 	return views, nil
 }
@@ -146,7 +146,7 @@ func (s *GenerationTaskService) listByNode(ctx context.Context, userID uint64, r
 	// 3. 转成视图并补提示词、模型名；解析失败（历史脏数据）时这两项留空，不影响其余字段
 	views := make([]model.GenerationTaskView, 0, len(tasks))
 	for i := range tasks {
-		view := taskView(&tasks[i])
+		view := localizedTaskView(ctx, &tasks[i])
 		view.Prompt = taskPromptText(tasks[i].InputJSON)
 		view.ModelLabel = taskModelLabel(tasks[i].ConfigSnapshot, tasks[i].ModelKey)
 		views = append(views, *view)
@@ -165,7 +165,7 @@ func (s *GenerationTaskService) ViewsByIDs(ctx context.Context, userID uint64, i
 			return nil, err
 		}
 		for i := range tasks {
-			views = append(views, *taskView(&tasks[i]))
+			views = append(views, *localizedTaskView(ctx, &tasks[i]))
 		}
 	}
 	return views, nil

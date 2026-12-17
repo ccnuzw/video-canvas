@@ -1,6 +1,5 @@
 {
   "test.greeting": "Hello, {{name}}",
-
   "errors.10000": "Internal server error",
   "errors.10001": "Invalid parameters",
   "errors.10002": "Resource not found",
@@ -8,7 +7,6 @@
   "errors.10004": "You don't have permission to do this",
   "errors.10005": "Too many requests",
   "errors.10006": "Your session has expired. Please sign in again.",
-
   "errors.20001": "User not found",
   "errors.20002": "Username already exists",
   "errors.20003": "Incorrect username or password",
@@ -17,7 +15,6 @@
   "errors.20012": "Polling too fast. Retry at the returned interval.",
   "errors.20013": "The user code is incorrect or has expired",
   "errors.20014": "This account is disabled and can't authorize CLI sign-in",
-
   "errors.30001": "Canvas not found",
   "errors.30002": "This canvas was changed elsewhere. Refresh and try again.",
   "errors.30003": "Canvas content must be a JSON object",
@@ -37,7 +34,6 @@
   "errors.30017": "Shot creation task not found",
   "errors.30018": "The collaboration session changed. Reopen the canvas.",
   "errors.30019": "Canvas collaboration beta isn't enabled on this site",
-
   "errors.40001": "Not enough credits",
   "errors.40002": "You've reached the limit of queued tasks. Wait for earlier tasks to finish and try again.",
   "errors.40003": "The model is unavailable or has been taken offline",
@@ -54,7 +50,6 @@
   "errors.40015": "The generation quote exceeds the credit limit for this request",
   "errors.40016": "This media is still used by a canvas. Confirm and try again.",
   "errors.40017": "Couldn't delete the media. Try again later.",
-
   "errors.50001": "Plugin not found",
   "errors.50002": "Plugin pre-check failed",
   "errors.50003": "This plugin version already exists. Change meta.version.",
@@ -73,7 +68,6 @@
   "errors.50022": "The plugin call failed",
   "errors.50023": "Couldn't fetch models from upstream",
   "errors.50031": "This model is still online. Take it offline before deleting it.",
-
   "errors.51001": "Storage not found",
   "errors.51002": "A storage with this name already exists",
   "errors.51003": "Invalid storage configuration",
@@ -89,7 +83,6 @@
   "errors.51021": "The upload request doesn't exist or has expired",
   "errors.51022": "The uploaded file size doesn't match the request",
   "errors.51023": "Direct browser upload isn't enabled for the current storage",
-
   "errors.52001": "Image processing service not found",
   "errors.52002": "An image processing service with this name already exists",
   "errors.52003": "Invalid image processing service configuration",
@@ -100,7 +93,6 @@
   "errors.52008": "A published image processing service can't be deleted. Disable it first.",
   "errors.52009": "There is no version to roll back to",
   "errors.52010": "The image processing service isn't published",
-
   "errors.53001": "Registration isn't open yet",
   "errors.53002": "This email is already registered",
   "errors.53003": "The verification code is incorrect or has expired",
@@ -109,23 +101,19 @@
   "errors.53006": "Invalid email service configuration",
   "errors.53007": "Couldn't send the email",
   "errors.53008": "The email service isn't configured",
-
   "errors.54001": "Login page showcase item not found",
   "errors.54002": "Invalid login page showcase parameters",
   "errors.54003": "The order doesn't match the current items. Refresh and try again.",
-
   "errors.55001": "The current password is incorrect",
   "errors.55002": "The new password must be different from the current one",
   "errors.55003": "This password is too common. Choose another one.",
   "errors.55004": "Too many attempts. Try again later.",
   "errors.55005": "Unsupported avatar format. Upload a PNG, JPEG, WebP or GIF.",
   "errors.55006": "The avatar file is too large",
-
   "errors.bind.badID": "Invalid id format",
   "errors.bind.wrongType": "{{field}} has the wrong type",
   "errors.bind.badNumber": "Invalid number format: {{value}}",
   "errors.bind.badFormat": "Invalid request format",
-
   "errors.me.avatarTooLarge": "Avatar must be at most {{size}}",
   "errors.me.nothingToUpdate": "Nothing to update",
   "errors.me.nicknameTooLong": "Nickname can be at most {{max}} characters",
@@ -134,27 +122,22 @@
   "errors.me.badTypeFilter": "Invalid type filter",
   "errors.me.badPageSize": "Page size must be 10, 20 or 50",
   "errors.page.badPage": "Page must be 1 or greater",
-
   "errors.upload.needMultipart": "Upload the file as multipart/form-data",
   "errors.upload.noFile": "Choose a file to upload (field name: file)",
   "errors.upload.readFailed": "The upload was interrupted or the file couldn't be read. Try again.",
-
   "errors.auth.codeLocked": "Too many incorrect verification codes. Try again later.",
   "errors.auth.badEmail": "Invalid email address",
   "errors.auth.codeTooFrequent": "Verification codes are being sent too often. Try again in 60 seconds.",
   "errors.auth.usernameHasAt": "Usernames can't contain @. Sign in with your email instead.",
-
   "errors.password.tooShort": "Password must be at least 8 characters",
   "errors.password.tooLong": "Password can be at most 72 bytes (about 72 English characters)",
   "errors.password.sameAsUsername": "Password can't be the same as your username",
   "errors.password.tooFrequent": "Too many attempts. Try again in {{minutes}} minutes.",
   "errors.password.wrongWithLeft": "Incorrect current password. {{left}} attempts left.",
   "errors.password.wrongLocked": "Incorrect current password. No attempts left. Try again in {{minutes}} minutes.",
-
   "errors.56001": "The announcement doesn't exist or has been deleted",
   "errors.56002": "Invalid announcement content",
   "errors.56003": "The announcement list has changed. Refresh and try again.",
-
   "errors.60001": "An Agent is already running on this canvas",
   "errors.60002": "The Agent model is unavailable",
   "errors.60003": "This action isn't allowed in the current state",
@@ -169,7 +152,6 @@
   "errors.60013": "Approval not found",
   "errors.60014": "The run hasn't ended yet. You can rate it once it ends.",
   "errors.60015": "Read a node's details before changing it",
-
   "errors.61001": "The import has expired or doesn't exist. Upload again.",
   "errors.61002": "The pre-check failed, so this can't be imported",
   "errors.61003": "A built-in skill has the same name, so this can't be imported",
@@ -181,22 +163,18 @@
   "errors.61009": "Can't enable this",
   "errors.61010": "Turn off all usage scenarios before deleting",
   "errors.61011": "The skill package exceeds the size limit",
-
   "errors.62001": "Conversation not found",
   "errors.62002": "You've reached the conversation limit. Delete conversations you no longer need first.",
   "errors.62005": "Record not found",
-
   "errors.63001": "One-click upgrade isn't enabled or can't be reached",
   "errors.63002": "An upgrade is already in progress",
   "errors.63003": "Can't upgrade or roll back to this version",
   "errors.63004": "This deployment uses the latest image tag, so one-click upgrade isn't available",
-
   "errors.64001": "Invalid folder name",
   "errors.64002": "A folder with this name already exists",
   "errors.64003": "You've reached the folder limit",
   "errors.64004": "Folder not found",
   "errors.64005": "Asset library item not found",
-
   "errors.65001": "Payments aren't enabled",
   "errors.65002": "This payment method is temporarily unavailable",
   "errors.65003": "The product doesn't exist or is no longer available",
@@ -212,7 +190,6 @@
   "errors.65013": "Configure the site's public URL first",
   "errors.65014": "Too many attempts. Try again later.",
   "errors.65015": "The payment provider request failed. Try again later.",
-
   "errors.67001": "Short drama not found",
   "errors.67002": "The source text format isn't supported, or the content is empty",
   "errors.67003": "The source text is longer than 5 million characters",
@@ -265,7 +242,6 @@
   "errors.67052": "This import exceeds the canvas capacity. Narrow the range.",
   "errors.67053": "This create request conflicts with one that was already accepted",
   "errors.67054": "Couldn't create the canvas. Preview again and create it.",
-
   "errors.68001": "Marketing project not found",
   "errors.68002": "Wrong number of product images, or the media is invalid",
   "errors.68003": "No text model that can read images is available",
@@ -284,7 +260,6 @@
   "errors.68016": "There is no usable breakdown, so the follow-the-reference script can't be rewritten",
   "errors.68017": "A test run is already in progress for this step",
   "errors.68018": "Couldn't rewrite the prompt: the output was invalid twice. Try again later.",
-
   "errors.69001": "Person not found",
   "errors.69002": "Image not found",
   "errors.69003": "Invalid parameters",
@@ -299,5 +274,37 @@
   "errors.69012": "You've reached the limit of people",
   "errors.69013": "Filing batch not found",
   "errors.69014": "Different content was already submitted for this request. Confirm again.",
-  "errors.69015": "Filing references for reference images aren't available on the current model channel yet"
+  "errors.69015": "Filing references for reference images aren't available on the current model channel yet",
+  "errors.canvas.deliveryTimeout": "Canvas delivery timed out. Try again.",
+  "errors.canvas.agentStatusUnavailable": "Could not verify the Agent status. Try again later.",
+  "errors.canvas.missingMedia": "Media referenced by this canvas is missing or unreadable.",
+  "errors.canvas.undeliverableMedia": "Some canvas content cannot be delivered independently. Check the media references.",
+  "errors.canvas.otherRecipient": "Enter the email address of another user who can receive this canvas.",
+  "errors.canvas.keywordEncoding": "Invalid keyword encoding.",
+  "errors.canvas.archiveFileLimit": "No media can be packaged. Each archive supports up to 100 files.",
+  "errors.canvas.archiveRequestChanged": "The selection or canvas ownership for this request key has changed. Submit it again.",
+  "errors.canvas.archiveUnavailable": "The download is unavailable or has expired.",
+  "errors.canvas.archiveMediaRemoved": "The archive contains media that is no longer on this canvas. Create a new archive.",
+  "errors.canvas.badTimeline": "Invalid timeline format.",
+  "errors.canvas.emptyTimeline": "The timeline has no content to export.",
+  "errors.canvas.tooManyClips": "The timeline contains too many clips.",
+  "errors.canvas.uploadInterrupted": "The upload was interrupted or the file could not be read. Try again.",
+  "errors.canvas.ownerLibraryPermission": "The canvas owner must grant permission to add media to the asset library.",
+  "errors.canvas.mediaMissingRefresh": "This media is no longer on the canvas. Refresh and try again.",
+  "errors.canvas.revisionRequired": "Provide revision. Node edits only apply to the revision you reviewed.",
+  "errors.canvas.noNodeEdits": "Provide ops, deleteNodeIds, or both.",
+  "errors.canvas.dramaNodesReadOnly": "Drama projects manage their canvas nodes. Edit them in the web app.",
+  "errors.canvas.assetIdUnsupported": "Creating a node by assetId is unsupported because this endpoint cannot verify media ownership. Connect to an existing node instead.",
+  "errors.task.timeout": "Generation timed out and your credits were refunded.",
+  "errors.task.queue_timeout": "The queue timed out and your credits were refunded.",
+  "errors.task.canceled": "Canceled. Your credits were refunded.",
+  "errors.task.canceled_charged": "Canceled. Credits for generation that already started were charged.",
+  "errors.task.submit_unknown": "The submission result is unknown. Your credits were refunded.",
+  "errors.task.transfer_failed": "The result could not be saved. Your credits were refunded.",
+  "errors.task.provider_error": "The provider is busy. Try again later.",
+  "errors.task.provider_balance": "The service is busy. Try again later.",
+  "errors.task.moderation": "The content was rejected by moderation.",
+  "errors.task.portrait_input_restricted": "The channel restricts this portrait reference. Check the reference image for this shot.",
+  "errors.task.filed_image_unavailable": "The filing reference is unavailable. Check the reference image for this shot.",
+  "errors.task.invalid_param": "Adjust the invalid parameters and try again."
 }

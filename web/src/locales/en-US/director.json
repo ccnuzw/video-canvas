@@ -1,1 +1,88 @@
-{}
+{
+  "cameraPresets": {
+    "fixed": {
+      "label": "Static",
+      "description": "Clear keyframes; the camera stays still the whole time"
+    },
+    "dollyIn": {
+      "label": "Dolly in",
+      "description": "Move toward the target along the line of sight; distance = distance to target × strength"
+    },
+    "dollyOut": {
+      "label": "Dolly out",
+      "description": "Move back along the line of sight; distance = distance to target × strength"
+    },
+    "panLeft": {
+      "label": "Pan left",
+      "description": "Camera stays put and turns left"
+    },
+    "panRight": {
+      "label": "Pan right",
+      "description": "Camera stays put and turns right"
+    },
+    "tiltUp": {
+      "label": "Tilt up",
+      "description": "Camera stays put and tilts up"
+    },
+    "tiltDown": {
+      "label": "Tilt down",
+      "description": "Camera stays put and tilts down"
+    },
+    "truckLeft": {
+      "label": "Truck left",
+      "description": "Camera slides left; facing stays the same"
+    },
+    "truckRight": {
+      "label": "Truck right",
+      "description": "Camera slides right; facing stays the same"
+    },
+    "craneUp": {
+      "label": "Crane up",
+      "description": "Rise vertically while keeping the target in view"
+    },
+    "craneDown": {
+      "label": "Crane down",
+      "description": "Lower vertically (no lower than 0.2 m) while keeping the target in view"
+    },
+    "orbit": {
+      "label": "Orbit",
+      "description": "Circle the target horizontally, baking a keyframe every 0.5 s"
+    },
+    "follow": {
+      "label": "Follow",
+      "description": "Keep the starting offset from the target character, following their blocking with a keyframe every 0.5 s"
+    },
+    "followNoTarget": "No character to follow. Set \"Look at\" in the camera properties.",
+    "followNoKeys": "\"{{name}}\" has no blocking keyframes yet, so Follow acts like a static camera. Add blocking keyframes to the character first."
+  },
+  "open": {
+    "noWebgl": "noWebgl",
+    "otherExporting": "otherExporting"
+  },
+  "sceneTooLarge": "sceneTooLarge",
+  "export": {
+    "noEncodedData": "noEncodedData",
+    "cameraMissing": "cameraMissing",
+    "canceled": "canceled",
+    "frameFailed": "frameFailed",
+    "unsupported": "unsupported",
+    "failed": "failed"
+  },
+  "x": "x",
+  "viewport": {
+    "unrecordedShort": "unrecordedShort"
+  },
+  "host": {
+    "loadFailed": "loadFailed"
+  },
+  "assets-width": "assets width",
+  "figureModel": {
+    "badSize": "badSize",
+    "noSkinnedMesh": "noSkinnedMesh",
+    "requestFailed": "requestFailed"
+  },
+  "defaultNames": {
+    "character": "character",
+    "camera": "camera"
+  }
+}

@@ -1,1 +1,208 @@
-{}
+{
+  "page": {
+    "loadFailed": "This canvas doesn't exist or couldn't be loaded",
+    "inaccessible": "This collaborative canvas is unavailable or has been closed.",
+    "openFailed": "Couldn't open the canvas right now.",
+    "reconnect": "Reconnect",
+    "backToList": "Back to canvases",
+    "inaccessibleTitle": "Canvas unavailable",
+    "reopen": "Reopen canvas",
+    "continueViewing": "Keep viewing canvas",
+    "leaveSaveFailed": "Some changes weren't saved, so you're still on this canvas"
+  },
+  "loader": {
+    "openingTitled": "Opening “{{title}}”",
+    "opening": "Opening canvas",
+    "openingCanvasTitled": "Opening canvas “{{title}}”"
+  },
+  "sharing": {
+    "versionLoadFailed": "Couldn't read the canvas version.",
+    "share": "Share canvas",
+    "enableCollaboration": "Turn on real-time collaboration",
+    "saveFirst": "Save your changes and resolve conflicts first.",
+    "transferPending": "The owner is trying to transfer this canvas",
+    "transferPendingDescription": "Once the transfer succeeds, you'll lose access to the original canvas.",
+    "draftOutdated": "The canvas has changed. Compare your draft again.",
+    "leaveFailed": "Couldn't leave the shared canvas. Try again."
+  },
+  "mode": {
+    "impactLoadFailed": "Couldn't load who will be affected.",
+    "syncFirst": "Sync your changes and resolve conflicts first.",
+    "changed": "The canvas version or members have changed. Review the updated impact and confirm again.",
+    "switchFailed": "Couldn't switch collaboration mode.",
+    "enableTitle": "Turn on real-time collaboration?",
+    "disableTitle": "Turn off collaboration for this canvas?",
+    "impact": "“{{title}}”, revision {{revision}}. Editors: {{editors}}, viewers: {{viewers}}. {{detail}}",
+    "enableImpact": "Existing editors can rejoin, and viewers stay read-only.",
+    "disableImpact": "Members can still view the last synced content. Current editing sessions and unsubmitted drafts will be discarded.",
+    "impactRequired": "Load the current impact before confirming.",
+    "impactLoading": "Loading the current impact…",
+    "cancel": "Cancel",
+    "processing": "Working…",
+    "confirmEnable": "Turn on collaboration",
+    "confirmDisable": "Turn off collaboration"
+  },
+  "comments": {
+    "title": "Node comments",
+    "description": "Hand off this node to collaborators.",
+    "loadFailed": "Couldn't load comments right now.",
+    "sendFailed": "Comment not sent.",
+    "olderFailed": "Couldn't load earlier comments right now.",
+    "noAccess": "This node's discussion is no longer available.",
+    "listLabel": "Node comment list",
+    "accountUnavailable": "Account unavailable",
+    "empty": "No comments yet.",
+    "loading": "Loading comments…",
+    "loadOlder": "Load earlier comments",
+    "bodyLabel": "Comment",
+    "placeholder": "Write what needs handing off",
+    "mentionable": "Members you can mention",
+    "mention": "Mention {{username}}",
+    "retry": "Retry",
+    "sending": "Sending…",
+    "send": "Send comment"
+  },
+  "undo": {
+    "redoTitle": "Personal redo",
+    "undoTitle": "Personal undo",
+    "redoChecked": "Checked the edits you most recently undid.",
+    "redoEmpty": "There's nothing to redo.",
+    "undoChecked": "Checked your most recently confirmed edit.",
+    "undoEmpty": "There's nothing to undo.",
+    "restoreObject": "Restore object",
+    "deleteObject": "Delete object",
+    "redone": "Redone",
+    "undone": "Undone",
+    "kept": "Kept",
+    "structural": "Structural change"
+  },
+  "conflicts": {
+    "title": "Resolve collaboration conflicts",
+    "description": "Compare the starting point, the latest content, and your draft, then choose what to keep.",
+    "rejected_one": "The server didn't accept this draft. {{count}} change wasn't saved.",
+    "rejected_other": "The server didn't accept this draft. None of the {{count}} changes were saved.",
+    "expired_one": "This draft is over 24 hours old and has {{count}} change. Check the current canvas before applying it.",
+    "expired_other": "This draft is over 24 hours old and has {{count}} changes. Check the current canvas before applying it.",
+    "nodeOrEdge": "Node or connection",
+    "locateNode": "Locate node",
+    "origin": "Starting point",
+    "latest": "Latest",
+    "mine": "My draft",
+    "keepLatest": "Keep latest",
+    "applyMine": "Apply my draft",
+    "none": "None"
+  },
+  "history": {
+    "title": "Version activity",
+    "actions": {
+      "create": "Created",
+      "update": "Updated",
+      "delete": "Deleted"
+    },
+    "targets": {
+      "edge": "connection",
+      "node": "node",
+      "group": "group"
+    },
+    "batch": {
+      "create": {
+        "node_one": "Created {{count}} node",
+        "node_other": "Created {{count}} nodes",
+        "group_one": "Created {{count}} group",
+        "group_other": "Created {{count}} groups",
+        "edge_one": "Created {{count}} connection",
+        "edge_other": "Created {{count}} connections"
+      },
+      "update": {
+        "node_one": "Updated {{count}} node",
+        "node_other": "Updated {{count}} nodes",
+        "group_one": "Updated {{count}} group",
+        "group_other": "Updated {{count}} groups",
+        "edge_one": "Updated {{count}} connection",
+        "edge_other": "Updated {{count}} connections"
+      },
+      "delete": {
+        "node_one": "Deleted {{count}} node",
+        "node_other": "Deleted {{count}} nodes",
+        "group_one": "Deleted {{count}} group",
+        "group_other": "Deleted {{count}} groups",
+        "edge_one": "Deleted {{count}} connection",
+        "edge_other": "Deleted {{count}} connections"
+      }
+    },
+    "savedCanvas": "Saved the canvas",
+    "editedItems_one": "Edited {{count}} canvas item",
+    "editedItems_other": "Edited {{count}} canvas items",
+    "unknownDate": "Unknown date",
+    "loadFailed": "Couldn't load version history right now.",
+    "olderFailed": "Couldn't load earlier versions right now.",
+    "previewFailed": "Couldn't preview this version. It may be past the history retention period.",
+    "copyFailed": "Couldn't save a copy. Try again.",
+    "notOnCanvas": "This object is no longer on the canvas.",
+    "previewHeading": "Revision {{revision}} · Read-only preview",
+    "copyNotice": "This version will become an editable personal canvas in My work. The collaborative canvas and member permissions stay unchanged.",
+    "backToList": "Back to versions",
+    "openCopy": "Open personal copy",
+    "confirmCopy": "Confirm save",
+    "saveCopy": "Save to My work",
+    "listLabel": "Version activity list",
+    "empty": "No confirmed edits yet.",
+    "loading": "Loading versions…",
+    "refresh": "Refresh",
+    "loadOlder": "Load earlier versions",
+    "accountUnavailable": "Account unavailable",
+    "system": "System",
+    "revision": "Revision {{revision}}",
+    "targetChange": "{{action}} {{target}}",
+    "locateTarget": "Locate {{target}} {{id}}",
+    "locate": "Locate",
+    "noChanges": "No object changes",
+    "preview": "Preview version",
+    "editedItems": "editedItems"
+  },
+  "workbench": {
+    "comment": "View comments on the selected node",
+    "versions": "View version activity",
+    "peerCursors": "Show collaborators' cursors and selections",
+    "agentSuggestions": "$t(common:brand.agent) collaboration tips",
+    "resolveConflicts": "Resolve collaboration conflicts",
+    "retire": "Turn off collaboration",
+    "leave": "Leave collaboration",
+    "mentions": "View mentions",
+    "mentionsCount": "View mentions ({{label}})"
+  },
+  "shared": {
+    "title": "Shared canvas",
+    "back": "Shared with me",
+    "noAccess": "This canvas is unavailable. Check your sharing permissions.",
+    "loadFailed": "Couldn't load the canvas. Refresh to try again.",
+    "refresh": "Refresh",
+    "refreshFailed": "Refresh failed. Try again."
+  },
+  "pet": {
+    "close": "Close",
+    "lively": "Lively",
+    "quiet": "Quiet",
+    "reset": "Back to bottom right",
+    "hide": "Hide pet",
+    "agentUnavailable": "An admin hasn't set up the Agent model yet",
+    "easter": {
+      "firstOpen": [
+        "Morning! What are we shooting today?",
+        "Welcome back, your canvas is waiting.",
+        "New day, new shots."
+      ],
+      "wake": [
+        "Mm, I just dozed off for a sec.",
+        "I'm up. Let's keep going.",
+        "Not asleep, just recharging.",
+        "You're back! I've been right here."
+      ],
+      "night": [
+        "It's late, don't stay up too long.",
+        "Night owl inspiration, huh?",
+        "Save your work and get some rest."
+      ]
+    }
+  }
+}

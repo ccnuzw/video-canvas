@@ -1,1 +1,171 @@
-{}
+{
+  "taskHistory": {
+    "title": "任务历史",
+    "description": "这张画布上的生成记录",
+    "loadFailed": "任务历史加载失败",
+    "retry": "重试",
+    "loading": "正在加载任务",
+    "empty": "这张画布还没有生成过内容。",
+    "deletedNode": "已删除的节点",
+    "unknownStatus": "未知状态",
+    "credits_one": "{{count}} 积分",
+    "credits_other": "{{count}} 积分",
+    "status": {
+      "pending": "等待中",
+      "queued": "排队中",
+      "running": "生成中",
+      "finalizing": "即将完成",
+      "succeeded": "已完成",
+      "failed": "失败",
+      "canceled": "已取消",
+      "expired": "已超时"
+    },
+    "kind": {
+      "video": "视频",
+      "image": "图片",
+      "audio": "音频",
+      "text": "文本",
+      "storyboardSplit": "拆分镜",
+      "characterVoice": "角色音色"
+    }
+  },
+  "addNode": {
+    "label": "添加节点",
+    "upload": "上传素材",
+    "fromAssetLibrary": "从资产库添加"
+  },
+  "sessionEnded": {
+    "ended": "当前协作会话已结束。",
+    "lostCollaboration": "你已失去这张画布的协作权限。",
+    "lostAccess": "你已失去这张画布的访问权限。"
+  },
+  "stats": {
+    "connections": "连线",
+    "nodes": "节点",
+    "locateFailed": "定位失败的节点",
+    "noFailed": "没有失败的节点",
+    "failedCount_one": "失败节点 {{count}} 个",
+    "failedCount_other": "失败节点 {{count}} 个"
+  },
+  "archive": {
+    "title": "归档这张画布？",
+    "impact": "「{{title}}」版本 {{revision}}。归档后，你和 {{editors}} 位编辑者、{{viewers}} 位查看者都将失去访问权限。",
+    "needImpact": "需要读取当前影响范围才能确认。",
+    "loading": "正在保存并读取归档影响范围…",
+    "cancel": "取消",
+    "reload": "重新读取",
+    "archiving": "正在归档…",
+    "confirm": "确认归档",
+    "errors": {
+      "saveFirst": "请先保存修改并处理冲突。",
+      "loadFailed": "无法读取归档影响范围。",
+      "changed": "画布版本或成员范围已变化，请核对更新后的影响并重新确认。",
+      "failed": "归档失败，请重试。"
+    }
+  },
+  "exit": {
+    "cancel": "取消",
+    "failed": "操作未完成",
+    "collaboration": {
+      "title": "退出这张画布的协作？",
+      "description": "退出后，你将失去编辑和查看权限，画布也会从「共享给我」移除。已同步的修改会保留，未同步的本地草稿会清除。需要再次加入时，请联系所有者重新邀请。",
+      "confirm": "确认退出协作",
+      "busy": "正在处理…"
+    },
+    "sharing": {
+      "title": "退出这张画布的共享？",
+      "description": "退出后，这张画布将从你的「共享给我」列表中移除，你也将失去查看权限。原画布会保留在分享者的作品中。如需再次查看，请联系分享者重新共享。",
+      "confirm": "确认退出共享",
+      "busy": "正在退出…"
+    }
+  },
+  "actions": {
+    "backToProjects": "返回项目列表",
+    "newCanvas": "新建画布",
+    "export": "导出画布",
+    "archive": "归档画布",
+    "background": "画布背景",
+    "backgroundDots": "点阵背景",
+    "backgroundNone": "无背景",
+    "zoom": "缩放",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "zoomFit": "适应画布",
+    "zoomReset": "缩放到 100%",
+    "minimap": "小地图",
+    "hideMinimap": "收起小地图",
+    "showMinimap": "显示小地图",
+    "shortcuts": "快捷键",
+    "addNode": "添加节点",
+    "tools": "画布工具",
+    "select": "选择",
+    "pan": "抓手",
+    "undo": "撤销",
+    "redo": "重做",
+    "assets": "资产库",
+    "taskHistory": "任务历史"
+  },
+  "identity": {
+    "sync": {
+      "loading": "连接中",
+      "saved": "已同步",
+      "saving": "同步中",
+      "error": "连接中断 · 重试",
+      "conflict": "有冲突待处理",
+      "ended": "会话已结束"
+    },
+    "save": {
+      "loading": "加载中",
+      "saved": "已保存",
+      "saving": "正在保存",
+      "error": "保存失败 · 重试",
+      "conflict": "存在冲突",
+      "ended": "会话已结束"
+    },
+    "openConflicts": "处理协作冲突"
+  },
+  "emptyState": {
+    "upload": "上传素材",
+    "uploadHint": "图片、视频、音频",
+    "title": "从一个节点开始",
+    "hint": "点下面的卡片，或者双击画布空白处"
+  },
+  "refresh": {
+    "refresh": "刷新",
+    "settingsLabel": "自动刷新设置",
+    "live": "实时观看",
+    "autoEvery_one": "自动刷新 · {{count}} 秒",
+    "autoEvery_other": "自动刷新 · {{count}} 秒",
+    "off": "不刷新",
+    "settings": "刷新设置",
+    "mode": "刷新方式",
+    "auto": "自动刷新",
+    "interval": "自动刷新间隔（秒）",
+    "seconds_one": "{{count}} 秒",
+    "seconds_other": "{{count}} 秒"
+  },
+  "shortcuts": {
+    "title": "快捷键",
+    "items": {
+      "generate": "发送生成",
+      "focusPrompt": "聚焦选中节点的提示词",
+      "undoRedo": "撤销 / 重做",
+      "save": "立即保存",
+      "copyPaste": "复制 / 粘贴 / 原地复制",
+      "group": "打组 / 解组",
+      "renameGroup": "给选中的组改名",
+      "delete": "删除选中",
+      "tools": "选择 / 抓手 / 临时抓手",
+      "zoom": "放大 / 缩小",
+      "fit": "适应画布 / 100%",
+      "deselect": "取消选中",
+      "openShortcuts": "打开快捷键"
+    },
+    "keys": {
+      "renameGroup": "↵ / F2 / 双击组名",
+      "tools": "V / H / 空格"
+    }
+  },
+  "saved:CLI 重命名": "saved:CLI 重命名",
+  "saving:协作": "saving:协作"
+}

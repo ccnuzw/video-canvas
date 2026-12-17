@@ -16,7 +16,7 @@ export function WordSwapTitle({ className }: { className?: string }) {
   const { t } = useTranslation("auth");
   // 标题前半句和轮换的词（句号跟着词走，词变长时空白落在句末，不夹在词和句号中间）
   const lead = t("hero.lead");
-  const words = t("hero.words", { returnObjects: true });
+  const words = t("hero.words", { returnObjects: true }) as unknown as string[];
   const [index, setIndex] = useState(0);
 
   useEffect(() => {

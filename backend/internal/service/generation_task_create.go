@@ -62,7 +62,7 @@ func (s *GenerationTaskService) Create(ctx context.Context, userID uint64, idemp
 		}
 	}
 	if allFound(existing) {
-		return taskItems(nodes, existing, nil), nil
+		return taskItems(ctx, nodes, existing, nil), nil
 	}
 
 	// 3. 冻结模型快照（模型 revision + 渠道配置 + 插件版本）：任务此后只按快照执行，运营改配置不影响进行中的任务
@@ -109,7 +109,7 @@ func (s *GenerationTaskService) Create(ctx context.Context, userID uint64, idemp
 	if err != nil {
 		return nil, err
 	}
-	return taskItems(nodes, existing, errs), nil
+	return taskItems(ctx, nodes, existing, errs), nil
 }
 
 func automationGenerationKey(ctx context.Context, user uint64, req *model.CreateGenerationTaskReq, idempotencyKey string) (string, error) {
@@ -284,12 +284,12 @@ func allFound(tasks []*model.GenerationTask) bool {
 
 // taskItems 按节点顺序组装响应：有任务给任务，否则给这个节点的错误。
 // 业务错误（errcode）原样带出 HTTP 状态与错误码，前端可以继续按状态码给文案；其它错误记日志后按内部错误返回。
-func taskItems(nodes []string, tasks []*model.GenerationTask, errs []error) *model.CreateGenerationTaskResp {
+func taskItems(ctx context.Context, nodes []string, tasks []*model.GenerationTask, errs []error) *model.CreateGenerationTaskResp {
 	items := make([]model.CreateTaskItem, len(nodes))
 	for i, nodeID := range nodes {
 		items[i].NodeID = nodeID
 		if tasks[i] != nil {
-			items[i].Task = taskView(tasks[i])
+			items[i].Task = localizedTaskView(ctx, tasks[i])
 			continue
 		}
 		var e *errcode.Error
@@ -311,7 +311,7 @@ func (s *GenerationTaskService) SubmitTest(ctx context.Context, userID uint64, s
 	if existing, err := s.findIdempotent(ctx, s.repo, userID, key); err != nil {
 		return nil, err
 	} else if existing != nil {
-		return taskView(existing), nil
+		return localizedTaskView(ctx, existing), nil
 	}
 	// 1. 快照必须有效
 	if snap == nil {
@@ -347,7 +347,7 @@ func (s *GenerationTaskService) SubmitTest(ctx context.Context, userID uint64, s
 			return nil, findErr
 		}
 		if existing != nil {
-			return taskView(existing), nil
+			return localizedTaskView(ctx, existing), nil
 		}
 	}
 	if err != nil {
@@ -355,7 +355,7 @@ func (s *GenerationTaskService) SubmitTest(ctx context.Context, userID uint64, s
 	}
 
 	// 4. 不推送（is_test 任务对普通用户不可见，管理端自己轮询 GetTestTask）
-	return taskView(task), nil
+	return localizedTaskView(ctx, task), nil
 }
 
 // findIdempotent 按幂等键查已存在的任务；key 为空或没找到返回 (nil, nil)。q 可以是仓储本身，也可以是事务。
@@ -382,7 +382,7 @@ func (s *GenerationTaskService) FindAgentTask(ctx context.Context, run *model.Ag
 	if task.AgentRunID != run.ID || task.CollaborationEpoch != run.CollaborationEpoch || task.CanvasProjectID == nil || *task.CanvasProjectID != run.CanvasID {
 		return nil, errcode.ErrInvalidParams.WithMsg("任务编号不属于本次小镜运行")
 	}
-	return taskView(task), nil
+	return localizedTaskView(ctx, task), nil
 }
 
 // snapshotFor 取模型的当前快照并核对种类：模型不存在 / 未发布 / 已下架 / 渠道或插件不可用统一返回“模型不可用”；
