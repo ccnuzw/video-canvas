@@ -146,5 +146,13 @@
     "devBuild": "开发构建，不检查更新",
     "unavailable": "未能检查",
     "latest": "已是最新版本"
+  },
+  "upgrade": {
+    "history": "升级记录与备份",
+    "rollbackTo": "回退到 v{{version}}",
+    "backup": "数据库备份",
+    "size": "大小",
+    "time": "时间",
+    "noBackups": "暂无备份"
   }
 }

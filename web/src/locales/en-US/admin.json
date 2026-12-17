@@ -146,5 +146,13 @@
     "devBuild": "Development build, updates are not checked",
     "unavailable": "Could not check",
     "latest": "Up to date"
+  },
+  "upgrade": {
+    "history": "Upgrade history and backups",
+    "rollbackTo": "Roll back to v{{version}}",
+    "backup": "Database backup",
+    "size": "Size",
+    "time": "Time",
+    "noBackups": "No backups"
   }
 }
