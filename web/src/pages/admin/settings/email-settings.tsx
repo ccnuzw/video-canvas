@@ -34,12 +34,6 @@ import { SettingsError, SettingsSkeleton } from "./settings-state";
 import { SmtpPasswordDialog } from "./smtp-password-dialog";
 import { useSmtpSettings } from "./use-settings";
 
-const ENCRYPTION_LABEL: Record<SmtpEncryption, string> = {
-  none: "无加密（none）",
-  starttls: "STARTTLS",
-  tls: "SSL / TLS",
-};
-
 const toValues = (settings: SmtpSettings): SmtpFormValues => ({
   host: settings.host,
   port: settings.port ? String(settings.port) : "",
@@ -96,7 +90,7 @@ function TestCard({
     try {
       await sendSmtpTest({ to: to.trim() });
       if (!aliveRef.current) return;
-      setResult({ ok: true, message: `测试邮件已发送到 ${to.trim()}` });
+      setResult({ ok: true, message: t("email.savedTo", { email: to.trim() }) });
     } catch (error) {
       // 全局 toast 已弹；这里把原因留在卡片里，方便对照修改配置
       if (aliveRef.current && error instanceof ApiError) {
@@ -201,7 +195,7 @@ function SmtpForm({
             <div className="flex items-center justify-between gap-4">
               <div>
                 <label htmlFor="smtp-enabled" className="text-sm font-medium">
-                  启用邮件服务
+                  {t("email.enabled")}
                 </label>
               </div>
               <Switch
@@ -238,9 +232,9 @@ function SmtpForm({
                   id="smtp-encryption"
                   value={values.encryption}
                   disabled={disabled}
-                  options={(Object.keys(ENCRYPTION_LABEL) as SmtpEncryption[]).map((key) => ({
+                  options={(Object.keys(SMTP_DEFAULT_PORT) as SmtpEncryption[]).map((key) => ({
                     value: key,
-                    label: ENCRYPTION_LABEL[key],
+                    label: t(`email.encryption${key[0].toUpperCase()}${key.slice(1)}`),
                   }))}
                   onValueChange={(value) => {
                     const encryption = value as SmtpEncryption;
@@ -313,7 +307,7 @@ function SmtpForm({
             <CardFooter className="justify-end">
               <Button type="submit" disabled={!canSave}>
                 {saving && <Loader2 className="animate-spin" />}
-                保存
+                {t("email.save")}
               </Button>
             </CardFooter>
           )}
