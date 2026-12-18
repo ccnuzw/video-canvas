@@ -42,6 +42,12 @@ var i18nMigrated = []string{
 	"service/generation_task_helpers.go",
 	"service/generation_task_query.go",
 	"service/pricing_settings.go",
+	"service/payment_admin_product.go",
+	"service/payment_admin.go",
+	"service/payment_admin_order.go",
+	"service/payment_admin_channel.go",
+	"service/payment_order.go",
+	"service/smtp_settings.go",
 }
 
 // walkGo 解析 internal/ 下全部非测试 Go 文件，对每个调用表达式执行 fn。

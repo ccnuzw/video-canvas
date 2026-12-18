@@ -33,6 +33,7 @@ test("切换英文后更新公告页面与列表操作，公告原文保留", as
   try {
     expect(page.container.querySelector("h1")?.textContent).toBe("公告");
     await dom.act(() => i18n.changeLanguage("en-US").then(() => undefined));
+    await dom.flush();
     expect(page.container.querySelector("h1")?.textContent).toBe("Announcements");
     expect(page.container.querySelector('[aria-label="Drag to reorder"]')).not.toBeNull();
     expect(page.container.textContent).toContain(item.title);

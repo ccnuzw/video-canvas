@@ -121,7 +121,7 @@ func (s *PaymentAdminService) viewOf(ctx context.Context, key string) (*model.Pa
 func (s *PaymentAdminService) provider(key string) (payment.Provider, error) {
 	p, ok := s.registry.Get(key)
 	if !ok {
-		return nil, errcode.ErrNotFound.WithMsg("支付渠道不存在")
+		return nil, errcode.ErrNotFound.WithText("errors.payment.notFound", "支付渠道不存在", nil)
 	}
 	return p, nil
 }
@@ -178,18 +178,18 @@ func planEdit(p payment.Provider, old map[string]string, req *model.UpdatePaymen
 func checkFieldKeys(defs map[string]payment.Field, req *model.UpdatePaymentChannelReq) error {
 	for k, v := range req.Config {
 		if f, ok := defs[k]; !ok || f.Secret {
-			return errcode.ErrInvalidParams.WithMsg("未知的配置字段：" + k)
+			return errcode.ErrInvalidParams.WithText("errors.payment.unknownConfig", "未知的配置字段：{{field}}", map[string]any{"field": k})
 		}
 		if len(v) > maxFieldLen {
-			return errcode.ErrInvalidParams.WithMsg("字段值过长：" + k)
+			return errcode.ErrInvalidParams.WithText("errors.payment.fieldLength", "字段值过长：{{field}}", map[string]any{"field": k})
 		}
 	}
 	for k, v := range req.Secrets {
 		if f, ok := defs[k]; !ok || !f.Secret {
-			return errcode.ErrInvalidParams.WithMsg("未知的密钥字段：" + k)
+			return errcode.ErrInvalidParams.WithText("errors.payment.secretUnknown", "未知的密钥字段：{{field}}", map[string]any{"field": k})
 		}
 		if len(v) > maxFieldLen {
-			return errcode.ErrInvalidParams.WithMsg("字段值过长：" + k)
+			return errcode.ErrInvalidParams.WithText("errors.payment.fieldLength", "字段值过长：{{field}}", map[string]any{"field": k})
 		}
 	}
 	return nil
@@ -318,13 +318,13 @@ func (s *PaymentAdminService) ValidateChannel(ctx context.Context, _ uint64, key
 	}
 	lp, err := s.loadProvider(ctx, key)
 	if isNotFound(err) {
-		return nil, errcode.ErrPayChannelConfig.WithMsg("渠道还没有保存过配置")
+		return nil, errcode.ErrPayChannelConfig.WithText("errors.payment.noConfiguration", "渠道还没有保存过配置", nil)
 	}
 	if err != nil {
 		return nil, err
 	}
 	if err := lp.provider.ValidateConfig(lp.cfg); err != nil {
-		return nil, errcode.ErrPayChannelConfig.WithMsg("配置不完整或格式不对：" + failReason(err))
+		return nil, errcode.ErrPayChannelConfig.WithText("errors.payment.invalidConfig", "配置不完整或格式不对：{{reason}}", map[string]any{"reason": failReason(err)})
 	}
 	pctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
@@ -332,7 +332,7 @@ func (s *PaymentAdminService) ValidateChannel(ctx context.Context, _ uint64, key
 	if err := lp.provider.Probe(pctx, lp.cfg); errors.Is(err, payment.ErrProbeUnsupported) {
 		skipped = true // 无法在线探测的渠道只做了本地校验，页面提示用小额真实订单测试
 	} else if err != nil {
-		return nil, errcode.ErrPayChannelConfig.WithMsg("在线校验未通过：" + failReason(err))
+		return nil, errcode.ErrPayChannelConfig.WithText("errors.payment.validationFailed", "在线校验未通过：{{reason}}", map[string]any{"reason": failReason(err)})
 	}
 	if err := s.channelsAdmin.SetChannelValidated(ctx, key, lp.channel.Version, s.now()); err != nil {
 		return nil, mapChannelConflict(err)
@@ -354,7 +354,7 @@ func (s *PaymentAdminService) EnableChannel(ctx context.Context, actorID uint64,
 		return nil, err
 	}
 	if row == nil || row.ValidatedAt == nil {
-		return nil, errcode.ErrPayChannelConfig.WithMsg("请先保存配置并通过校验")
+		return nil, errcode.ErrPayChannelConfig.WithText("errors.payment.validateFirst", "请先保存配置并通过校验", nil)
 	}
 	kv, err := s.settings.GetAll(ctx)
 	if err != nil {
@@ -365,7 +365,7 @@ func (s *PaymentAdminService) EnableChannel(ctx context.Context, actorID uint64,
 		return nil, errcode.ErrPayBaseURLMissing
 	}
 	if requireHTTPSNotify[key] && !strings.HasPrefix(base, "https://") {
-		return nil, errcode.ErrPayChannelConfig.WithMsg(model.PaymentProviderNames[key] + " 要求回调地址是 https，请把站点公网地址改成 https 开头")
+		return nil, errcode.ErrPayChannelConfig.WithText("errors.payment.httpsRequired", "{{provider}} 要求回调地址是 https，请把站点公网地址改成 https 开头", map[string]any{"provider": paymentProviderLabel(ctx, key)})
 	}
 	if err := s.channelsAdmin.SetChannelEnabled(ctx, key, true); err != nil {
 		return nil, err
@@ -382,7 +382,7 @@ func (s *PaymentAdminService) DisableChannel(ctx context.Context, actorID uint64
 	}
 	err := s.channelsAdmin.SetChannelEnabled(ctx, key, false)
 	if isNotFound(err) {
-		return nil, errcode.ErrPayChannelConfig.WithMsg("渠道还没有保存过配置")
+		return nil, errcode.ErrPayChannelConfig.WithText("errors.payment.noConfiguration", "渠道还没有保存过配置", nil)
 	}
 	if err != nil {
 		return nil, err
