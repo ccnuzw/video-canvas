@@ -54,7 +54,8 @@ export async function grabFrame(
     return new File([blob], job.fileName, { type: blob.type || "image/png" });
   } catch (error) {
     if (isAbort(error) || signal.aborted) throw error;
-    if (error instanceof TrimError) throw error;
+    if (error instanceof TrimError)
+      throw new Error(i18n.t("canvas:frameRun.decodePrefix", { message: error.message }));
     // 跨域或断网（TypeError）沿用修剪的说法；其余是通用兜底，取帧不是「修剪」，换成截取的说法
     if (error instanceof TypeError) throw new Error(describeTrimError(error));
     throw new Error(i18n.t("canvas:frameRun.failed"));

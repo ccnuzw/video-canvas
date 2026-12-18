@@ -1,4 +1,40 @@
 {
+  "addNodeMenu": {
+    "items": {
+      "image": {
+        "title": "Image generation",
+        "description": "Generate an image"
+      },
+      "video": {
+        "title": "Video generation",
+        "description": "Generate a video"
+      },
+      "script": {
+        "title": "Text",
+        "description": "Write a prompt"
+      },
+      "audio": {
+        "title": "Audio",
+        "description": "Generate audio"
+      },
+      "director": {
+        "title": "Director Studio",
+        "description": "Design scenes and shots"
+      },
+      "character": {
+        "title": "Character card",
+        "description": "Create a character"
+      },
+      "storyboard": {
+        "title": "Storyboard",
+        "description": "Manage shots"
+      },
+      "cut": {
+        "title": "Trim",
+        "description": "Trim a video"
+      }
+    }
+  },
   "audioPlayer": {
     "progress": "Playback progress",
     "loading": "Loading",
@@ -185,97 +221,136 @@
     "disabled": "At least 2 cells. 1×1 cannot be selected."
   },
   "trimRun": {
-    "busy": "busy",
-    "failed": "failed"
+    "busy": "Only one video can be trimmed at a time",
+    "failed": "Trimming failed. Try again.",
+    "errors": {
+      "unsupported": "This video cannot be trimmed",
+      "no-video": "The video has no picture",
+      "undecodable": "This video format cannot be trimmed",
+      "cors": "The video could not be read. It may be blocked by CORS or the network.",
+      "too-large": "The estimated output exceeds 200 MB and cannot be uploaded"
+    }
   },
   "transferStages": {
     "export": {
-      "build": "build",
-      "save": "save",
-      "collect": "collect"
+      "build": "Build file",
+      "save": "Save latest content",
+      "collect": "Organize media"
     },
     "import": {
-      "copy": "copy",
-      "create": "create",
-      "check": "check"
+      "copy": "Copy media",
+      "create": "Create canvas",
+      "check": "Check file"
     }
   },
   "trim": {
-    "confirm": "confirm",
-    "nodeLabel": "nodeLabel",
-    "minGap": "minGap",
-    "dragHint": "dragHint",
-    "fileName": "fileName"
+    "confirm": "Confirm trim",
+    "nodeLabel": "Trim",
+    "minGap": "The selected segment must be at least {{seconds}} seconds",
+    "dragHint": "Drag both ends to choose the segment to keep",
+    "fileName": "{{name}}-trim.{{ext}}"
   },
   "7:c2": "7:c2",
   "7:c1": "7:c1",
   "shared-refresh-seconds": "shared refresh seconds",
   "historyDialog": {
-    "failed": "failed",
-    "zoomLabel": "zoomLabel",
-    "generating": "generating",
-    "runningHint": "runningHint"
+    "failed": "Generation failed",
+    "zoomLabel": "{{name}} · Version {{n}}",
+    "generating": "Generating",
+    "runningHint": "Generating. You can switch after the first image is ready."
   },
   "1f": "1f",
   "fillUpload": {
-    "noFiles": "noFiles",
-    "onlyAccepts": "onlyAccepts"
+    "noFiles": "Choose a file",
+    "onlyAccepts": "This node only accepts {{media}}",
+    "media": {
+      "image": "images",
+      "video": "videos",
+      "audio": "audio"
+    }
   },
   "c1": "c1",
   "outpaintCompose": {
-    "badStatus": "badStatus",
+    "badStatus": "Could not read the source image (HTTP {{status}}).",
     "noCanvas": "noCanvas",
-    "undecodable": "undecodable",
-    "blocked": "blocked",
-    "exportFailed": "exportFailed"
+    "undecodable": "Could not decode the image",
+    "blocked": "Could not read the source image. It may be blocked by CORS.",
+    "exportFailed": "Could not export the composed image"
   },
   "gridSplit": {
-    "noCanvas": "noCanvas",
-    "exportFailed": "exportFailed"
+    "noCanvas": "Could not split the image: canvas unavailable",
+    "exportFailed": "Could not split the image: image export failed"
   },
   "transferFile": {
-    "newerVersion": "newerVersion",
-    "invalidJson": "invalidJson",
-    "untitled": "untitled",
-    "notCanvasFile": "notCanvasFile",
-    "tooLarge": "tooLarge"
+    "newerVersion": "This file comes from a newer version. Upgrade before importing",
+    "invalidJson": "This is not a valid JSON file",
+    "untitled": "Untitled canvas",
+    "notCanvasFile": "This is not a canvas file exported by this system",
+    "tooLarge": "File is too large. The limit is 10 MB"
   },
   "outpaintRun": {
-    "uploadFailed": "uploadFailed",
-    "composeFailed": "composeFailed",
-    "unsyncedEdits": "unsyncedEdits",
-    "tooLarge": "tooLarge"
+    "uploadFailed": "The composed image upload failed. Try again.",
+    "composeFailed": "Could not compose the image. Try again.",
+    "unsyncedEdits": "The canvas has unsaved changes. Save it first",
+    "tooLarge": "The composed image exceeds the model reference image limit ({{maxMb}} MB)"
   },
   "frame": {
-    "nodeLabel": "nodeLabel",
-    "last": "last",
-    "first": "first"
+    "nodeLabel": "Frame",
+    "last": "last frame",
+    "first": "first frame"
   },
   "importFlow": {
-    "readFailed": "readFailed"
+    "readFailed": "Could not read the file"
   },
   "7:c1:takeover": "7:c1:takeover",
   "c2": "c2",
   "media": {
-    "unsupportedType": "unsupportedType",
-    "tooLarge": "tooLarge"
+    "unsupportedType": "Only images, videos, and audio are accepted",
+    "tooLarge": "File exceeds {{size}} MB. Choose a smaller file"
   },
   "uploadRunner": {
-    "prepareFailed": "prepareFailed",
-    "failed": "failed"
+    "prepareFailed": "Could not prepare the upload. Try again.",
+    "failed": "Upload failed. Try again."
   },
   "gridSplitRun": {
     "unreadable": "unreadable",
     "failed": "failed"
   },
   "frameRun": {
-    "failed": "failed"
+    "failed": "Could not capture the frame. Try again.",
+    "decodePrefix": "Could not read the video: {{message}}"
   },
   "shared-auto-refresh": "shared auto refresh",
   "versions": {
-    "timedOut": "timedOut"
+    "timedOut": "Generation timed out"
   },
   "outpaintNode": {
-    "labelSuffix": "labelSuffix"
+    "labelSuffix": "-outpaint"
+  },
+  "nodeLibrary": {
+    "script": {
+      "label": "Text"
+    },
+    "image": {
+      "label": "Image"
+    },
+    "video": {
+      "label": "Video"
+    },
+    "audio": {
+      "label": "Audio"
+    },
+    "director": {
+      "label": "Director"
+    },
+    "character": {
+      "label": "Character"
+    },
+    "storyboard": {
+      "label": "Storyboard"
+    },
+    "cut": {
+      "label": "Trim"
+    }
   }
 }

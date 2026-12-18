@@ -1,4 +1,40 @@
 {
+  "addNodeMenu": {
+    "items": {
+      "image": {
+        "title": "图片生成",
+        "description": "生成图片"
+      },
+      "video": {
+        "title": "视频生成",
+        "description": "生成视频"
+      },
+      "script": {
+        "title": "文本",
+        "description": "编写提示词"
+      },
+      "audio": {
+        "title": "音频",
+        "description": "生成音频"
+      },
+      "director": {
+        "title": "导演台",
+        "description": "设计场景和镜头"
+      },
+      "character": {
+        "title": "角色卡",
+        "description": "创建角色"
+      },
+      "storyboard": {
+        "title": "分镜表",
+        "description": "管理分镜"
+      },
+      "cut": {
+        "title": "剪辑",
+        "description": "修剪视频"
+      }
+    }
+  },
   "audioPlayer": {
     "progress": "播放进度",
     "loading": "加载中",
@@ -185,97 +221,136 @@
     "disabled": "至少 2 格，1×1 不可选"
   },
   "trimRun": {
-    "busy": "busy",
-    "failed": "failed"
+    "busy": "同一时间只能修剪一个视频",
+    "failed": "修剪失败，请重试",
+    "errors": {
+      "unsupported": "不支持修剪这种视频",
+      "no-video": "视频没有画面",
+      "undecodable": "视频格式不支持修剪",
+      "cors": "视频无法读取，可能是跨域或网络问题",
+      "too-large": "预计产物超过 200MB，无法上传"
+    }
   },
   "transferStages": {
     "export": {
-      "build": "build",
-      "save": "save",
-      "collect": "collect"
+      "build": "生成文件",
+      "save": "保存最新内容",
+      "collect": "整理素材"
     },
     "import": {
-      "copy": "copy",
-      "create": "create",
-      "check": "check"
+      "copy": "复制素材",
+      "create": "创建新画布",
+      "check": "检查文件"
     }
   },
   "trim": {
-    "confirm": "confirm",
-    "nodeLabel": "nodeLabel",
-    "minGap": "minGap",
-    "dragHint": "dragHint",
-    "fileName": "fileName"
+    "confirm": "确认修剪",
+    "nodeLabel": "剪辑",
+    "minGap": "选区至少 {{seconds}} 秒",
+    "dragHint": "拖动两端选择要保留的片段",
+    "fileName": "{{name}}-剪辑.{{ext}}"
   },
   "7:c2": "7:c2",
   "7:c1": "7:c1",
   "shared-refresh-seconds": "shared refresh seconds",
   "historyDialog": {
-    "failed": "failed",
-    "zoomLabel": "zoomLabel",
-    "generating": "generating",
-    "runningHint": "runningHint"
+    "failed": "生成失败",
+    "zoomLabel": "{{name}} · 版本{{n}}",
+    "generating": "生成中",
+    "runningHint": "生成中，出第一张后可切换"
   },
   "1f": "1f",
   "fillUpload": {
-    "noFiles": "noFiles",
-    "onlyAccepts": "onlyAccepts"
+    "noFiles": "请选择文件",
+    "onlyAccepts": "这个节点只收{{media}}",
+    "media": {
+      "image": "图片",
+      "video": "视频",
+      "audio": "音频"
+    }
   },
   "c1": "c1",
   "outpaintCompose": {
-    "badStatus": "badStatus",
+    "badStatus": "读取原图失败（HTTP {{status}}）",
     "noCanvas": "noCanvas",
-    "undecodable": "undecodable",
-    "blocked": "blocked",
-    "exportFailed": "exportFailed"
+    "undecodable": "图片解码失败",
+    "blocked": "读取原图失败，可能是跨域限制",
+    "exportFailed": "合成图导出失败"
   },
   "gridSplit": {
-    "noCanvas": "noCanvas",
-    "exportFailed": "exportFailed"
+    "noCanvas": "切图失败：无法创建画布",
+    "exportFailed": "切图失败：导出图片失败"
   },
   "transferFile": {
-    "newerVersion": "newerVersion",
-    "invalidJson": "invalidJson",
-    "untitled": "untitled",
-    "notCanvasFile": "notCanvasFile",
-    "tooLarge": "tooLarge"
+    "newerVersion": "文件来自更新版本，请升级后再导入",
+    "invalidJson": "不是有效的 JSON 文件",
+    "untitled": "未命名画布",
+    "notCanvasFile": "不是本系统导出的画布文件",
+    "tooLarge": "文件过大，上限 10 MB"
   },
   "outpaintRun": {
-    "uploadFailed": "uploadFailed",
-    "composeFailed": "composeFailed",
-    "unsyncedEdits": "unsyncedEdits",
-    "tooLarge": "tooLarge"
+    "uploadFailed": "合成图上传失败，请重试",
+    "composeFailed": "合成图失败，请重试",
+    "unsyncedEdits": "画布还有未保存的改动，请先保存",
+    "tooLarge": "合成图超过模型参考图大小上限（{{maxMb}} MB）"
   },
   "frame": {
-    "nodeLabel": "nodeLabel",
-    "last": "last",
-    "first": "first"
+    "nodeLabel": "帧图",
+    "last": "尾帧",
+    "first": "首帧"
   },
   "importFlow": {
-    "readFailed": "readFailed"
+    "readFailed": "读取文件失败"
   },
   "7:c1:takeover": "7:c1:takeover",
   "c2": "c2",
   "media": {
-    "unsupportedType": "unsupportedType",
-    "tooLarge": "tooLarge"
+    "unsupportedType": "只收图片、视频和音频，换个文件试试",
+    "tooLarge": "文件超过 {{size}}MB，换个小点的"
   },
   "uploadRunner": {
-    "prepareFailed": "prepareFailed",
-    "failed": "failed"
+    "prepareFailed": "准备上传失败，请重试",
+    "failed": "上传失败，请重试"
   },
   "gridSplitRun": {
     "unreadable": "unreadable",
     "failed": "failed"
   },
   "frameRun": {
-    "failed": "failed"
+    "failed": "截取失败，请稍后重试",
+    "decodePrefix": "读不出视频：{{message}}"
   },
   "shared-auto-refresh": "shared auto refresh",
   "versions": {
-    "timedOut": "timedOut"
+    "timedOut": "生成超时"
   },
   "outpaintNode": {
-    "labelSuffix": "labelSuffix"
+    "labelSuffix": "-扩图"
+  },
+  "nodeLibrary": {
+    "script": {
+      "label": "文本"
+    },
+    "image": {
+      "label": "图片"
+    },
+    "video": {
+      "label": "视频"
+    },
+    "audio": {
+      "label": "音频"
+    },
+    "director": {
+      "label": "导演台"
+    },
+    "character": {
+      "label": "角色卡"
+    },
+    "storyboard": {
+      "label": "分镜表"
+    },
+    "cut": {
+      "label": "剪辑"
+    }
   }
 }
