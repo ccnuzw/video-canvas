@@ -407,7 +407,12 @@ export function createPlatform({ baseUrl, serviceToken, fetchImpl = fetch }: Pla
     /** 运行准备：模型规格、系统提示词、工具声明、版本；带 message 时还有第一条用户消息。不带 message 是续跑 */
     prepare: (
       rc: RunContext,
-      req: { message?: string; max_steps?: number; page_context?: unknown } = {},
+      req: {
+        message?: string;
+        max_steps?: number;
+        page_context?: unknown;
+        locale?: "zh-CN" | "en-US";
+      } = {},
       signal?: AbortSignal,
     ) => call<RunSetup>("POST", "/runs/prepare", rc, req, { signal }),
     /** 审批预估：工具参数 → 审批内容和预估积分，不落库 */

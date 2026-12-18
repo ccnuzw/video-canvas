@@ -205,6 +205,7 @@ export interface StartRunRequest {
   collaborationEpoch?: CollaborationEpoch;
   maxSteps?: number;
   pageContext?: unknown;
+  locale?: "zh-CN" | "en-US";
 }
 
 /** 一个正在进行的运行片段 */
@@ -843,6 +844,7 @@ export class AgentEngine {
       prepare: {
         message,
         max_steps: maxSteps,
+        locale: req.locale,
         ...(mode === "admin" && { page_context: req.pageContext }),
       },
       recordHarness: true,
@@ -996,7 +998,7 @@ export class AgentEngine {
     sess: Session,
     o: {
       selection: string[];
-      prepare: { message?: string; max_steps?: number };
+      prepare: { message?: string; max_steps?: number; locale?: "zh-CN" | "en-US" };
       /** 第一段才记版本；之后沿用，运行中途发版也不会让同一次运行有两个版本 */
       recordHarness?: boolean;
       /** 新发起的运行：还没有任何事件，不用去找没读到的插话 */
