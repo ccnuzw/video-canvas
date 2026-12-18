@@ -35,6 +35,22 @@
       }
     }
   },
+  "paste": {
+    "pastedImage": "Pasted image"
+  },
+  "importedRelations": {
+    "outsideScope": "The other endpoint was outside the import scope",
+    "incompatible": "The original edge was incompatible with canvas rules",
+    "promptOutsideScope": "A node referenced by the prompt was not imported",
+    "referenceOutsideScope": "A referenced node was not imported",
+    "legacy": "Original relation record",
+    "unknownNode": "Unknown node",
+    "copied": "Relation record copied",
+    "copyFailed": "Could not copy",
+    "title": "Import details",
+    "summary": "Original relations kept · {{count}}",
+    "copy": "Copy record"
+  },
   "audioPlayer": {
     "progress": "Playback progress",
     "loading": "Loading",

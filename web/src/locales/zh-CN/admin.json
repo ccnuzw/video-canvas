@@ -215,6 +215,27 @@
     "smtpPassword": "SMTP 密码",
     "replace": "替换"
   },
+  "announcementRules": {
+    "previewTitle": "公告标题",
+    "editTitle": "编辑公告",
+    "newTitle": "新建公告",
+    "description": "公告显示在首页顶栏正中的胶囊里，一次一条轮播。",
+    "title": "标题",
+    "startsAt": "开始时间",
+    "endsAt": "结束时间",
+    "enabled": "启用",
+    "cancel": "取消",
+    "save": "保存",
+    "live": "展示中",
+    "scheduled": "待上线",
+    "expired": "已过期",
+    "disabled": "已停用",
+    "overflow": "超出上限",
+    "unlimited": "不限",
+    "immediate": "立即",
+    "titleLength": "标题需要 1–{{max}} 个字",
+    "endAfterStart": "结束时间要晚于开始时间"
+  },
   "version": {
     "checking": "检查中…",
     "recheck": "重新检查",

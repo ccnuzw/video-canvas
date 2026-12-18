@@ -215,6 +215,27 @@
     "smtpPassword": "SMTP password",
     "replace": "Replace"
   },
+  "announcementRules": {
+    "previewTitle": "Announcement title",
+    "editTitle": "Edit announcement",
+    "newTitle": "New announcement",
+    "description": "Announcements appear in the centered capsule in the home page header, one at a time.",
+    "title": "Title",
+    "startsAt": "Start time",
+    "endsAt": "End time",
+    "enabled": "Enabled",
+    "cancel": "Cancel",
+    "save": "Save",
+    "live": "Visible",
+    "scheduled": "Scheduled",
+    "expired": "Expired",
+    "disabled": "Disabled",
+    "overflow": "Over limit",
+    "unlimited": "No limit",
+    "immediate": "Immediately",
+    "titleLength": "Title must be 1–{{max}} characters",
+    "endAfterStart": "End time must be after start time"
+  },
   "version": {
     "checking": "Checking…",
     "recheck": "Check again",

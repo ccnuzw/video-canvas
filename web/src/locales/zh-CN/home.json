@@ -138,6 +138,26 @@
     "drama": "短剧",
     "marketing": "营销"
   },
+  "marketingPage": {
+    "hero": "把商品交给营销工作室",
+    "mine": "我的营销片",
+    "more": "更多",
+    "loadFailed": "营销片列表加载失败",
+    "retry": "重试",
+    "empty": "还没有营销片",
+    "open": "打开",
+    "moreActions": "更多操作",
+    "deleteTitle": "删除「{{title}}」？",
+    "deleteDescription": "脚本和轮次会删除，已出的成片保留在资产里。",
+    "cancel": "取消",
+    "delete": "删除",
+    "openProject": "打开营销片 {{title}}",
+    "reverseGenerating": "跟拍版正在生成或出片",
+    "reverseUnchanged": "拆解没有改动",
+    "balanceInsufficient": "余额不足",
+    "rerunReverse": "只重跑跟拍改写",
+    "actionTooShort": "动作写得太短，拆解没保存（主体 + 动作，写到发力过程）"
+  },
   "modes": {
     "image": {
       "label": "图片生成",

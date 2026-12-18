@@ -138,6 +138,26 @@
     "drama": "Drama",
     "marketing": "Marketing"
   },
+  "marketingPage": {
+    "hero": "Put your product to work in Marketing Studio",
+    "mine": "My marketing videos",
+    "more": "More",
+    "loadFailed": "Couldn't load marketing videos",
+    "retry": "Retry",
+    "empty": "No marketing videos yet",
+    "open": "Open",
+    "moreActions": "More actions",
+    "deleteTitle": "Delete “{{title}}”?",
+    "deleteDescription": "Scripts and rounds will be deleted. Finished videos remain in Assets.",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "openProject": "Open marketing video {{title}}",
+    "reverseGenerating": "The follow-up version is being generated or rendered",
+    "reverseUnchanged": "The breakdown has no changes",
+    "balanceInsufficient": "Insufficient credits",
+    "rerunReverse": "Rerun follow-up rewrite only",
+    "actionTooShort": "The action is too short. Include the subject and the action in enough detail."
+  },
   "modes": {
     "image": {
       "label": "Image generation",

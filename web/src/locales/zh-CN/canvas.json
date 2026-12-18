@@ -35,6 +35,22 @@
       }
     }
   },
+  "paste": {
+    "pastedImage": "粘贴图片"
+  },
+  "importedRelations": {
+    "outsideScope": "另一端未纳入导入范围",
+    "incompatible": "原连线与画布规则不兼容",
+    "promptOutsideScope": "提示词引用的节点未导入",
+    "referenceOutsideScope": "引用的节点未导入",
+    "legacy": "原关系记录",
+    "unknownNode": "未知节点",
+    "copied": "已复制关系记录",
+    "copyFailed": "复制失败",
+    "title": "导入详情",
+    "summary": "保留的原关系 · {{count}}",
+    "copy": "复制记录"
+  },
   "audioPlayer": {
     "progress": "播放进度",
     "loading": "加载中",
