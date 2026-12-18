@@ -185,7 +185,7 @@ export function PluginTable({
                 const upgradeDeny = !canWrite
                   ? SUPER_ONLY
                   : outdated === 0
-                    ? "没有固定在旧版本上的模型"
+                    ? t("ai.noPinnedOldModels")
                     : null;
                 return (
                   <TableRow
@@ -202,7 +202,9 @@ export function PluginTable({
                         >
                           <span className="block truncate">{plugin.name}</span>
                         </button>
-                        {plugin.source === "builtin" && <Tag className="shrink-0">内置</Tag>}
+                        {plugin.source === "builtin" && (
+                          <Tag className="shrink-0">{t("ai.builtin")}</Tag>
+                        )}
                       </div>
                       <div className="text-muted-foreground max-w-64 truncate text-xs">
                         {vendor && `${vendor} · `}
@@ -218,7 +220,7 @@ export function PluginTable({
                             <span key={kind} className="inline-flex items-center gap-1">
                               <KindTag kind={kind} />
                               <span className="text-muted-foreground text-[11px]">
-                                {endpoint?.mode === "async" ? "异步" : "同步"}
+                                {endpoint?.mode === "async" ? t("ai.async") : t("ai.sync")}
                               </span>
                             </span>
                           ))}
@@ -235,12 +237,12 @@ export function PluginTable({
                           {outdated > 0 && (
                             <>
                               {" · "}
-                              <Tag tone="warning">{outdated} 个旧版</Tag>
+                              <Tag tone="warning">{t("ai.outdatedCount", { count: outdated })}</Tag>
                             </>
                           )}
                         </>
                       ) : (
-                        <span className="text-muted-foreground">未使用</span>
+                        <span className="text-muted-foreground">{t("ai.unused")}</span>
                       )}
                     </TableCell>
                     <TableCell className="px-3 py-3" onClick={(event) => event.stopPropagation()}>
