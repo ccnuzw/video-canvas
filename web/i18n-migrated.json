@@ -62,6 +62,8 @@
     "src/utils/drama/segments.ts",
     "src/utils/drama/episode-cards.ts",
     "src/utils/drama/assets.ts",
+    "src/components/drama/agent-model-picker.tsx",
+    "src/components/drama/video-model-menu.tsx",
     "src/utils/login",
     "src/utils/page-title.ts",
     "src/utils/requests/request.ts"

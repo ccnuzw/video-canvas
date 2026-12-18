@@ -158,7 +158,7 @@
     "rerunReverse": "只重跑跟拍改写",
     "actionTooShort": "动作写得太短，拆解没保存（主体 + 动作，写到发力过程）",
     "videoModel": "视频",
-    "videoModelTitle": "出片用的视频模型",
+    "videoModelTitle": "生成片段视频用的模型",
     "outputSpec": "出片规格",
     "aspectRatio": "画幅",
     "resolution": "分辨率",
@@ -427,7 +427,15 @@
     "assetAudio": "音频",
     "uncategorized": "未分类",
     "allEpisodes": "全集",
-    "episodeLabel": "第 {{parts}} 集"
+    "episodeLabel": "第 {{parts}} 集",
+    "agentModel": "Agent 模型",
+    "disabled": "已停用",
+    "noAgent": "暂无可用的 Agent 模型",
+    "notSelectable": "不可选",
+    "default": "默认",
+    "loadingModel": "加载模型…",
+    "noModel": "暂无可用的{{kind}}模型",
+    "video": "视频"
   },
   "modes": {
     "image": {

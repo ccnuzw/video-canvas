@@ -158,7 +158,7 @@
     "rerunReverse": "Rerun follow-up rewrite only",
     "actionTooShort": "The action is too short. Include the subject and the action in enough detail.",
     "videoModel": "Video",
-    "videoModelTitle": "Video model used for rendering",
+    "videoModelTitle": "Video model for generated segments",
     "outputSpec": "Output settings",
     "aspectRatio": "Aspect ratio",
     "resolution": "Resolution",
@@ -427,7 +427,15 @@
     "assetAudio": "Audio",
     "uncategorized": "Uncategorized",
     "allEpisodes": "All episodes",
-    "episodeLabel": "Episode {{parts}}"
+    "episodeLabel": "Episode {{parts}}",
+    "agentModel": "Agent model",
+    "disabled": "Disabled",
+    "noAgent": "No Agent model available",
+    "notSelectable": "Unavailable",
+    "default": "Default",
+    "loadingModel": "Loading model…",
+    "noModel": "No {{kind}} model available",
+    "video": "Video"
   },
   "modes": {
     "image": {
