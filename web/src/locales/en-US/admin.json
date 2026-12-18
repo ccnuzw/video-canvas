@@ -462,6 +462,10 @@
     "bonusCreditsInteger": "Bonus credits must be an integer",
     "bonusCreditsTooHigh": "Too many bonus credits",
     "badgeTooLong": "Badge cannot exceed {{max}} characters",
+    "timeoutRange": "Enter an integer number of minutes between {{min}} and {{max}}",
+    "secretSet": "Set · leave blank to keep it",
+    "secretUnset": "Not set",
+    "defaultValue": "Default {{value}}",
     "tabs": {
       "channels": "Payment channels",
       "products": "Credit products",

@@ -462,6 +462,10 @@
     "bonusCreditsInteger": "赠送积分必须是整数",
     "bonusCreditsTooHigh": "赠送积分太大",
     "badgeTooLong": "角标不能超过 {{max}} 个字",
+    "timeoutRange": "请填写 {{min}}–{{max}} 之间的整数分钟数",
+    "secretSet": "已设置 · 留空不修改",
+    "secretUnset": "未设置",
+    "defaultValue": "缺省 {{value}}",
     "tabs": {
       "channels": "支付渠道",
       "products": "充值商品",
