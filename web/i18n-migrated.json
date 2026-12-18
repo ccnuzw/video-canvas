@@ -31,6 +31,7 @@
     "src/utils/admin/payment/settings.ts",
     "src/utils/admin/payment/product.ts",
     "src/utils/admin/payment/channel-form.ts",
+    "src/utils/admin/storage-rules.ts",
     "src/utils/admin/payment/order.ts",
     "src/utils/drama/start-settings.ts",
     "src/utils/drama/options.ts",

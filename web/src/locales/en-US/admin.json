@@ -461,6 +461,26 @@
     "maxTags": "Up to {{max}} tags",
     "addTagPlaceholder": "Press Enter to add"
   },
+  "storageRules": {
+    "lockReason": "{{count}} assets use this storage. Changing it would make them inaccessible. Create a new storage instead.",
+    "alreadyDefault": "Already the default storage",
+    "notTestedYet": "No successful test yet. Test the connection first.",
+    "testFailed": "The latest test failed. It cannot be set as default.",
+    "builtinCannotDelete": "Built-in storage cannot be deleted",
+    "defaultCannotDelete": "The default storage cannot be deleted. Set another storage as default first.",
+    "assetCannotDelete": "Used by {{count}} assets and cannot be deleted",
+    "hours": "{{count}} hours",
+    "minutes": "{{count}} minutes",
+    "seconds": "{{count}} seconds",
+    "localAccess": "Serve directly from /files",
+    "publicCdn": "Public · CDN",
+    "privateSigned": "Private · signed {{ttl}}",
+    "localDisk": "Local disk",
+    "noTest": "No test needed",
+    "untested": "Not tested",
+    "healthy": "Healthy",
+    "failed": "Failed"
+  },
   "payment": {
     "management": "Payments",
     "wechat": "WeChat",

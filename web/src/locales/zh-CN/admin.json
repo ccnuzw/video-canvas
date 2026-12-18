@@ -461,6 +461,26 @@
     "maxTags": "最多 {{max}} 个标签",
     "addTagPlaceholder": "输入后回车添加"
   },
+  "storageRules": {
+    "lockReason": "已有 {{count}} 个素材引用，修改会导致它们无法访问；如需换桶请新建存储",
+    "alreadyDefault": "已是默认存储",
+    "notTestedYet": "还没有测试通过，请先测试连接",
+    "testFailed": "最近一次测试未通过，不能设为默认",
+    "builtinCannotDelete": "内置存储不可删除",
+    "defaultCannotDelete": "默认存储不可删除，请先把其他存储设为默认",
+    "assetCannotDelete": "被 {{count}} 个素材引用，不可删除",
+    "hours": "{{count}} 小时",
+    "minutes": "{{count}} 分钟",
+    "seconds": "{{count}} 秒",
+    "localAccess": "/files 直出",
+    "publicCdn": "公开 · CDN",
+    "privateSigned": "私有 · 签名 {{ttl}}",
+    "localDisk": "本地磁盘",
+    "noTest": "无需测试",
+    "untested": "未测试",
+    "healthy": "正常",
+    "failed": "失败"
+  },
   "payment": {
     "management": "支付管理",
     "wechat": "微信",
