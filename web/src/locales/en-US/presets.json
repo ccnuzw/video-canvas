@@ -12,6 +12,17 @@
     "kindRequired": "Confirm whether this is a script or novel",
     "styleRequired": "Choose a visual style",
     "modelBlocked": "The selected model cannot fit the source text. Choose another model.",
-    "sourceKindRequired": "Source type has not been confirmed"
+    "sourceKindRequired": "Source type has not been confirmed",
+    "pdfUnsupported": "PDF is not supported yet. Convert it to txt, md, or docx before uploading.",
+    "fileTypesOnly": "Only txt, md, and docx files are supported",
+    "textEmpty": "The content is empty. Paste the script or novel text first.",
+    "textTooLong": "The content exceeds 5 million characters. Shorten it and try again.",
+    "planning": "Planning",
+    "planningPaused": "Planning paused",
+    "analyzing": "Reading",
+    "outlined": "Outline ready",
+    "scripting": "Writing script",
+    "ready": "Script ready",
+    "failed": "Failed, retry available"
   }
 }

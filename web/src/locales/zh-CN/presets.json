@@ -12,6 +12,17 @@
     "kindRequired": "先确认是剧本还是小说",
     "styleRequired": "先选一个画风",
     "modelBlocked": "所选模型装不下原文，请换一个",
-    "sourceKindRequired": "原文类型未确认"
+    "sourceKindRequired": "原文类型未确认",
+    "pdfUnsupported": "PDF 暂不支持，请转成 txt / md / docx 后再上传",
+    "fileTypesOnly": "仅支持 txt / md / docx 文件",
+    "textEmpty": "内容为空，先粘贴剧本或小说正文",
+    "textTooLong": "内容超过 500 万字，请删减后再试",
+    "planning": "规划中",
+    "planningPaused": "规划已暂停",
+    "analyzing": "研读中",
+    "outlined": "大纲已出",
+    "scripting": "写剧本中",
+    "ready": "剧本已就绪",
+    "failed": "失败待重试"
   }
 }

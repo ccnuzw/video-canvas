@@ -54,7 +54,7 @@ import { UpgradeHistoryCard, UpgradeProgressCard, useUpgradeRun } from "./upgrad
 
 /**
  * 「系统设置 → 版本与升级」（设计稿 docs/design/自动更新设计 4.2、5.9 节）：
- * 当前版本、新版本与更新日志、升级（一键或手动）、数据库迁移、升级记录与备份。
+ * 当前版本、新版本与更新日志、升级（一键或手动）、{t("version.databaseMigrations")}、升级记录与备份。
  */
 export default function VersionSettingsPage() {
   const { t } = useTranslation("admin");
@@ -106,7 +106,7 @@ export default function VersionSettingsPage() {
     const fresh = await getUpgradeInfo().catch(() => info);
     if (fresh) setInfo(fresh);
     await confirm({
-      title: `升级到 v${target}`,
+      title: t("version.upgradeTo", { version: target }),
       confirmLabel: t("version.startUpgrade"),
       description: <>{t("version.upgradeDescription", { current })}</>,
       children: <ActiveTasksNotice count={fresh?.active_tasks ?? 0} />,
@@ -122,7 +122,7 @@ export default function VersionSettingsPage() {
     if (!info?.rollback_target) return;
     const target = info.rollback_target;
     await confirm({
-      title: `回退到 v${target}`,
+      title: t("version.rollbackTo", { version: target }),
       confirmLabel: t("version.startRollback"),
       destructive: true,
       description: t("version.rollbackDescription"),
@@ -130,7 +130,7 @@ export default function VersionSettingsPage() {
         info.current_migrations.length > 0 ? (
           <Notice tone="warning" title={t("version.migrationsNotReverted")}>
             <span className="font-mono">{info.current_migrations.join("、")}</span>
-            。若含删除或改名，v{target} 可能无法启动，需用备份恢复。
+            {t("version.migrationWarning", { version: target })}
           </Notice>
         ) : (
           <ActiveTasksNotice count={info.active_tasks} />
@@ -204,7 +204,7 @@ export default function VersionSettingsPage() {
                 <UpgradeHistoryCard
                   info={info}
                   current={current}
-                  rollbackBlock={busy ? "正在升级" : block}
+                  rollbackBlock={busy ? t("version.startUpgrade") : block}
                   onRollback={() => void rollback()}
                 />
               )}
@@ -221,10 +221,11 @@ export default function VersionSettingsPage() {
  * @param count 全站进行中的生成任务数
  */
 function ActiveTasksNotice({ count }: { count: number }) {
+  const { t } = useTranslation("admin");
   if (count <= 0) return null;
   return (
-    <Notice tone="warning" title={`${count} 个生成任务进行中`}>
-      将被中断，恢复后自动对账
+    <Notice tone="warning" title={t("version.activeTasks", { count })}>
+      {t("version.activeTasksInterrupted")}
     </Notice>
   );
 }
@@ -266,8 +267,10 @@ function VersionCard({
                   {version.version === "dev" ? "dev" : `v${version.version}`}
                 </div>
                 <div className="text-muted-foreground mt-1 font-mono text-xs break-all">
-                  {version.git_commit.slice(0, 7)} · 构建于 {formatDateTime(version.build_time)}
-                  {version.latest_migration && ` · 数据库已迁移到 ${version.latest_migration}`}
+                  {version.git_commit.slice(0, 7)}{" "}
+                  {t("version.buildSeparator", { time: formatDateTime(version.build_time) })}
+                  {version.latest_migration &&
+                    ` ${t("version.databaseMigratedTo", { version: version.latest_migration })}`}
                 </div>
               </>
             ) : (
@@ -285,7 +288,7 @@ function VersionCard({
                   title={block ?? undefined}
                   onClick={onUpgrade}
                 >
-                  升级到 v{check.latest}
+                  {t("version.upgradeTo", { version: check.latest })}
                 </Button>
                 {block && <span className="text-muted-foreground">{block}</span>}
               </>
@@ -298,7 +301,7 @@ function VersionCard({
         {check?.warning && (
           <Notice tone="warning" title={t("version.checkFailed")}>
             {check.warning}
-            {check.latest ? "（显示上次结果）" : ""}
+            {check.latest ? t("version.showPreviousResult") : ""}
           </Notice>
         )}
       </CardContent>
@@ -318,14 +321,16 @@ function CheckState({ check }: { check: UpdateCheck | null }) {
       <>
         <Tag>{t("version.checkDisabled")}</Tag>
         <span className="text-muted-foreground">
-          配置项 <span className="font-mono">update.check_enabled</span>
+          {t("version.configItem")} <span className="font-mono">update.check_enabled</span>
         </span>
       </>
     );
   }
   if (check.dev_build) return <Tag>{t("version.devBuild")}</Tag>;
   if (!check.latest) return <Tag>{t("version.unavailable")}</Tag>;
-  const checked = check.checked_at ? `上次检查 ${formatRelative(check.checked_at)}` : "";
+  const checked = check.checked_at
+    ? t("version.lastChecked", { time: formatRelative(check.checked_at) })
+    : "";
   if (!check.has_update) {
     return (
       <>
@@ -337,10 +342,12 @@ function CheckState({ check }: { check: UpdateCheck | null }) {
   return (
     <>
       <Tag tone="gold" mono>
-        v{check.latest} 可升级
+        v{check.latest} {t("version.availableUpgrade")}
       </Tag>
       {check.published_at && (
-        <span className="text-muted-foreground">发布于 {formatDateTime(check.published_at)}</span>
+        <span className="text-muted-foreground">
+          {t("version.publishedAt", { time: formatDateTime(check.published_at) })}
+        </span>
       )}
       {checked && <span className="text-muted-foreground">{checked}</span>}
     </>
@@ -352,12 +359,13 @@ function CheckState({ check }: { check: UpdateCheck | null }) {
  * @param check 有新版本的检查结果
  */
 function ChangelogCard({ check }: { check: UpdateCheck }) {
+  const { t } = useTranslation("admin");
   const [open, setOpen] = useState(false);
   return (
     <Card className={GLASS_PANEL}>
       <CardHeader>
         <CardTitle>
-          更新日志 <span className="font-mono">v{check.latest}</span>
+          {t("version.changelog")} <span className="font-mono">v{check.latest}</span>
         </CardTitle>
         {check.release_url && (
           <CardAction>
@@ -367,7 +375,7 @@ function ChangelogCard({ check }: { check: UpdateCheck }) {
               rel="noreferrer noopener"
               className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
             >
-              在 GitHub 查看 <ExternalLink className="size-3" />
+              {t("version.viewOnGithub")} <ExternalLink className="size-3" />
             </a>
           </CardAction>
         )}
@@ -387,7 +395,7 @@ function ChangelogCard({ check }: { check: UpdateCheck }) {
               {check.release_notes}
             </ReactMarkdown>
           ) : (
-            <p className="text-muted-foreground">暂无更新日志</p>
+            <p className="text-muted-foreground">{t("version.noChangelog")}</p>
           )}
         </motion.div>
         <Button
@@ -396,7 +404,7 @@ function ChangelogCard({ check }: { check: UpdateCheck }) {
           className="text-muted-foreground mt-1 -ml-2"
           onClick={() => setOpen((v) => !v)}
         >
-          {open ? "收起" : "展开全部"}
+          {open ? t("version.collapse") : t("version.expandAll")}
         </Button>
       </CardContent>
     </Card>
@@ -426,7 +434,7 @@ function ManualStepsCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Notice tone="warning" title={t("version.backupFirst")}>
-          迁移不可回滚，出问题需用备份恢复
+          {t("version.backupMigrationWarning")}
         </Notice>
         <ol className="flex flex-col gap-3">
           {manualUpgradeCommands(current, target).map((step, i) => (
@@ -445,19 +453,20 @@ function ManualStepsCard({
           ))}
         </ol>
         {usesLatest ? (
-          <Notice tone="warning" title="无法一键升级">
-            <span className="font-mono">IMAGE_TAG=latest</span> 无法回退，改成具体版本号后可用。
+          <Notice tone="warning" title={t("version.cannotOneClick")}>
+            <span className="font-mono">IMAGE_TAG=latest</span> {t("version.rollbackUnavailable")}
           </Notice>
         ) : (
-          <Notice tone="gold" title="启用一键升级">
-            .env 加 <span className="font-mono">UPDATER_TOKEN=随机字符串</span>，依次执行{" "}
-            <span className="font-mono">docker compose up -d</span> 和{" "}
+          <Notice tone="gold" title={t("version.enableOneClick")}>
+            {t("version.envAdd")} <span className="font-mono">{t("version.updaterToken")}</span>
+            {t("version.runCommands")}
+            <span className="font-mono">docker compose up -d</span> {t("version.and")}{" "}
             <span className="font-mono">docker compose --profile updater up -d</span>
-            。updater 等同 root 权限。
+            {t("version.updaterRoot")}
           </Notice>
         )}
         <p className="text-muted-foreground text-xs">
-          或执行 <span className="font-mono">./update.sh --tag {target}</span>
+          {t("version.orRun")} <span className="font-mono">./update.sh --tag {target}</span>
         </p>
       </CardContent>
     </Card>
@@ -473,10 +482,11 @@ function migrationTag(f: MigrationFile) {
 }
 
 /**
- * 数据库迁移：一行摘要 + 可展开的明细；有异常（被改过、库比程序新）时默认展开
+ * {t("version.databaseMigrations")}：一行摘要 + 可展开的明细；有异常（被改过、{t("version.databaseNewer")}）时默认展开
  * @param files 迁移文件状态；加载中为 null
  */
 function MigrationsCard({ files }: { files: MigrationFile[] | null }) {
+  const { t } = useTranslation("admin");
   const abnormal = !!files?.some((f) => f.modified || f.unknown);
   const [open, setOpen] = useState(false);
   const shown = open || abnormal;
@@ -486,9 +496,9 @@ function MigrationsCard({ files }: { files: MigrationFile[] | null }) {
     <Card className={GLASS_PANEL}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          数据库迁移
-          {files?.some((f) => f.unknown) && <Tag tone="warning">库比程序新</Tag>}
-          {files?.some((f) => f.modified) && <Tag tone="danger">文件被改过</Tag>}
+          {t("version.databaseMigrations")}
+          {files?.some((f) => f.unknown) && <Tag tone="warning">{t("version.databaseNewer")}</Tag>}
+          {files?.some((f) => f.modified) && <Tag tone="danger">{t("version.fileModified")}</Tag>}
         </CardTitle>
         {files && files.length > 0 && !abnormal && (
           <CardAction>
@@ -498,7 +508,7 @@ function MigrationsCard({ files }: { files: MigrationFile[] | null }) {
               className="text-muted-foreground"
               onClick={() => setOpen((v) => !v)}
             >
-              {open ? "收起明细" : "展开明细"}
+              {open ? t("version.collapseDetails") : t("version.expandDetails")}
             </Button>
           </CardAction>
         )}
@@ -510,11 +520,12 @@ function MigrationsCard({ files }: { files: MigrationFile[] | null }) {
           <p className="text-muted-foreground">
             {applied.length > 0 ? (
               <>
-                已执行到 <span className="font-mono">{applied[applied.length - 1].filename}</span>{" "}
-                ·{" "}
+                {t("version.appliedLabel")}{" "}
+                <span className="font-mono">{applied[applied.length - 1].filename}</span> ·{" "}
               </>
             ) : null}
-            共 {files.length} 个{pending > 0 ? `，${pending} 个待执行` : ""}
+            {t("version.migrationCount", { count: files.length })}
+            {pending > 0 ? `t("version.pendingCount", { count: pending })` : ""}
           </p>
         )}
         {files && shown && (
@@ -522,10 +533,10 @@ function MigrationsCard({ files }: { files: MigrationFile[] | null }) {
             <table className="w-full text-xs">
               <thead className="text-muted-foreground">
                 <tr className="border-b">
-                  <th className="py-2 text-left font-medium">文件</th>
-                  <th className="py-2 text-left font-medium">状态</th>
-                  <th className="py-2 text-left font-medium">执行时间</th>
-                  <th className="py-2 text-left font-medium">执行版本</th>
+                  <th className="py-2 text-left font-medium">{t("version.file")}</th>
+                  <th className="py-2 text-left font-medium">{t("version.status")}</th>
+                  <th className="py-2 text-left font-medium">{t("version.executedAt")}</th>
+                  <th className="py-2 text-left font-medium">{t("version.executedVersion")}</th>
                 </tr>
               </thead>
               <tbody>
