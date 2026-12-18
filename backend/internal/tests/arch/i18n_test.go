@@ -39,6 +39,8 @@ var i18nMigrated = []string{
 	"service/user.go",
 	"service/user_register.go",
 	"service/drama_segment_edit.go",
+	"service/generation_task_helpers.go",
+	"service/generation_task_query.go",
 	"service/pricing_settings.go",
 }
 

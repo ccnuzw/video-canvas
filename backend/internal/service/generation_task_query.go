@@ -90,7 +90,7 @@ func (s *GenerationTaskService) List(ctx context.Context, userID uint64, req *mo
 		}
 	}
 	if modes != 1 {
-		return nil, errcode.ErrInvalidParams.WithMsg("ids、status=active、node_id + canvas_project_id 必须且只能传一种")
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.query.mode", "ids、status=active、node_id + canvas_project_id 必须且只能传一种", nil)
 	}
 
 	var (
@@ -108,7 +108,7 @@ func (s *GenerationTaskService) List(ctx context.Context, userID uint64, req *mo
 		// 4. ids：逐个解析，非法 / 超过 100 个返回 400；查询带 user_id，别人的任务查不到，直接不出现在结果里
 		ids, perr := parseTaskIDs(req.IDs)
 		if perr != nil {
-			return nil, errcode.ErrInvalidParams.WithMsg(perr.Error())
+			return nil, perr
 		}
 		tasks, err = s.repo.ListByIDs(ctx, userID, ids)
 	}
@@ -129,11 +129,11 @@ func (s *GenerationTaskService) List(ctx context.Context, userID uint64, req *mo
 func (s *GenerationTaskService) listByNode(ctx context.Context, userID uint64, req *model.ListGenerationTaskReq) ([]model.GenerationTaskView, error) {
 	// 1. 两个参数必须同时传
 	if req.NodeID == "" || req.CanvasProjectID == "" {
-		return nil, errcode.ErrInvalidParams.WithMsg("node_id 与 canvas_project_id 必须同时传")
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.query.nodePair", "node_id 与 canvas_project_id 必须同时传", nil)
 	}
 	canvasID, ok := parseIDPart(strings.TrimSpace(req.CanvasProjectID))
 	if !ok {
-		return nil, errcode.ErrInvalidParams.WithMsg("canvas_project_id 格式错误")
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.query.canvasIdFormat", "canvas_project_id 格式错误", nil)
 	}
 
 	// 2. 查询带 user_id：别人的画布查不到任务，结果为空，不暴露画布是否存在；

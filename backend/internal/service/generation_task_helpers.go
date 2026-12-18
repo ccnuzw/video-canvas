@@ -3,8 +3,6 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -12,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	"video-canvas/internal/model"
+	"video-canvas/internal/pkg/errcode"
 	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/pkg/idcodec"
 	"video-canvas/internal/pkg/logger"
@@ -82,14 +81,14 @@ func taskDeadline(snap *provider.Snapshot) time.Duration {
 func parseTaskIDs(raw string) ([]uint64, error) {
 	parts := strings.Split(raw, ",")
 	if len(parts) > maxReconcileIDs {
-		return nil, fmt.Errorf("ids 最多 %d 个", maxReconcileIDs)
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.query.idLimit", "ids 最多 {{max}} 个", map[string]any{"max": maxReconcileIDs})
 	}
 	seen := make(map[uint64]struct{}, len(parts))
 	ids := make([]uint64, 0, len(parts))
 	for _, part := range parts {
 		id, ok := parseIDPart(strings.TrimSpace(part))
 		if !ok {
-			return nil, errors.New("ids 格式错误，应为逗号分隔的任务 id")
+			return nil, errcode.ErrInvalidParams.WithText("errors.task.query.idsFormat", "ids 格式错误，应为逗号分隔的任务 id", nil)
 		}
 		if _, ok := seen[id]; ok {
 			continue
