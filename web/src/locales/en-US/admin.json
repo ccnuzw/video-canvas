@@ -296,7 +296,11 @@
     "confirmChange": "Confirm change",
     "userCreditsPrice": "User credit pricing",
     "billingMethod": "Billing method",
-    "billing": { "per_call": "Per call", "per_second": "Per second", "token": "Token" },
+    "billing": {
+      "per_call": "Per call",
+      "per_second": "Per second",
+      "token": "Token"
+    },
     "scope": "Scope",
     "uniformPrice": "Uniform price",
     "tieredPrice": "Tiered pricing",
@@ -320,7 +324,11 @@
     "unit": "Unit",
     "shortest": "Shortest {{value}}",
     "longest": "Longest {{value}}",
-    "paramType": { "enum": "Enum", "number": "Number", "boolean": "Toggle" },
+    "paramType": {
+      "enum": "Enum",
+      "number": "Number",
+      "boolean": "Toggle"
+    },
     "splitTasks": "Split into N tasks",
     "priceDimension": "Pricing dimension",
     "openToUsers": "Open to users",
@@ -359,5 +367,13 @@
     "loadingChannelStats": "Loading channel statistics…",
     "channelStatsFailed": "Could not load channel statistics.",
     "noFilingRecords": "No filing records yet."
+  },
+  "payment": {
+    "management": "Payments",
+    "tabs": {
+      "channels": "Payment channels",
+      "products": "Credit products",
+      "orders": "Payment orders"
+    }
   }
 }

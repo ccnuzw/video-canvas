@@ -296,7 +296,11 @@
     "confirmChange": "确认修改",
     "userCreditsPrice": "用户积分价格",
     "billingMethod": "计费方式",
-    "billing": { "per_call": "按次", "per_second": "按秒", "token": "Token" },
+    "billing": {
+      "per_call": "按次",
+      "per_second": "按秒",
+      "token": "Token"
+    },
     "scope": "适用范围",
     "uniformPrice": "统一价格",
     "tieredPrice": "按规格定价",
@@ -320,7 +324,11 @@
     "unit": "单位",
     "shortest": "最短 {{value}}",
     "longest": "最长 {{value}}",
-    "paramType": { "enum": "枚举", "number": "数字", "boolean": "开关" },
+    "paramType": {
+      "enum": "枚举",
+      "number": "数字",
+      "boolean": "开关"
+    },
     "splitTasks": "拆成 N 个任务",
     "priceDimension": "规格价格维度",
     "openToUsers": "开放给用户",
@@ -359,5 +367,13 @@
     "loadingChannelStats": "正在加载渠道统计…",
     "channelStatsFailed": "渠道统计加载失败。",
     "noFilingRecords": "暂无渠道备案记录。"
+  },
+  "payment": {
+    "management": "支付管理",
+    "tabs": {
+      "channels": "支付渠道",
+      "products": "充值商品",
+      "orders": "支付订单"
+    }
   }
 }
