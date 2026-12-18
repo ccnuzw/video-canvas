@@ -39,6 +39,7 @@
     "src/utils/admin/user-rules.ts",
     "src/pages/admin/settings/register-settings.tsx",
     "src/pages/admin/settings/announcements",
+    "src/pages/admin/settings/showcase",
     "src/pages/admin/settings/settings-state.tsx",
     "src/pages/admin/settings/version-settings.tsx",
     "src/pages/admin/settings/email-settings.tsx",
@@ -67,8 +68,19 @@
     "src/pages/drama/workspace/stage-tabs.tsx",
     "src/pages/drama/workspace/script-canvas.tsx",
     "src/pages/drama/workspace/side-panel.tsx",
+    "src/pages/drama/workspace/script-area.tsx",
+    "src/pages/drama/workspace/studio-area.tsx",
     "src/utils/login",
     "src/utils/page-title.ts",
-    "src/utils/requests/request.ts"
+    "src/utils/requests/request.ts",
+    "src/pages/admin/agent-runs",
+    "src/utils/admin/agent-run.ts",
+    "src/utils/admin/agent-run-detail.ts",
+    "src/pages/drama/studio/editor.tsx",
+    "src/pages/drama/studio/preview.tsx",
+    "src/pages/drama/studio/view-toggle.tsx",
+    "src/pages/drama/studio/take-carousel.tsx",
+    "src/pages/drama/studio/library.tsx",
+    "src/pages/drama/studio/clip-bar.tsx"
   ]
 }

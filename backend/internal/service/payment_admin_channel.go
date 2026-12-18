@@ -14,6 +14,7 @@ import (
 	"video-canvas/internal/model"
 	"video-canvas/internal/payment"
 	"video-canvas/internal/pkg/errcode"
+	"video-canvas/internal/pkg/i18n"
 	"video-canvas/internal/repository"
 )
 
@@ -72,7 +73,7 @@ func (s *PaymentAdminService) channelView(ctx context.Context, cs *channelState,
 	caps := p.Capabilities()
 	row := cs.rows[key]
 	v := &model.PaymentChannelView{
-		Provider: key, Name: model.PaymentProviderNames[key], Methods: caps.Methods, Checkout: caps.Checkout,
+		Provider: key, Name: paymentProviderLabel(ctx, key), Methods: caps.Methods, Checkout: caps.Checkout,
 		CanQuery: caps.CanQuery, CanCloseUpstream: caps.CanCloseUpstream, TimeoutMinutes: defaultChannelTimeout, Serving: []string{},
 	}
 	var cfg map[string]string
@@ -84,7 +85,7 @@ func (s *PaymentAdminService) channelView(ctx context.Context, cs *channelState,
 		_ = json.Unmarshal(row.SecretSet, &set)
 	}
 	for _, f := range p.Fields() {
-		fv := model.PaymentFieldView{Key: f.Key, Label: f.Label, Secret: f.Secret, Identity: f.Identity, Optional: f.Optional, Default: f.Default, Placeholder: f.Placeholder}
+		fv := model.PaymentFieldView{Key: f.Key, Label: paymentFieldLabel(ctx, key, f.Key, "label", f.Label), Secret: f.Secret, Identity: f.Identity, Optional: f.Optional, Default: f.Default, Placeholder: paymentFieldLabel(ctx, key, f.Key, "placeholder", f.Placeholder)}
 		if f.Secret {
 			fv.SecretSet = set[f.Key]
 		} else {
@@ -393,3 +394,16 @@ func (s *PaymentAdminService) DisableChannel(ctx context.Context, actorID uint64
 
 // sortedKeys 返回 map 的键，升序；审计和写密钥都要稳定的顺序。
 func sortedKeys[V any](m map[string]V) []string { return slices.Sorted(maps.Keys(m)) }
+
+// paymentFieldLabel 本地化内置渠道字段的说明；未知字段和空说明按原值返回。
+func paymentFieldLabel(ctx context.Context, provider, field, kind, fallback string) string {
+	if fallback == "" {
+		return ""
+	}
+	locale := i18n.FromContext(ctx)
+	key := "payment.fields." + provider + "." + field + "." + kind
+	if !i18n.Has(locale, key) {
+		return fallback
+	}
+	return i18n.T(locale, key, fallback, nil)
+}

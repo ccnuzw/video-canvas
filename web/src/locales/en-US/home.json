@@ -188,7 +188,7 @@
     "expired": "Expired",
     "scripting": "Writing scripts",
     "rendering": "Rendering",
-    "scriptFailed": "Script generation failed",
+    "scriptFailed": "Script writing failed",
     "doneOutputs": "{{count}} finished videos",
     "pendingScripts": "{{count}} scripts to render",
     "queued": "Queued",
@@ -439,7 +439,14 @@
     "default": "Default",
     "loadingModel": "Loading model…",
     "noModel": "No {{kind}} model available",
-    "video": "Video"
+    "video": "Video",
+    "episodeConflict": "Episode {{number}} changed elsewhere. The latest content was loaded and your changes were not saved.",
+    "saveFailed": "Couldn't save. Try again later.",
+    "noScenes": "This episode has no scenes yet",
+    "scriptsMissing": "{{count}} episodes have no script",
+    "breakdownNext": "Scripts are ready. Next, break down characters and scenes.",
+    "generateEpisodes": "Generate episode scripts",
+    "assetBreakdown": "Asset breakdown"
   },
   "modes": {
     "image": {

@@ -379,7 +379,7 @@ func (s *GenerationTaskService) cancel(ctx context.Context, userID, id uint64, f
 	charged := false
 	if !force {
 		if t.Status == model.TaskFinalizing {
-			return nil, errcode.ErrTaskNotCancelable.WithMsg(taskMsgCancelFinalizing)
+			return nil, errcode.ErrTaskNotCancelable.WithText("errors.task.cancelFinalizing", taskMsgCancelFinalizing, nil)
 		}
 		charged = t.Status != model.TaskPending || t.SubmittedAt != nil
 		from = []string{model.TaskPending}

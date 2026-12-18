@@ -745,6 +745,21 @@ func TestGenerationTaskHandler_List(t *testing.T) {
 	})
 }
 
+func TestGenerationTaskHandler_CancelFinalizingLocale(t *testing.T) {
+	env := newGenTaskEnv(t)
+	task := env.repo.add(model.GenerationTask{UserID: 1, Status: model.TaskFinalizing, Credits: 10})
+	path := "/api/v1/generation-tasks/" + genTaskItoa(task.ID) + "/cancel"
+	for _, tc := range []struct{ locale, message string }{
+		{"zh-CN", "结果已生成，正在保存，无法取消"},
+		{"en-US", "The result has been generated and is being saved. It cannot be canceled."},
+	} {
+		status, resp := env.call(t, http.MethodPost, path, "", map[string]string{"Accept-Language": tc.locale})
+		if status != http.StatusConflict || genTaskRespCode(resp) != errcode.ErrTaskNotCancelable.Code || resp["msg"] != tc.message {
+			t.Errorf("%s: %d %v", tc.locale, status, resp)
+		}
+	}
+}
+
 func TestGenerationTaskHandler_Cancel(t *testing.T) {
 	submittedAt := time.Date(2026, 10, 17, 10, 0, 0, 0, time.UTC)
 	tests := []struct {

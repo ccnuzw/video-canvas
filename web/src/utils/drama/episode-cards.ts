@@ -57,7 +57,7 @@ export function episodeCardView(
         badge: { tone: "running", text: i18n.t("home:marketingPage.generatingScript") },
         action: {
           kind: "generating",
-          label: i18n.t("home:marketingPage.generatingScript"),
+          label: i18n.t("presets:studioArea.generating"),
           showCredits: false,
           disabledReason: i18n.t("home:marketingPage.storyboardGenerating"),
         },
@@ -79,7 +79,7 @@ export function episodeCardView(
   const failed = episode.storyboardStatus === "failed";
   return {
     badge: failed
-      ? { tone: "destructive", text: i18n.t("home:marketingPage.scriptFailed") }
+      ? { tone: "destructive", text: i18n.t("presets:studioArea.scriptGenerationFailed") }
       : { tone: "muted", text: i18n.t("home:marketingPage.pendingScript") },
     action: {
       kind: "storyboard",

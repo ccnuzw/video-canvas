@@ -28,7 +28,7 @@ func (s *PaymentAdminService) ListOrders(ctx context.Context, req *model.ListPay
 	}
 	out := make([]model.AdminPaymentOrderView, len(rows))
 	for i := range rows {
-		out[i] = adminOrderView(&rows[i])
+		out[i] = adminOrderView(ctx, &rows[i])
 	}
 	return out, total, q, nil
 }
@@ -49,7 +49,7 @@ func (s *PaymentAdminService) GetOrder(ctx context.Context, orderNo string) (*mo
 	if notes == nil {
 		notes = []model.PaymentNotification{}
 	}
-	return &model.AdminPaymentOrderDetail{AdminPaymentOrderView: adminOrderView(row), Notifications: notes}, nil
+	return &model.AdminPaymentOrderDetail{AdminPaymentOrderView: adminOrderView(ctx, row), Notifications: notes}, nil
 }
 
 // parseRFC3339 解析可选的 RFC3339 时间，空串返回 nil。
@@ -68,14 +68,14 @@ func parseRFC3339(raw string, from bool) (*time.Time, error) {
 }
 
 // adminOrderView 把订单行转成后台视图；商品名取自下单时的快照，而不是商品当前的名字。
-func adminOrderView(r *model.AdminPaymentOrderRow) model.AdminPaymentOrderView {
+func adminOrderView(ctx context.Context, r *model.AdminPaymentOrderRow) model.AdminPaymentOrderView {
 	var snap struct {
 		Name string `json:"name"`
 	}
 	_ = json.Unmarshal(r.ProductSnapshot, &snap) // 快照损坏时商品名留空，不影响其它信息展示
 	return model.AdminPaymentOrderView{
 		OrderNo: r.OrderNo, UserID: r.UserID, Username: r.Username, ProductName: snap.Name, AmountFen: r.AmountFen, Credits: r.Credits,
-		Method: r.Method, Provider: r.Provider, ProviderName: model.PaymentProviderNames[r.Provider], Status: r.Status,
+		Method: r.Method, Provider: r.Provider, ProviderName: paymentProviderLabel(ctx, r.Provider), Status: r.Status,
 		ProviderTradeNo: r.ProviderTradeNo, PaidAmountFen: r.PaidAmountFen, LatePaid: r.LatePaid, CloseReason: r.CloseReason,
 		AbnormalReason: r.AbnormalReason, FailReason: r.FailReason, ChannelVersion: r.ChannelVersion, ExpiresAt: r.ExpiresAt,
 		PaidAt: r.PaidAt, CreditedAt: r.CreditedAt, ClosedAt: r.ClosedAt, CreatedAt: r.CreatedAt,

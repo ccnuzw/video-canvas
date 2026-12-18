@@ -36,10 +36,10 @@ func (s *GenerationTaskService) Create(ctx context.Context, userID uint64, idemp
 		nodes = []string{req.NodeID}
 	}
 	if len(idempotencyKey) > maxIdempotencyKeyLen-len("#9") {
-		return nil, errcode.ErrInvalidParams.WithMsg("Idempotency-Key 过长")
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.idempotencyLength", "Idempotency-Key 过长", nil)
 	}
 	if req.Collaboration != nil && (req.CanvasID == 0 || !sameCollaborationGenerationNode(nodes) || idempotencyKey == "") {
-		return nil, errcode.ErrInvalidParams.WithMsg("协作生成需要一个已保存的画布节点和请求编号")
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.collabNode", "协作生成需要一个已保存的画布节点和请求编号", nil)
 	}
 	idempotencyKey, err := automationGenerationKey(ctx, userID, req, idempotencyKey)
 	if err != nil {
@@ -89,7 +89,7 @@ func (s *GenerationTaskService) Create(ctx context.Context, userID uint64, idemp
 	caps := snap.Model.Capabilities
 	n := modelcfg.FanoutCount(caps, input)
 	if n != len(nodes) {
-		return nil, errcode.ErrInvalidParams.WithMsg(fmt.Sprintf("node_ids 的数量（%d）必须等于生成数量（%d）", len(nodes), n))
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.nodeCount", "node_ids 的数量（{{actual}}）必须等于生成数量（{{expected}}）", map[string]any{"actual": len(nodes), "expected": n})
 	}
 	one := max(modelcfg.Quote(snap.Model.Pricing, caps, modelcfg.SpecFromInput(input, caps.System)), 0)
 	if binding := req.Collaboration; binding != nil && binding.MaxCredits != nil {
@@ -125,7 +125,7 @@ func automationGenerationKey(ctx context.Context, user uint64, req *model.Create
 		return "", errcode.ErrForbidden
 	}
 	if req.Collaboration.Budget != nil {
-		return "", errcode.ErrInvalidParams.WithMsg("自动化任务使用凭据的固定预算")
+		return "", errcode.ErrInvalidParams.WithText("errors.task.fixedBudget", "自动化任务使用凭据的固定预算", nil)
 	}
 	digest := sha256.Sum256([]byte(idempotencyKey))
 	return fmt.Sprintf("%s%d:%x", model.CanvasAutomationBudgetPrefix, key.ID, digest), nil
@@ -159,7 +159,7 @@ func collaborationGenerationRequestHash(req *model.CreateGenerationTaskReq) (str
 // matchCollaborationGenerationRequest 拒绝跨画布、跨版本或使用不同输入的幂等键重用。
 func matchCollaborationGenerationRequest(task *model.GenerationTask, hash string) error {
 	if task != nil && task.CollaborationRequestHash != hash {
-		return errcode.ErrCanvasConflict.WithMsg("生成请求编号已用于不同的生成内容")
+		return errcode.ErrCanvasConflict.WithText("errors.task.requestConflict", "生成请求编号已用于不同的生成内容", nil)
 	}
 	return nil
 }
@@ -315,7 +315,7 @@ func (s *GenerationTaskService) SubmitTest(ctx context.Context, userID uint64, s
 	}
 	// 1. 快照必须有效
 	if snap == nil {
-		return nil, errcode.ErrInvalidParams.WithMsg("缺少试跑配置")
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.testConfig", "缺少试跑配置", nil)
 	}
 
 	// 2. 与正式提交同样的输入校验与素材归属校验（素材必须属于发起试跑的管理员）
@@ -380,7 +380,7 @@ func (s *GenerationTaskService) FindAgentTask(ctx context.Context, run *model.Ag
 		return nil, err
 	}
 	if task.AgentRunID != run.ID || task.CollaborationEpoch != run.CollaborationEpoch || task.CanvasProjectID == nil || *task.CanvasProjectID != run.CanvasID {
-		return nil, errcode.ErrInvalidParams.WithMsg("任务编号不属于本次小镜运行")
+		return nil, errcode.ErrInvalidParams.WithText("errors.task.runMismatch", "任务编号不属于本次小镜运行", nil)
 	}
 	return localizedTaskView(ctx, task), nil
 }
@@ -396,7 +396,7 @@ func (s *GenerationTaskService) snapshotFor(ctx context.Context, req *model.Crea
 		return nil, err
 	}
 	if snap.Model.Kind != req.Kind {
-		return nil, errcode.ErrTaskInput.WithMsg(taskUserVisibleErrPrefix + "模型的生成种类与请求不一致")
+		return nil, errcode.ErrTaskInput.WithText("errors.task.kindMismatch", "生成参数不合法：模型的生成种类与请求不一致", nil)
 	}
 	return snap, nil
 }
@@ -512,10 +512,10 @@ func (s *GenerationTaskService) insertAndFreeze(ctx context.Context, task *model
 		return s.repo.FindByIdempotencyKey(ctx, userID, key)
 	}
 	if errors.Is(err, repository.ErrCanvasCollaborationActive) {
-		return nil, errcode.ErrCanvasCollaborationActive.WithMsg("协作画布需要通过协作生成入口提交任务")
+		return nil, errcode.ErrCanvasCollaborationActive.WithText("errors.task.collabEntry", "协作画布需要通过协作生成入口提交任务", nil)
 	}
 	if errors.Is(err, repository.ErrCanvasCollaborationInput) {
-		return nil, errcode.ErrCanvasConflict.WithMsg(err.Error())
+		return nil, errcode.ErrCanvasConflict.WithText("errors.task.collabInputChanged", repository.ErrCanvasCollaborationInput.Error(), nil)
 	}
 	if errors.Is(err, repository.ErrCanvasGenerationBudget) || errors.Is(err, repository.ErrCanvasCollaborationOpID) || errors.Is(err, repository.ErrCanvasCollaborationInvalidBatch) {
 		return nil, collaborationError(err)
