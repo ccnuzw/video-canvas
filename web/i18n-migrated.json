@@ -20,6 +20,7 @@
     "src/pages/home/index.tsx",
     "src/pages/admin/shared.tsx",
     "src/pages/admin/settings/register-settings.tsx",
+    "src/pages/admin/settings/settings-state.tsx",
     "src/pages/admin/settings/email-settings.tsx",
     "src/pages/login",
     "src/utils/auth",
