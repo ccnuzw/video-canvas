@@ -20,7 +20,7 @@ func Admin(schema []byte) string {
 func AdminLocale(schema []byte, locale string) string {
 	prompt := strings.ReplaceAll(admin, "{{max_prepare_requests}}", strconv.Itoa(pluginproto.MaxPrepareRequests))
 	if locale == "en-US" {
-		prompt += "\n## Response language\nRespond in English. Keep administrator-provided content and upstream text unchanged.\n"
+		prompt = strings.Replace(prompt, "回复用中文，简洁；", "Reply concisely in English. Keep administrator-provided content and upstream text unchanged. ", 1)
 	}
 	return prompt + "\n<模型字段 Schema>\n" + string(schema) + "\n</模型字段 Schema>\n"
 }

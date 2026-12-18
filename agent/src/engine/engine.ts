@@ -807,6 +807,7 @@ export class AgentEngine {
         userId: req.userId,
         status: "queued",
         mode,
+        locale: req.locale,
         budgetCredits: req.budgetCredits ?? 0,
         collaborationEpoch: req.collaborationEpoch,
         maxSteps,
@@ -844,7 +845,6 @@ export class AgentEngine {
       prepare: {
         message,
         max_steps: maxSteps,
-        locale: req.locale,
         ...(mode === "admin" && { page_context: req.pageContext }),
       },
       recordHarness: true,
@@ -998,7 +998,7 @@ export class AgentEngine {
     sess: Session,
     o: {
       selection: string[];
-      prepare: { message?: string; max_steps?: number; locale?: "zh-CN" | "en-US" };
+      prepare: { message?: string; max_steps?: number };
       /** 第一段才记版本；之后沿用，运行中途发版也不会让同一次运行有两个版本 */
       recordHarness?: boolean;
       /** 新发起的运行：还没有任何事件，不用去找没读到的插话 */
@@ -1044,6 +1044,7 @@ export class AgentEngine {
       session_id: sess.id,
       canvas_id: sess.canvasId,
       mode: run.mode,
+      ...(run.locale && { locale: run.locale }),
       model_key: sess.modelKey,
       selection,
       ...(run.budgetCredits ? { budget_credits: run.budgetCredits } : {}),

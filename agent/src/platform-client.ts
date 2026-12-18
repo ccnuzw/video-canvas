@@ -22,6 +22,7 @@ export interface RunContext {
   canvas_id: string;
   /** 任务模式，空按全能创作 */
   mode?: string;
+  locale?: "zh-CN" | "en-US";
   /** 本次运行的 Agent 模型 */
   model_key?: string;
   /** 用户选中的节点 */
@@ -286,7 +287,10 @@ export function createPlatform({ baseUrl, serviceToken, fetchImpl = fetch }: Pla
       );
     }
     const headers: Record<string, string> = { "X-Agent-Service-Token": serviceToken };
-    if (rc) headers["X-Agent-Context"] = encodeRunContext(rc);
+    if (rc) {
+      headers["X-Agent-Context"] = encodeRunContext(rc);
+      headers["Accept-Language"] = rc.locale ?? "zh-CN";
+    }
     if (extra.idemKey) headers["X-Idempotency-Key"] = extra.idemKey;
     if (body !== undefined) headers["content-type"] = "application/json";
     let res: Response;
@@ -411,7 +415,6 @@ export function createPlatform({ baseUrl, serviceToken, fetchImpl = fetch }: Pla
         message?: string;
         max_steps?: number;
         page_context?: unknown;
-        locale?: "zh-CN" | "en-US";
       } = {},
       signal?: AbortSignal,
     ) => call<RunSetup>("POST", "/runs/prepare", rc, req, { signal }),
