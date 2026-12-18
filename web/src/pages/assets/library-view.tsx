@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import { useDropzone, type FileRejection } from "react-dropzone";
 import { ChevronRight, Upload } from "lucide-react";
@@ -69,6 +70,7 @@ export function LibraryView({
   folder: string | null;
   onFolderChange: (folder: string | null, options?: { replace?: boolean }) => void;
 }) {
+  const { t } = useTranslation("editor");
   const [input, setInput] = useState("");
   const q = useDebouncedValue(input);
   const searching = q.trim() !== "";
@@ -207,11 +209,11 @@ export function LibraryView({
 
   return (
     <div {...getRootProps()} className="relative min-h-[60vh] outline-none">
-      <input {...getInputProps()} aria-label="选择要上传的文件" />
+      <input {...getInputProps()} aria-label={t("assetsUi.uploadFiles")} />
 
       <AssetsToolbar className="mt-6 mb-7">
         <nav
-          aria-label="当前位置"
+          aria-label={t("assetsUi.location")}
           className="flex h-9 min-w-0 items-center gap-1 pr-2 pl-3 text-[15px]"
         >
           {folder || searching ? (
@@ -224,19 +226,23 @@ export function LibraryView({
                 }}
                 className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-md px-1 transition-colors outline-none focus-visible:ring-3"
               >
-                个人资产库
+                {t("assetsUi.library")}
               </button>
               <ChevronRight aria-hidden className="text-muted-foreground size-4" />
               <h2 className="truncate font-semibold">
-                {searching ? "搜索结果" : (currentFolder?.name ?? "…")}
+                {searching ? t("assetsUi.searchResults") : (currentFolder?.name ?? "…")}
               </h2>
             </>
           ) : (
-            <h2 className="font-semibold">个人资产库</h2>
+            <h2 className="font-semibold">{t("assetsUi.library")}</h2>
           )}
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <AssetSearch value={input} onChange={setInput} placeholder="搜索素材名称" />
+          <AssetSearch
+            value={input}
+            onChange={setInput}
+            placeholder={t("assetsUi.assetNameSearch")}
+          />
           <Button
             variant="ghost"
             size="sm"
@@ -281,20 +287,23 @@ export function LibraryView({
         <AssetGridSkeleton />
       ) : state.status === "error" ? (
         <EmptyMark
-          title="加载失败"
+          title={t("assetsUi.loadFailed")}
           hint={
             <Button variant="outline" size="sm" onClick={list.retry}>
-              重试
+              {t("assetsUi.retry")}
             </Button>
           }
         />
       ) : empty ? (
         searching ? (
-          <EmptyMark title={`没有找到“${q.trim()}”`} hint="换个关键词试试" />
+          <EmptyMark
+            title={t("assetsUi.noSearch", { query: q.trim() })}
+            hint={t("assetsUi.trySearch")}
+          />
         ) : folder ? (
-          <EmptyMark title="这个文件夹是空的" hint="点右上角「新建」上传资产，或从生成历史加入" />
+          <EmptyMark title={t("assetsUi.emptyFolder")} hint={t("assetsUi.newFolderHint")} />
         ) : (
-          <EmptyMark title="还没有资产" hint="点右上角「新建」上传，或在生成历史里加入资产库" />
+          <EmptyMark title={t("assetsUi.noAssets")} hint={t("assetsUi.newLibraryHint")} />
         )
       ) : (
         <>
@@ -377,7 +386,7 @@ export function LibraryView({
           </AssetMasonry>
           {items.length === 0 && (
             <p className="text-muted-foreground mt-6 text-center text-[13px]">
-              {searching ? "没有符合的素材" : "这里还没有素材"}
+              {searching ? t("assetsUi.folderNoMatch") : t("assetsUi.folderEmptyMedia")}
             </p>
           )}
           <LoadMoreFooter

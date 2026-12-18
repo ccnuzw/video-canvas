@@ -393,19 +393,23 @@
       "label": "文本"
     },
     "image": {
-      "label": "图片"
+      "label": "图片",
+      "placeholder": "描述你想生成的图片。"
     },
     "video": {
-      "label": "视频"
+      "label": "视频",
+      "placeholder": "描述你想生成的视频。"
     },
     "audio": {
-      "label": "音频"
+      "label": "音频",
+      "placeholder": "描述你想生成的音频。"
     },
     "director": {
       "label": "导演台"
     },
     "character": {
-      "label": "角色卡"
+      "label": "角色卡",
+      "placeholder": "描述你想生成的角色形象。"
     },
     "storyboard": {
       "label": "分镜表"
@@ -413,5 +417,26 @@
     "cut": {
       "label": "剪辑"
     }
+  },
+  "mediaNode": {
+    "upload": "上传",
+    "assetLibrary": "素材库",
+    "empty": {
+      "image": "选中后输入提示词生成图片",
+      "video": "选中后输入提示词生成视频",
+      "audio": "选中后输入提示词生成音频"
+    },
+    "sharedEmpty": {
+      "image": "暂无图片",
+      "video": "暂无视频",
+      "audio": "暂无音频"
+    },
+    "promptMention": "{{prompt}}输入 @ 引用画布里的素材。",
+    "upstreamPrompt": "上游「{{name}}」的文字会自动并入，输入 @ 引用素材。",
+    "promptFallback": "写下你想要的内容。",
+    "generate": "开始生成",
+    "expandPrompt": "放大编辑提示词",
+    "editPrompt": "编辑提示词",
+    "noPermission": "可编辑提示词与参数，发起生成需画布所有者授权"
   }
 }

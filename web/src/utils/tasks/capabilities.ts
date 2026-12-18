@@ -1,5 +1,8 @@
 import i18n from "i18next";
 
+import { formatNumber } from "@/i18n/format";
+import { SOURCE_LOCALE, toLocale } from "@/i18n/locale";
+
 import type {
   Capabilities,
   GenerationOp,
@@ -579,24 +582,32 @@ function checkParam(field: ParamField, value: unknown): { value: unknown } | { e
     case "enum": {
       const option = matchOption(field, value);
       return option === undefined
-        ? { error: i18n.t("generation:capabilities.param.reselect", { label: field.label }) }
+        ? {
+            error: i18n.t("generation:capabilities.param.reselect", {
+              label: paramDisplayLabel(field),
+            }),
+          }
         : { value: option };
     }
     case "number": {
       const n = typeof value === "number" ? value : Number(value);
       if (!Number.isFinite(n) || !Number.isInteger(n))
-        return { error: i18n.t("generation:capabilities.param.integer", { label: field.label }) };
+        return {
+          error: i18n.t("generation:capabilities.param.integer", {
+            label: paramDisplayLabel(field),
+          }),
+        };
       if (field.min !== undefined && n < field.min)
         return {
           error: i18n.t("generation:capabilities.param.min", {
-            label: field.label,
+            label: paramDisplayLabel(field),
             min: field.min,
           }),
         };
       if (field.max !== undefined && n > field.max)
         return {
           error: i18n.t("generation:capabilities.param.max", {
-            label: field.label,
+            label: paramDisplayLabel(field),
             max: field.max,
           }),
         };
@@ -841,7 +852,7 @@ export function buildTaskInput(
     if (isEmptyValue(value)) {
       if (field.type !== "boolean")
         errors[field.name] = i18n.t("generation:capabilities.param.required", {
-          label: field.label,
+          label: paramDisplayLabel(field),
         });
       else input[field.name] = false;
       continue;
@@ -975,7 +986,49 @@ export function switchModelParams(
   return { params: kept, droppedNames, droppedLabels };
 }
 
-/** 参数摘要，如「Auto · 720P · 5秒 · 声音开」：开放给用户的参数当前取值，按书写顺序 */
+/** 模型模板保存的标准标签；运营自定义的标签沿用原文。 */
+const STANDARD_PARAM_LABELS = [
+  ["比例", "aspectRatio"],
+  ["清晰度", "resolution"],
+  ["生成数量", "count"],
+  ["时长", "duration"],
+  ["视频时长", "videoDuration"],
+  ["生成音频", "generateAudio"],
+] as const;
+
+export function paramDisplayLabel(field: ParamField): string {
+  const key = STANDARD_PARAM_LABELS.find(([label]) => label === field.label)?.[1];
+  return key ? i18n.t(`generation:parameterPanel.labels.${key}`) : field.label;
+}
+
+/** 参数的显示值供控件与摘要共用；模型选项、单位和提交值仍由模型配置提供。 */
+export function paramDisplayValue(field: ParamEntry, value: unknown): string {
+  if (value === undefined || value === null) return "";
+  if (
+    (field.name === "aspect_ratio" || field.name === "ratio") &&
+    typeof value === "string" &&
+    /^auto$/i.test(value)
+  ) {
+    return i18n.t("generation:parameterPanel.auto");
+  }
+  if (typeof value === "number") {
+    if (field.fanout && field.unit === "张") {
+      return i18n.t("generation:parameterPanel.images", { count: value });
+    }
+    if (field.fanout && field.unit === "个") {
+      return i18n.t("generation:parameterPanel.outputs", { count: value });
+    }
+    const formatted = formatNumber(value, toLocale(i18n.resolvedLanguage) ?? SOURCE_LOCALE, {
+      maximumFractionDigits: 20,
+    });
+    return field.unit === "秒"
+      ? i18n.t("generation:parameterPanel.seconds", { value: formatted })
+      : `${formatted}${field.unit ?? ""}`;
+  }
+  return `${value}${field.unit ?? ""}`;
+}
+
+/** 参数摘要，如「自动 · 720P · 5秒 · 声音开」：开放给用户的参数当前取值，按书写顺序 */
 export function paramSummary(caps: Capabilities | undefined, params: Record<string, unknown>) {
   return openParams(caps)
     .map((field) => {
@@ -985,9 +1038,9 @@ export function paramSummary(caps: Capabilities | undefined, params: Record<stri
           value === true
             ? "generation:capabilities.summary.on"
             : "generation:capabilities.summary.off",
-          { label: field.label },
+          { label: paramDisplayLabel(field) },
         );
-      return value === undefined || value === null ? "" : `${value}${field.unit ?? ""}`;
+      return paramDisplayValue(field, value);
     })
     .filter(Boolean)
     .join(" · ");

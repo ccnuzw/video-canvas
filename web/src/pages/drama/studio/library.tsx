@@ -58,7 +58,7 @@ export function hasVoice(asset: RefAsset): boolean {
 }
 
 function Item({ asset, fade }: { asset: RefAsset; fade: boolean }) {
-  const { t } = useTranslation("presets");
+  const { t } = useTranslation(["presets", "home"]);
   const Icon = TYPE_ICON[asset.type];
   const noImage = !assetHasImage(asset);
   const invalidVoice = hasInvalidVoice(asset);
@@ -110,7 +110,7 @@ function Item({ asset, fade }: { asset: RefAsset; fade: boolean }) {
 
 /** 本集 / 全集切换：滑块用 layoutId 在两项之间滑动 */
 function Scope({ all, onChange }: { all: boolean; onChange: (all: boolean) => void }) {
-  const { t } = useTranslation("presets");
+  const { t } = useTranslation(["presets", "home"]);
   return (
     <div
       role="group"
@@ -149,7 +149,7 @@ function Scope({ all, onChange }: { all: boolean; onChange: (all: boolean) => vo
 
 /** 左资产库：本集 / 全集，按角色 / 场景 / 道具分组，无图资产标出；可拖进提示词 */
 export function Library() {
-  const { t } = useTranslation("presets");
+  const { t } = useTranslation(["presets", "home"]);
   const { assets, assetsStatus, no } = useStudio();
   const [all, setAll] = useState(false);
   const shown = all ? assets : splitByEpisode(assets, no).here;
@@ -173,7 +173,7 @@ export function Library() {
             <div key={group.type}>
               <div className="text-muted-foreground flex items-center gap-1.5 px-3 pt-2 pb-1 text-[11px] [&_svg]:size-3.5">
                 <Icon />
-                {group.label}
+                {t(`home:dramaWorkspace.${group.type}`)}
                 <span className="tabular-nums">{group.total}</span>
               </div>
               {group.items.map((asset) => (

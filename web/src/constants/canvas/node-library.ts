@@ -56,10 +56,14 @@ const nodeKind = <K extends string>(
     return i18n.t(`canvas:nodeLibrary.${kind as NodeKindKey}.label`);
   },
   get description(): string {
-    return i18n.t(`canvas:nodeLibrary.${kind as NodeKindKey}.description`);
+    return i18n.t(`canvas:addNodeMenu.items.${kind as NodeKindKey}.description`);
   },
   get placeholder(): string {
-    return i18n.t(`canvas:nodeLibrary.${kind as NodeKindKey}.placeholder`);
+    const key = kind as NodeKindKey;
+    if (key === "image" || key === "video" || key === "audio" || key === "character") {
+      return i18n.t(`canvas:nodeLibrary.${key}.placeholder`);
+    }
+    return i18n.t("canvas:mediaNode.promptFallback");
   },
 });
 

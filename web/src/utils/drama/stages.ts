@@ -8,11 +8,36 @@ export type WorkspaceStage = "overview" | "script" | "assets" | "studio" | "fina
 
 /** 顶部工序标签，顺序即制作顺序（快捷键 1–5 按此排列） */
 export const STAGES: readonly { key: WorkspaceStage; label: string }[] = [
-  { key: "overview", label: i18n.t("presets:start.overview") },
-  { key: "script", label: i18n.t("presets:start.script") },
-  { key: "assets", label: i18n.t("presets:start.assets") },
-  { key: "studio", label: i18n.t("presets:start.studio") },
-  { key: "final", label: i18n.t("presets:start.final") },
+  {
+    key: "overview",
+    get label() {
+      return i18n.t("presets:start.overview");
+    },
+  },
+  {
+    key: "script",
+    get label() {
+      return i18n.t("presets:start.script");
+    },
+  },
+  {
+    key: "assets",
+    get label() {
+      return i18n.t("presets:start.assets");
+    },
+  },
+  {
+    key: "studio",
+    get label() {
+      return i18n.t("presets:start.studio");
+    },
+  },
+  {
+    key: "final",
+    get label() {
+      return i18n.t("presets:start.final");
+    },
+  },
 ];
 
 /**

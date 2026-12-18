@@ -393,19 +393,23 @@
       "label": "Text"
     },
     "image": {
-      "label": "Image"
+      "label": "Image",
+      "placeholder": "Describe the image you want to generate."
     },
     "video": {
-      "label": "Video"
+      "label": "Video",
+      "placeholder": "Describe the video you want to generate."
     },
     "audio": {
-      "label": "Audio"
+      "label": "Audio",
+      "placeholder": "Describe the audio you want to generate."
     },
     "director": {
       "label": "Director"
     },
     "character": {
-      "label": "Character"
+      "label": "Character",
+      "placeholder": "Describe the character you want to generate."
     },
     "storyboard": {
       "label": "Storyboard"
@@ -413,5 +417,26 @@
     "cut": {
       "label": "Trim"
     }
+  },
+  "mediaNode": {
+    "upload": "Upload",
+    "assetLibrary": "Asset library",
+    "empty": {
+      "image": "Select and enter a prompt to generate an image",
+      "video": "Select and enter a prompt to generate a video",
+      "audio": "Select and enter a prompt to generate audio"
+    },
+    "sharedEmpty": {
+      "image": "No image yet",
+      "video": "No video yet",
+      "audio": "No audio yet"
+    },
+    "promptMention": "{{prompt}} Type @ to reference canvas media.",
+    "upstreamPrompt": "Text from “{{name}}” is included automatically. Type @ to add references.",
+    "promptFallback": "Describe what you want to create.",
+    "generate": "Generate",
+    "expandPrompt": "Expand prompt editor",
+    "editPrompt": "Edit prompt",
+    "noPermission": "You can edit the prompt and settings. Generating requires the canvas owner's permission."
   }
 }
