@@ -1,1 +1,17 @@
-{}
+{
+  "start": {
+    "unitChapter": "章",
+    "unitEpisode": "集",
+    "unitScene": "场",
+    "unitChunk": "段",
+    "minutes": "{{value}} 分钟",
+    "hours": "{{value}} 小时",
+    "tenThousandChars": "{{value}} 万字",
+    "chars": "{{value}} 字",
+    "originalEpisodes": "按原分集 · {{count}} 集",
+    "kindRequired": "先确认是剧本还是小说",
+    "styleRequired": "先选一个画风",
+    "modelBlocked": "所选模型装不下原文，请换一个",
+    "sourceKindRequired": "原文类型未确认"
+  }
+}

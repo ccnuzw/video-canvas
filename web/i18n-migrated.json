@@ -30,6 +30,8 @@
     "src/utils/admin/payment/settings.ts",
     "src/utils/admin/payment/product.ts",
     "src/utils/admin/payment/channel-form.ts",
+    "src/utils/admin/payment/order.ts",
+    "src/utils/drama/start-settings.ts",
     "src/utils/login",
     "src/utils/page-title.ts",
     "src/utils/requests/request.ts"

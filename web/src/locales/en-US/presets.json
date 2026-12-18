@@ -1,1 +1,17 @@
-{}
+{
+  "start": {
+    "unitChapter": "chapter",
+    "unitEpisode": "episode",
+    "unitScene": "scene",
+    "unitChunk": "part",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} hr",
+    "tenThousandChars": "{{value}} ten-thousand characters",
+    "chars": "{{value}} characters",
+    "originalEpisodes": "Original episode split · {{count}} episodes",
+    "kindRequired": "Confirm whether this is a script or novel",
+    "styleRequired": "Choose a visual style",
+    "modelBlocked": "The selected model cannot fit the source text. Choose another model.",
+    "sourceKindRequired": "Source type has not been confirmed"
+  }
+}
