@@ -23,6 +23,11 @@
     "outlined": "Outline ready",
     "scripting": "Writing script",
     "ready": "Script ready",
-    "failed": "Failed, retry available"
+    "failed": "Failed, retry available",
+    "overview": "Overview",
+    "script": "Script",
+    "assets": "Assets",
+    "studio": "Studio",
+    "final": "Final video"
   }
 }

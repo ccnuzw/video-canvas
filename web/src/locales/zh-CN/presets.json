@@ -23,6 +23,11 @@
     "outlined": "大纲已出",
     "scripting": "写剧本中",
     "ready": "剧本已就绪",
-    "failed": "失败待重试"
+    "failed": "失败待重试",
+    "overview": "总览",
+    "script": "剧本",
+    "assets": "资产管理",
+    "studio": "片场",
+    "final": "成片"
   }
 }
