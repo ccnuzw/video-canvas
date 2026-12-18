@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import i18n from "i18next";
 
 import { deletePluginVersion, listModelOptions } from "@/api/admin/ai";
 import type { ConfigListItem, PluginVersionView, PluginView } from "@/api/admin/ai/type.d";
@@ -76,7 +77,9 @@ const MAX_PINNED_CHIPS = 8;
 
 /** 上传人：内置插件（0）显示“内置”，其余显示用户 ID */
 const uploaderLabel = (version: PluginVersionView) =>
-  version.created_by === 0 ? "内置" : `用户 #${version.created_by}`;
+  version.created_by === 0
+    ? i18n.t("admin:ai.builtin")
+    : i18n.t("admin:ai.userCreated", { id: version.created_by });
 
 /** 版本声明里支持的能力 */
 const kindsOf = (version: PluginVersionView | undefined) =>
@@ -184,7 +187,7 @@ function PluginDialogBody({
         avatar={
           head && <InitialAvatar name={head.name} seed={head.key} className="size-10 text-base" />
         }
-        badges={head && <Tag>{head.source === "builtin" ? "内置" : "已上传"}</Tag>}
+        badges={head && <Tag>{head.source === "builtin" ? t("ai.builtin") : t("ai.uploaded")}</Tag>}
         description={
           head && (
             <>
@@ -360,10 +363,10 @@ function PluginDetailContent({
                       </div>
                       <div className={cn("text-xs", mode && "text-muted-foreground")}>
                         {!mode
-                          ? "不支持"
+                          ? t("ai.unsupported")
                           : mode === "async"
-                            ? "异步 · 提交后查询"
-                            : "同步 · 直接返回"}
+                            ? t("ai.asyncSubmitPoll")
+                            : t("ai.syncReturn")}
                       </div>
                       {mode && (
                         <div
