@@ -307,5 +307,8 @@
   "errors.task.portrait_input_restricted": "The channel restricts this portrait reference. Check the reference image for this shot.",
   "errors.task.filed_image_unavailable": "The filing reference is unavailable. Check the reference image for this shot.",
   "errors.task.invalid_param": "Adjust the invalid parameters and try again.",
-  "errors.drama.segment_insert_position": "The insertion position does not exist."
+  "errors.drama.segment_insert_position": "The insertion position does not exist.",
+  "errors.pricing.credits_per_yuan": "credits_per_yuan must be greater than 0 with at most two decimal places",
+  "errors.pricing.default_markup_pct": "default_markup_pct must be an integer from 0 to 1000",
+  "errors.pricing.usd_cny_override": "usd_cny_override must be greater than 0 with at most four decimal places"
 }

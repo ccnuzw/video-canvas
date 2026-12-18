@@ -39,6 +39,7 @@ var i18nMigrated = []string{
 	"service/user.go",
 	"service/user_register.go",
 	"service/drama_segment_edit.go",
+	"service/pricing_settings.go",
 }
 
 // walkGo 解析 internal/ 下全部非测试 Go 文件，对每个调用表达式执行 fn。
