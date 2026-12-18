@@ -176,6 +176,12 @@
   "register": {
     "enabled": "Open registration",
     "save": "Save",
+    "dragSort": "Drag to reorder",
+    "enabledState": "Enabled",
+    "disabledState": "Disabled",
+    "enable": "Enable",
+    "edit": "Edit",
+    "delete": "Delete",
     "editSettings": "Edit registration settings",
     "saved": "Registration settings saved",
     "initialCredits": "Initial credits for new users",

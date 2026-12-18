@@ -176,6 +176,12 @@
   "register": {
     "enabled": "开放注册",
     "save": "保存",
+    "dragSort": "拖动排序",
+    "enabledState": "已启用",
+    "disabledState": "未启用",
+    "enable": "启用",
+    "edit": "编辑",
+    "delete": "删除",
     "editSettings": "修改注册设置",
     "saved": "注册设置已保存",
     "initialCredits": "新用户初始积分",

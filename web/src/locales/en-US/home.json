@@ -156,7 +156,15 @@
     "reverseUnchanged": "The breakdown has no changes",
     "balanceInsufficient": "Insufficient credits",
     "rerunReverse": "Rerun follow-up rewrite only",
-    "actionTooShort": "The action is too short. Include the subject and the action in enough detail."
+    "actionTooShort": "The action is too short. Include the subject and the action in enough detail.",
+    "videoModel": "Video",
+    "videoModelTitle": "Video model used for rendering",
+    "outputSpec": "Output settings",
+    "aspectRatio": "Aspect ratio",
+    "resolution": "Resolution",
+    "duration": "Duration",
+    "lockedSpec": "This affects the storyboard. Write another round to change it.",
+    "changeShotSpec": "Change aspect ratio or duration, then write another round"
   },
   "modes": {
     "image": {

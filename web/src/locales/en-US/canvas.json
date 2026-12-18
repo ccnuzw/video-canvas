@@ -51,6 +51,18 @@
     "summary": "Original relations kept · {{count}}",
     "copy": "Copy record"
   },
+  "cutEditor": {
+    "saving": "Saving",
+    "saved": "Saved",
+    "loading": "Loading",
+    "error": "Save failed · Retry",
+    "conflict": "Conflict",
+    "ended": "Session ended",
+    "backToCanvas": "Back to canvas",
+    "exporting": "Exporting…",
+    "export": "Export to canvas",
+    "opening": "Opening trim editor…"
+  },
   "audioPlayer": {
     "progress": "Playback progress",
     "loading": "Loading",

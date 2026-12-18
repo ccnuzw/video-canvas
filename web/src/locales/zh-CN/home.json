@@ -156,7 +156,15 @@
     "reverseUnchanged": "拆解没有改动",
     "balanceInsufficient": "余额不足",
     "rerunReverse": "只重跑跟拍改写",
-    "actionTooShort": "动作写得太短，拆解没保存（主体 + 动作，写到发力过程）"
+    "actionTooShort": "动作写得太短，拆解没保存（主体 + 动作，写到发力过程）",
+    "videoModel": "视频",
+    "videoModelTitle": "出片用的视频模型",
+    "outputSpec": "出片规格",
+    "aspectRatio": "画幅",
+    "resolution": "分辨率",
+    "duration": "时长",
+    "lockedSpec": "决定分镜，改它请再写一轮",
+    "changeShotSpec": "换画幅或时长，再写一轮"
   },
   "modes": {
     "image": {
