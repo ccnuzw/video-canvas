@@ -137,6 +137,7 @@ export function UpgradeProgressCard({
   current: string;
   onDismiss: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const reduceMotion = useReducedMotion();
   const last = info?.last;
   /** 还没轮询到这次运行的记录时，停在第一步 */
@@ -188,7 +189,7 @@ export function UpgradeProgressCard({
                   )}
                 >
                   <StepIcon done={done} active={active} failed={failed} />
-                  <span>{name}</span>
+                  <span>{t(name)}</span>
                   {i === 2 && done && last?.backup && (
                     <span className="text-muted-foreground ml-auto truncate font-mono text-xs">
                       {last.backup}

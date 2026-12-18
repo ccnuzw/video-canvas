@@ -224,6 +224,18 @@
     "backupFirst": "Back up first"
   },
   "upgrade": {
+    "backupDatabase": "Back up the database",
+    "changeImageTag": "Change the deployment .env version to {{target}}",
+    "pullAndRebuild": "Pull the image and rebuild",
+    "prepare": "Prepare",
+    "pullImage": "Pull image",
+    "rebuild": "Rebuild the service. The new version migrates the database on startup.",
+    "waitReady": "Wait for the new version to be ready",
+    "onlySuperAdmin": "Only super admins can upgrade",
+    "readingStatus": "Reading upgrade status",
+    "notEnabled": "One-click upgrade is not enabled",
+    "latestUnavailable": "The deployment uses the latest image, so the version cannot be confirmed or rolled back",
+    "alreadyRunning": "An upgrade is already in progress",
     "history": "Upgrade history and backups",
     "rollbackTo": "Roll back to v{{version}}",
     "backup": "Database backup",

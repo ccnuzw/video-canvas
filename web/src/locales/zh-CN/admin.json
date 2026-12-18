@@ -224,6 +224,18 @@
     "backupFirst": "先备份"
   },
   "upgrade": {
+    "backupDatabase": "备份数据库",
+    "changeImageTag": "把部署目录 .env 里的版本改为 {{target}}",
+    "pullAndRebuild": "拉取镜像并重建",
+    "prepare": "准备",
+    "pullImage": "拉取镜像",
+    "rebuild": "重建服务（新版本启动时自动迁移数据库）",
+    "waitReady": "等待新版本就绪",
+    "onlySuperAdmin": "仅超级管理员可升级",
+    "readingStatus": "正在读取升级状态",
+    "notEnabled": "一键升级未启用",
+    "latestUnavailable": "部署使用 latest 镜像，无法确认版本也无法回退，不能一键升级",
+    "alreadyRunning": "已有升级在进行中",
     "history": "升级记录与备份",
     "rollbackTo": "回退到 v{{version}}",
     "backup": "数据库备份",
