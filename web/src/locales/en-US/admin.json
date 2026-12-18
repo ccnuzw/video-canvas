@@ -160,6 +160,9 @@
     "save": "Save"
   },
   "register": {
+    "enabled": "Open registration",
+    "save": "Save",
+    "editSettings": "Edit registration settings",
     "saved": "Registration settings saved",
     "initialCredits": "Initial credits for new users",
     "concurrentLimit": "Default concurrent task limit",

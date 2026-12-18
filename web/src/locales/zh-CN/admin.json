@@ -160,6 +160,9 @@
     "save": "保存"
   },
   "register": {
+    "enabled": "开放注册",
+    "save": "保存",
+    "editSettings": "修改注册设置",
     "saved": "注册设置已保存",
     "initialCredits": "新用户初始积分",
     "concurrentLimit": "默认并发上限",

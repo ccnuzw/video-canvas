@@ -92,7 +92,7 @@ function RegisterForm({
           <div className="flex items-center justify-between gap-4">
             <div>
               <label htmlFor="register-enabled" className="text-sm font-medium">
-                开放注册
+                {t("register.enabled")}
               </label>
             </div>
             <Switch
@@ -194,7 +194,7 @@ function RegisterForm({
           <CardFooter className="justify-end">
             <Button type="submit" disabled={!canSave}>
               {saving && <Loader2 className="animate-spin" />}
-              保存
+              {t("register.save")}
             </Button>
           </CardFooter>
         )}
@@ -222,7 +222,7 @@ export default function RegisterSettingsPage() {
           </PageHeaderHeading>
         </PageHeader>
 
-        {!canWrite && <ReadOnlyNotice className="mb-4" what="修改注册设置" />}
+        {!canWrite && <ReadOnlyNotice className="mb-4" what={t("register.editSettings")} />}
 
         {status === "loading" && <SettingsSkeleton />}
         {status === "error" && <SettingsError onRetry={() => void reload()} />}

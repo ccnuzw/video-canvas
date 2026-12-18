@@ -19,6 +19,7 @@
     "src/constants/creation.ts",
     "src/pages/home/index.tsx",
     "src/pages/admin/shared.tsx",
+    "src/pages/admin/settings/register-settings.tsx",
     "src/pages/login",
     "src/utils/auth",
     "src/utils/home/home.ts",
