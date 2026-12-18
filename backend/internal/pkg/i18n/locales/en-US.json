@@ -306,5 +306,6 @@
   "errors.task.moderation": "The content was rejected by moderation.",
   "errors.task.portrait_input_restricted": "The channel restricts this portrait reference. Check the reference image for this shot.",
   "errors.task.filed_image_unavailable": "The filing reference is unavailable. Check the reference image for this shot.",
-  "errors.task.invalid_param": "Adjust the invalid parameters and try again."
+  "errors.task.invalid_param": "Adjust the invalid parameters and try again.",
+  "errors.drama.segment_insert_position": "The insertion position does not exist."
 }
