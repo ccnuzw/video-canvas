@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import i18n from "i18next";
 
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ export function StageTabs({
   return (
     <div
       role="tablist"
-      aria-label="制作工序"
+      aria-label={i18n.t("home:marketingPage.dramaProductionStages")}
       className="bg-chrome ring-chrome-border mx-auto flex gap-0.5 rounded-full p-1 shadow-lg ring-1 backdrop-blur-xl backdrop-saturate-150"
     >
       {STAGES.map(({ key, label }, index) => {

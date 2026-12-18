@@ -64,6 +64,9 @@
     "src/utils/drama/assets.ts",
     "src/components/drama/agent-model-picker.tsx",
     "src/components/drama/video-model-menu.tsx",
+    "src/pages/drama/workspace/stage-tabs.tsx",
+    "src/pages/drama/workspace/script-canvas.tsx",
+    "src/pages/drama/workspace/side-panel.tsx",
     "src/utils/login",
     "src/utils/page-title.ts",
     "src/utils/requests/request.ts"
