@@ -259,6 +259,7 @@ function PluginDetailContent({
   canWrite: boolean;
   onChanged: () => Promise<void>;
 }) {
+  const { t } = useTranslation("admin");
   const latest = latestVersion(plugin);
   const meta = latest?.meta;
   const outdated = outdatedModelCount(plugin);
@@ -331,7 +332,7 @@ function PluginDetailContent({
           )}
           <FormSection>
             <FormSectionHeader>
-              <FormSectionTitle>能力与请求</FormSectionTitle>
+              <FormSectionTitle>{t("ai.capabilitiesRequests")}</FormSectionTitle>
             </FormSectionHeader>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {PLUGIN_KIND_ORDER.map((kind) => {
@@ -381,7 +382,7 @@ function PluginDetailContent({
 
           <FormSection>
             <FormSectionHeader>
-              <FormSectionTitle>插件信息</FormSectionTitle>
+              <FormSectionTitle>{t("ai.pluginInfo")}</FormSectionTitle>
             </FormSectionHeader>
             <DescriptionList className="grid-cols-1 sm:grid-cols-2 md:grid-cols-2 2xl:grid-cols-2">
               {info.map(({ term, value }) => (
@@ -395,10 +396,10 @@ function PluginDetailContent({
 
           <FormSection>
             <FormSectionHeader>
-              <FormSectionTitle>协议设置项</FormSectionTitle>
+              <FormSectionTitle>{t("ai.protocolSettings")}</FormSectionTitle>
             </FormSectionHeader>
             {settings.length === 0 ? (
-              <p className="text-muted-foreground text-sm">这个协议没有声明设置项</p>
+              <p className="text-muted-foreground text-sm">{t("ai.noProtocolSettings")}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {settings.map((row) => (
@@ -407,16 +408,24 @@ function PluginDetailContent({
                       <span className="font-medium">{row.label}</span>
                       <code className="text-muted-foreground font-mono text-xs">{row.name}</code>
                       <Tag>{row.typeLabel}</Tag>
-                      {row.required && <Tag tone="warning">必填</Tag>}
+                      {row.required && <Tag tone="warning">{t("ai.required")}</Tag>}
                     </div>
                     {row.description && (
                       <p className="text-muted-foreground mt-1 text-xs">{row.description}</p>
                     )}
                     {(row.defaultText || row.options.length > 0) && (
                       <p className="text-muted-foreground mt-1 text-xs">
-                        {row.options.length > 0 && <>可选：{row.options.join(" / ")}</>}
+                        {row.options.length > 0 && (
+                          <>
+                            {t("ai.options")}: {row.options.join(" / ")}
+                          </>
+                        )}
                         {row.options.length > 0 && row.defaultText && " · "}
-                        {row.defaultText && <>默认：{row.defaultText}</>}
+                        {row.defaultText && (
+                          <>
+                            {t("ai.defaultValue")}: {row.defaultText}
+                          </>
+                        )}
                       </p>
                     )}
                   </li>
