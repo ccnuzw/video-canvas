@@ -19,7 +19,8 @@ export function formatPageTitle(...parts: (string | null | undefined)[]): string
  * @param pathname 当前路径，如 /admin/ai/channels
  */
 export function adminPageTitle(pathname: string): string {
-  return formatPageTitle(findNav(pathname)?.item.label, i18n.t("common:pageTitle.admin"));
+  const label = findNav(pathname)?.item.label;
+  return formatPageTitle(label && i18n.t(`admin:nav.${label}`), i18n.t("common:pageTitle.admin"));
 }
 
 /**

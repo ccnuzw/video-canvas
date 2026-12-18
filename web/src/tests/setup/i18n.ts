@@ -6,6 +6,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
+import enAdmin from "@/locales/en-US/admin.json";
 import enAgent from "@/locales/en-US/agent.json";
 import enAuth from "@/locales/en-US/auth.json";
 import enCanvas from "@/locales/en-US/canvas.json";
@@ -18,6 +19,7 @@ import enHome from "@/locales/en-US/home.json";
 import enPresets from "@/locales/en-US/presets.json";
 import enStoryboard from "@/locales/en-US/storyboard.json";
 import enTimeline from "@/locales/en-US/timeline.json";
+import zhAdmin from "@/locales/zh-CN/admin.json";
 import zhAgent from "@/locales/zh-CN/agent.json";
 import zhAuth from "@/locales/zh-CN/auth.json";
 import zhCanvas from "@/locales/zh-CN/canvas.json";
@@ -44,6 +46,7 @@ void i18n.use(initReactI18next).init({
       canvas: zhCanvas,
       editor: zhEditor,
       agent: zhAgent,
+      admin: zhAdmin,
       collab: zhCollab,
       director: zhDirector,
       timeline: zhTimeline,
@@ -58,6 +61,7 @@ void i18n.use(initReactI18next).init({
       canvas: enCanvas,
       editor: enEditor,
       agent: enAgent,
+      admin: enAdmin,
       collab: enCollab,
       director: enDirector,
       timeline: enTimeline,

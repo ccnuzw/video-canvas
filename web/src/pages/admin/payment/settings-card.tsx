@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { GLASS_PANEL } from "@/components/admin-ui/glass";
-import { OPS_ONLY_REASON } from "@/utils/admin/payment/channel";
+import { opsOnlyReason } from "@/utils/admin/payment/channel";
 import {
   MAX_PENDING_RANGE,
   callbackPreview,
@@ -155,7 +155,7 @@ function SettingsForm({
         </p>
       </CardContent>
       <CardFooter className="justify-end border-t py-3">
-        <ReasonTooltip reason={canWrite ? null : OPS_ONLY_REASON}>
+        <ReasonTooltip reason={canWrite ? null : opsOnlyReason()}>
           <Button type="submit" disabled={disabled || invalid || !dirty}>
             {saving && <Loader2 className="animate-spin" />}
             保存

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import {
-  OPS_ONLY_REASON,
+  opsOnlyReason,
   capabilityTags,
   channelStatus,
   checkoutLabel,
@@ -116,7 +116,7 @@ function ChannelRow({
 }) {
   const state = channelStatus(channel);
   const disableReason = !canWrite
-    ? OPS_ONLY_REASON
+    ? opsOnlyReason()
     : channel.enabled
       ? null
       : "渠道未启用，无需停用";

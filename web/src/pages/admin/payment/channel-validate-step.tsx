@@ -8,7 +8,7 @@ import { ReasonTooltip } from "@/components/admin-ui/reason-tooltip";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/admin-ui/sheet";
 import { errorMessage } from "@/utils/admin/errors";
-import { OPS_ONLY_REASON } from "@/utils/admin/payment/channel";
+import { opsOnlyReason } from "@/utils/admin/payment/channel";
 import { formatAbsolute } from "@/utils/admin/user-rules";
 
 import { useAliveRef } from "../use-admin";
@@ -94,7 +94,7 @@ export function ChannelValidateStep({
         <Button variant="outline" className="mr-auto" onClick={onBack}>
           上一步
         </Button>
-        <ReasonTooltip reason={canWrite ? null : OPS_ONLY_REASON}>
+        <ReasonTooltip reason={canWrite ? null : opsOnlyReason()}>
           <Button
             variant={channel.validated ? "outline" : "default"}
             disabled={!canWrite || validating}

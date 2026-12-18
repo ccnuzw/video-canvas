@@ -16,6 +16,11 @@
     "close": "关闭",
     "done": "完成"
   },
+  "pageContext": {
+    "channel": "渠道：{{value}}",
+    "model": "模型：{{value}}",
+    "plugin": "插件：{{value}}"
+  },
   "nav": {
     "ai": "AI 配置",
     "overview": "总览",
@@ -74,6 +79,15 @@
     "operations": "操作"
   },
   "tokens": {
+    "purposeRequired": "请填写用途",
+    "purposeTooLong": "用途最多 {{max}} 个字",
+    "daysOutOfRange": "有效期必须是 {{min}}–{{max}} 天",
+    "active": "有效",
+    "revoked": "已注销",
+    "expired": "已过期",
+    "neverUsed": "从未使用",
+    "issueAudited": "已签发，写入操作审计",
+    "revokeAudited": "已注销「{{name}}」，写入操作审计",
     "saveHint": "写入",
     "issued": "令牌已签发",
     "once": "明文只显示这一次",
@@ -486,7 +500,6 @@
     "wechat": "微信",
     "alipay": "支付宝",
     "wechatFull": "微信支付",
-    "alipayFull": "支付宝支付",
     "notOpen": "不开放",
     "disabledSuffix": "（未启用）",
     "addressTooLong": "地址太长",
@@ -511,7 +524,14 @@
     "notValidated": "配置还没有通过校验",
     "servingDisabled": "它当前承接的{{methods}}会在前台立即不可用",
     "nothingServing": "它当前没有承接任何支付方式，停用不影响前台",
-    "existingOrders": "已有订单仍会正常入账。",
+    "methodSeparator": "、",
+    "disableConsequence": "{{consequence}}；已有订单仍会正常入账。",
+    "allChannels": "全部渠道",
+    "searchOrders": "搜索订单号或用户名",
+    "orderStatus": "订单状态",
+    "paymentMethod": "支付方式",
+    "channel": "渠道",
+    "clearFilters": "清除筛选",
     "productNameRequired": "请填写名称",
     "productNameTooLong": "名称不能超过 {{max}} 个字",
     "priceRequired": "请填写金额，最多两位小数",

@@ -16,6 +16,11 @@
     "close": "Close",
     "done": "Done"
   },
+  "pageContext": {
+    "channel": "Channel: {{value}}",
+    "model": "Model: {{value}}",
+    "plugin": "Plugin: {{value}}"
+  },
   "nav": {
     "ai": "AI configuration",
     "overview": "Overview",
@@ -74,6 +79,15 @@
     "operations": "Actions"
   },
   "tokens": {
+    "purposeRequired": "Enter a purpose",
+    "purposeTooLong": "Purpose cannot exceed {{max}} characters",
+    "daysOutOfRange": "Validity must be between {{min}} and {{max}} days",
+    "active": "Active",
+    "revoked": "Revoked",
+    "expired": "Expired",
+    "neverUsed": "Never used",
+    "issueAudited": "Token issued and recorded in the audit log",
+    "revokeAudited": "Revoked “{{name}}” and recorded it in the audit log",
     "saveHint": "Write to",
     "issued": "Token issued",
     "once": "The plaintext is shown only once",
@@ -486,7 +500,6 @@
     "wechat": "WeChat",
     "alipay": "Alipay",
     "wechatFull": "WeChat Pay",
-    "alipayFull": "Alipay",
     "notOpen": "Not offered",
     "disabledSuffix": " (disabled)",
     "addressTooLong": "Address is too long",
@@ -511,7 +524,14 @@
     "notValidated": "The configuration has not passed validation",
     "servingDisabled": "Payments for {{methods}} will immediately become unavailable to users",
     "nothingServing": "This channel accepts no payment methods, so disabling it will not affect users",
-    "existingOrders": "Existing orders will still be credited normally.",
+    "methodSeparator": ", ",
+    "disableConsequence": "{{consequence}}. Existing orders will still be credited normally.",
+    "allChannels": "All channels",
+    "searchOrders": "Search order number or username",
+    "orderStatus": "Order status",
+    "paymentMethod": "Payment method",
+    "channel": "Channel",
+    "clearFilters": "Clear filters",
     "productNameRequired": "Enter a name",
     "productNameTooLong": "Name cannot exceed {{max}} characters",
     "priceRequired": "Enter an amount with at most two decimal places",

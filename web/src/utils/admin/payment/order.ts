@@ -7,27 +7,37 @@ import type {
 import type { TagTone } from "@/components/admin-ui/tag";
 
 /** 订单状态分段筛选：值为空表示全部；creating 是瞬时状态，不单独放，包含在「全部」里 */
-export const ORDER_STATUS_FILTERS: ReadonlyArray<readonly [value: string, label: string]> = [
-  ["", i18n.t("admin:payment.orderAll")],
-  ["pending", i18n.t("admin:payment.orderPending")],
-  ["credited", i18n.t("admin:payment.orderCredited")],
-  ["closed", i18n.t("admin:payment.orderClosed")],
-  ["abnormal", i18n.t("admin:payment.orderAbnormal")],
-  ["create_failed", i18n.t("admin:payment.orderCreateFailed")],
-];
+export function orderStatusFilters(): ReadonlyArray<readonly [value: string, label: string]> {
+  return [
+    ["", i18n.t("admin:payment.orderAll")],
+    ["pending", i18n.t("admin:payment.orderPending")],
+    ["credited", i18n.t("admin:payment.orderCredited")],
+    ["closed", i18n.t("admin:payment.orderClosed")],
+    ["abnormal", i18n.t("admin:payment.orderAbnormal")],
+    ["create_failed", i18n.t("admin:payment.orderCreateFailed")],
+  ];
+}
 
 /** 支付方式筛选下拉 */
-export const ORDER_METHOD_FILTERS: ReadonlyArray<readonly [value: string, label: string]> = [
-  ["", i18n.t("admin:payment.orderAllMethods")],
-  ["wechat", i18n.t("admin:payment.wechat")],
-  ["alipay", i18n.t("admin:payment.alipay")],
-];
+export function orderMethodFilters(): ReadonlyArray<readonly [value: string, label: string]> {
+  return [
+    ["", i18n.t("admin:payment.orderAllMethods")],
+    ["wechat", i18n.t("admin:payment.wechat")],
+    ["alipay", i18n.t("admin:payment.alipay")],
+  ];
+}
 
 /** 异常原因的中文说明 */
 const ABNORMAL_LABEL: Record<string, string> = {
-  amount_mismatch: i18n.t("admin:payment.amountMismatch"),
-  identity_mismatch: i18n.t("admin:payment.identityMismatch"),
-  trade_no_conflict: i18n.t("admin:payment.tradeNoConflict"),
+  get amount_mismatch() {
+    return i18n.t("admin:payment.amountMismatch");
+  },
+  get identity_mismatch() {
+    return i18n.t("admin:payment.identityMismatch");
+  },
+  get trade_no_conflict() {
+    return i18n.t("admin:payment.tradeNoConflict");
+  },
 };
 
 /**
@@ -38,9 +48,15 @@ export const abnormalReasonLabel = (reason: string): string => ABNORMAL_LABEL[re
 
 /** 关单原因的中文说明 */
 const CLOSE_LABEL: Record<string, string> = {
-  timeout: i18n.t("admin:payment.closeTimeout"),
-  user: i18n.t("admin:payment.closeUser"),
-  admin: i18n.t("admin:payment.closeAdmin"),
+  get timeout() {
+    return i18n.t("admin:payment.closeTimeout");
+  },
+  get user() {
+    return i18n.t("admin:payment.closeUser");
+  },
+  get admin() {
+    return i18n.t("admin:payment.closeAdmin");
+  },
 };
 
 /**
@@ -100,14 +116,30 @@ export function orderStatusTag(
 
 /** 渠道通知处理结果的文案与语气 */
 const NOTIFY_RESULT: Record<string, { label: string; tone: TagTone }> = {
-  credited: { label: i18n.t("admin:payment.orderCredited"), tone: "success" },
-  duplicate: { label: i18n.t("admin:payment.notifyDuplicate"), tone: "neutral" },
-  unpaid: { label: i18n.t("admin:payment.notifyUnpaid"), tone: "neutral" },
-  amount_mismatch: { label: i18n.t("admin:payment.amountMismatch"), tone: "danger" },
-  identity_mismatch: { label: i18n.t("admin:payment.identityMismatch"), tone: "danger" },
-  trade_no_conflict: { label: i18n.t("admin:payment.tradeNoConflict"), tone: "danger" },
-  not_found: { label: i18n.t("admin:payment.orderNotFound"), tone: "warning" },
-  state_rejected: { label: i18n.t("admin:payment.stateRejected"), tone: "warning" },
+  get credited(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.orderCredited"), tone: "success" };
+  },
+  get duplicate(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.notifyDuplicate"), tone: "neutral" };
+  },
+  get unpaid(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.notifyUnpaid"), tone: "neutral" };
+  },
+  get amount_mismatch(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.amountMismatch"), tone: "danger" };
+  },
+  get identity_mismatch(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.identityMismatch"), tone: "danger" };
+  },
+  get trade_no_conflict(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.tradeNoConflict"), tone: "danger" };
+  },
+  get not_found(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.orderNotFound"), tone: "warning" };
+  },
+  get state_rejected(): { label: string; tone: TagTone } {
+    return { label: i18n.t("admin:payment.stateRejected"), tone: "warning" };
+  },
 };
 
 /**

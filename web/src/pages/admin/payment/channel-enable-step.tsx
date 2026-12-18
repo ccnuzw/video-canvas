@@ -15,11 +15,7 @@ import { Notice } from "@/components/admin-ui/notice";
 import { ReasonTooltip } from "@/components/admin-ui/reason-tooltip";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/admin-ui/sheet";
-import {
-  OPS_ONLY_REASON,
-  enableBlockReason,
-  notifyUrlProblem,
-} from "@/utils/admin/payment/channel";
+import { opsOnlyReason, enableBlockReason, notifyUrlProblem } from "@/utils/admin/payment/channel";
 
 import { useAliveRef } from "../use-admin";
 
@@ -52,7 +48,7 @@ export function ChannelEnableStep({
   const aliveRef = useAliveRef();
   const [enabling, setEnabling] = useState(false);
   const problem = notifyUrlProblem(channel);
-  const blockReason = canWrite ? enableBlockReason(channel) : OPS_ONLY_REASON;
+  const blockReason = canWrite ? enableBlockReason(channel) : opsOnlyReason();
 
   const enable = async () => {
     if (blockReason || enabling) return;

@@ -11,7 +11,7 @@ import { ReasonTooltip } from "@/components/admin-ui/reason-tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SheetFooter } from "@/components/admin-ui/sheet";
-import { OPS_ONLY_REASON } from "@/utils/admin/payment/channel";
+import { opsOnlyReason } from "@/utils/admin/payment/channel";
 import {
   TIMEOUT_RANGE,
   buildChannelRequest,
@@ -208,7 +208,7 @@ export function ChannelFillStep({
         {channel.configured && !dirty ? (
           <Button onClick={onNext}>下一步</Button>
         ) : (
-          <ReasonTooltip reason={canWrite ? null : OPS_ONLY_REASON}>
+          <ReasonTooltip reason={canWrite ? null : opsOnlyReason()}>
             <Button
               disabled={!canWrite || saving || !!timeoutError || !dirty}
               onClick={() => void save()}

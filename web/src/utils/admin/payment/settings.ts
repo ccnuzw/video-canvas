@@ -6,14 +6,22 @@ export const MAX_PENDING_RANGE = { min: 1, max: 10 } as const;
 
 /** 支付方式的短名，用在表格和下拉里 */
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
-  wechat: i18n.t("admin:payment.wechat"),
-  alipay: i18n.t("admin:payment.alipay"),
+  get wechat() {
+    return i18n.t("admin:payment.wechat");
+  },
+  get alipay() {
+    return i18n.t("admin:payment.alipay");
+  },
 };
 
 /** 支付方式的完整名，用在“承接：微信支付”这类句子里 */
 export const METHOD_FULL_LABEL: Record<PaymentMethod, string> = {
-  wechat: i18n.t("admin:payment.wechatFull"),
-  alipay: i18n.t("admin:payment.alipay"),
+  get wechat() {
+    return i18n.t("admin:payment.wechatFull");
+  },
+  get alipay() {
+    return i18n.t("admin:payment.alipay");
+  },
 };
 
 /** 全局设置表单的取值：数字用原始文本，提交前再换算 */

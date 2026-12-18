@@ -28,6 +28,10 @@
     "script": "Script",
     "assets": "Assets",
     "studio": "Studio",
-    "final": "Final video"
+    "final": "Final video",
+    "composeNeedsVideo": "Select a video for at least one segment before composing",
+    "skippedSeparator": ", ",
+    "episodeComposed": "Episode {{episode}} was composed. Segments without selected videos were skipped: {{skipped}}",
+    "wholeComposed": "The episode was composed. Segments without selected videos were skipped: {{skipped}}"
   }
 }

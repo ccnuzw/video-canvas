@@ -5,7 +5,7 @@ import type { TagTone } from "@/components/admin-ui/tag";
 import { METHOD_FULL_LABEL, METHOD_LABEL } from "./settings";
 
 /** admin 角色下，全局设置与渠道的写操作按钮被禁用时的原因（后端对 admin 同样返回 403） */
-export const OPS_ONLY_REASON = i18n.t("admin:payment.opsOnly");
+export const opsOnlyReason = () => i18n.t("admin:payment.opsOnly");
 
 /** 渠道的配置状态，决定列表里的状态标签 */
 export type ChannelStatusKey = "unconfigured" | "unvalidated" | "validated" | "enabled";
@@ -36,9 +36,15 @@ export function channelStatus(channel: PaymentChannel): ChannelStatusView {
 
 /** 收银形态的显示文字 */
 export const CHECKOUT_LABEL: Record<PaymentCheckout, string> = {
-  qrcode: i18n.t("admin:payment.qrcode"),
-  redirect: i18n.t("admin:payment.redirect"),
-  mixed: i18n.t("admin:payment.mixed"),
+  get qrcode() {
+    return i18n.t("admin:payment.qrcode");
+  },
+  get redirect() {
+    return i18n.t("admin:payment.redirect");
+  },
+  get mixed() {
+    return i18n.t("admin:payment.mixed");
+  },
 };
 
 /**
@@ -79,7 +85,9 @@ export function capabilityTags(
  * @param methods 支付方式列表
  */
 export const methodsText = (methods: PaymentMethod[]): string =>
-  methods.map((method) => METHOD_LABEL[method] ?? method).join("、");
+  methods
+    .map((method) => METHOD_LABEL[method] ?? method)
+    .join(i18n.t("admin:payment.methodSeparator"));
 
 /**
  * 渠道当前承接的支付方式文字：「承接：微信支付」；没有承接时为「未承接」
@@ -88,7 +96,9 @@ export const methodsText = (methods: PaymentMethod[]): string =>
 export const servingText = (serving: PaymentMethod[]): string =>
   serving.length > 0
     ? i18n.t("admin:payment.serving", {
-        methods: serving.map((method) => METHOD_FULL_LABEL[method] ?? method).join("、"),
+        methods: serving
+          .map((method) => METHOD_FULL_LABEL[method] ?? method)
+          .join(i18n.t("admin:payment.methodSeparator")),
       })
     : i18n.t("admin:payment.notServing");
 
@@ -125,7 +135,9 @@ export function disableConsequence(channel: Pick<PaymentChannel, "serving">): st
   const serving = channel.serving.map((method) => METHOD_FULL_LABEL[method] ?? method);
   const first =
     serving.length > 0
-      ? i18n.t("admin:payment.servingDisabled", { methods: serving.join("、") })
+      ? i18n.t("admin:payment.servingDisabled", {
+          methods: serving.join(i18n.t("admin:payment.methodSeparator")),
+        })
       : i18n.t("admin:payment.nothingServing");
-  return `${first}${i18n.t("admin:payment.existingOrders")}`;
+  return i18n.t("admin:payment.disableConsequence", { consequence: first });
 }

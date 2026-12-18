@@ -28,6 +28,10 @@
     "script": "剧本",
     "assets": "资产管理",
     "studio": "片场",
-    "final": "成片"
+    "final": "成片",
+    "composeNeedsVideo": "至少要有一个片段采用了视频才能合成",
+    "skippedSeparator": "、",
+    "episodeComposed": "第 {{episode}} 集已合成，跳过了没有采用视频的片段 {{skipped}}",
+    "wholeComposed": "整集已合成，跳过了没有采用视频的片段 {{skipped}}"
   }
 }

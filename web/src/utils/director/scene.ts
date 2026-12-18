@@ -104,7 +104,16 @@ const cameraName = (n: number) => i18n.t("director:defaultNames.camera", { n });
 
 /** 取第一个没被占用的序号名：机位1、机位2… */
 const nextNumbered = (format: (n: number) => string, names: string[]) => {
-  for (let n = 1; ; n++) if (!names.includes(format(n))) return format(n);
+  for (let n = 1; n <= names.length + 1; n++) {
+    const name = format(n);
+    if (!names.includes(name)) return name;
+  }
+  // 翻译缺少序号占位符时，仍然要能继续添加。
+  const base = format(1);
+  for (let n = 1; ; n++) {
+    const name = `${base} ${n}`;
+    if (!names.includes(name)) return name;
+  }
 };
 
 /** 人物的默认名：角色A、角色B… */
@@ -212,7 +221,7 @@ export function addProp(
   const prop: DirectorProp = {
     id,
     name: nextNumbered(
-      () => propLabel(shape),
+      (n) => i18n.t("director:defaultNames.prop", { name: propLabel(shape), n }),
       scene.props.map((p) => p.name),
     ),
     shape,
