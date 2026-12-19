@@ -76,9 +76,9 @@ function AuditTable({
           <TableSkeletonRows columns={6} rows={8} />
         ) : (
           items.map((item) => {
-            const actor = auditActorView(item.actor_id, item.actor_name);
-            const action = actionView(item.action);
-            const target = auditTargetView(item);
+            const actor = auditActorView(item.actor_id, item.actor_name, t);
+            const action = actionView(item.action, t);
+            const target = auditTargetView(item, t);
             const summary = auditSummary(item.action, item.detail_json);
             return (
               <TableRow
@@ -103,7 +103,7 @@ function AuditTable({
                     main={
                       <span className="inline-flex items-center gap-1.5">
                         {actor.name}
-                        {actor.auto && <Tag>自动</Tag>}
+                        {actor.auto && <Tag>{t("screens.auto")}</Tag>}
                       </span>
                     }
                     sub={auditActorRole(item.actor_id)}
@@ -114,7 +114,7 @@ function AuditTable({
                     main={
                       <span className="inline-flex flex-wrap items-center gap-1.5">
                         {action.label}
-                        {action.legacy && <Tag>历史</Tag>}
+                        {action.legacy && <Tag>{t("screens.legacy")}</Tag>}
                       </span>
                     }
                     sub={
@@ -154,7 +154,7 @@ function AuditTable({
                     onKeyDown={(event) => event.stopPropagation()}
                   >
                     <Eye />
-                    详情
+                    {t("screens.details")}
                   </Button>
                 </TableCell>
               </TableRow>

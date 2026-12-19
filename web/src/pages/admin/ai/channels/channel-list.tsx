@@ -19,11 +19,6 @@ import type { LoadStatus } from "../../use-admin";
 export const SUPER_ONLY = "仅 super_admin 可用";
 
 /** 状态筛选的选项 */
-const STATUS_OPTIONS: ReadonlyArray<readonly [ChannelStatusFilter, string]> = [
-  ["all", "全部"],
-  ["on", "已启用"],
-  ["off", "已停用"],
-];
 
 /** 渠道是否命中左栏的搜索词与状态筛选：搜名称、key、地址；状态按启用与否 */
 export function matchChannel(
@@ -83,6 +78,11 @@ export function ChannelList({
   onRetry: () => void;
 }) {
   const { t } = useTranslation("admin");
+  const STATUS_OPTIONS: ReadonlyArray<readonly [ChannelStatusFilter, string]> = [
+    ["all", t("screens.all")],
+    ["on", t("screens.enabled")],
+    ["off", t("screens.disabled")],
+  ];
   const visible = channels.filter((channel) => matchChannel(channel, query, statusFilter));
   const reason = canWrite ? null : SUPER_ONLY;
   /** 看到的就是全集才能拖：搜索 / 筛选中只是子集 */
@@ -156,14 +156,14 @@ export function ChannelList({
           </>
         ) : status === "error" && channels.length === 0 ? (
           <div className="text-muted-foreground flex flex-col items-start gap-2 p-2 text-xs">
-            渠道清单加载失败
+            {t("screens.channelFailed")}
             <Button size="xs" variant="outline" onClick={onRetry}>
-              重试
+              {t("screens.retry")}
             </Button>
           </div>
         ) : visible.length === 0 ? (
           <p className="text-muted-foreground p-2 text-xs">
-            {channels.length ? "没有匹配的渠道" : "还没有渠道"}
+            {channels.length ? t("screens.noMatchingChannels") : t("screens.noChannels")}
           </p>
         ) : draggable ? (
           <Reorder.Group
@@ -217,6 +217,7 @@ function ChannelItem({
   onDragEnd?: () => void;
   onSelect: () => void;
 }) {
+  const { t } = useTranslation("admin");
   const controls = useDragControls();
   const body = (
     <>
@@ -224,7 +225,7 @@ function ChannelItem({
         <button
           type="button"
           aria-label={`拖动排序 ${channel.name}`}
-          title="拖动排序"
+          title={t("screens.reorder")}
           onPointerDown={(event) => controls.start(event)}
           className="text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-ring/50 grid h-8 w-5 shrink-0 cursor-grab touch-none place-items-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing"
         >
@@ -240,9 +241,9 @@ function ChannelItem({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{channel.name}</span>
           <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            {modelCount} 个模型 ·
+            {t("screens.modelCount", { count: modelCount })} ·
             <StatusLabel tone={channel.enabled ? "success" : "danger"}>
-              {channel.enabled ? "已启用" : "已停用"}
+              {channel.enabled ? t("screens.enabled") : t("screens.disabled")}
             </StatusLabel>
           </span>
         </span>

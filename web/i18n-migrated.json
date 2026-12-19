@@ -85,6 +85,11 @@
     "src/pages/drama/studio/view-toggle.tsx",
     "src/pages/drama/studio/take-carousel.tsx",
     "src/pages/drama/studio/library.tsx",
-    "src/pages/drama/studio/clip-bar.tsx"
+    "src/pages/drama/studio/clip-bar.tsx",
+    "src/pages/admin/image-processor",
+    "src/utils/admin/image-processor.ts",
+    "src/components/canvas-editor/group-toolbar.tsx",
+    "src/components/canvas-editor/cut-node.tsx",
+    "src/components/canvas-editor/selection-fan-handle.tsx"
   ]
 }

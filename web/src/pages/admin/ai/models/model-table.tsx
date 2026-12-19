@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import { DataPanelBody, DataPanelPagination } from "@/components/admin-ui/data-panel";
 import { ListSearch } from "@/components/admin-ui/list-search";
 import { OptionSelect } from "@/components/admin-ui/option-select";
-import { MODEL_STATUS_LABEL } from "@/utils/admin/health";
-import { MODEL_KIND_LABEL } from "@/utils/admin/model-body";
+
 import { PENDING_FILTER } from "@/utils/admin/model-list";
 
 import type { useAdminList } from "../../use-admin-list";
@@ -12,19 +11,8 @@ import { KIND_ORDER } from "../kind";
 import { ModelRows } from "./model-rows";
 
 /** 能力筛选：全部 / 各能力 / 待配置（还没选能力或协议） */
-const KIND_OPTIONS = [
-  { value: "", label: "全部能力" },
-  ...KIND_ORDER.map((kind) => ({ value: kind, label: MODEL_KIND_LABEL[kind] ?? kind })),
-  { value: PENDING_FILTER, label: "待配置" },
-];
 
 /** 状态筛选：在线 / 不可用 / 未上线（待配置在能力筛选里） */
-const STATUS_OPTIONS = [
-  { value: "", label: "全部状态" },
-  { value: "online", label: MODEL_STATUS_LABEL.online },
-  { value: "broken", label: MODEL_STATUS_LABEL.broken },
-  { value: "offline", label: MODEL_STATUS_LABEL.offline },
-];
 
 /**
  * 渠道下的模型表格：工具栏（搜索、能力、状态筛选、计数）+ 表格 + 分页。
@@ -55,6 +43,17 @@ export function ModelTable({
   onDelete: (item: ModelListItem) => void;
 }) {
   const { t } = useTranslation("admin");
+  const STATUS_OPTIONS = [
+    { value: "", label: t("screens.allStatus") },
+    { value: "online", label: t("screens.online") },
+    { value: "broken", label: t("screens.broken") },
+    { value: "offline", label: t("screens.offline") },
+  ];
+  const KIND_OPTIONS = [
+    { value: "", label: t("screens.allCapabilities") },
+    ...KIND_ORDER.map((kind) => ({ value: kind, label: t(`screens.${kind}`) })),
+    { value: PENDING_FILTER, label: t("screens.needsConfig") },
+  ];
   return (
     <div className="bg-chrome ring-chrome-border ring-1 shadow-lg backdrop-blur-xl backdrop-saturate-150 flex min-h-64 flex-1 flex-col overflow-hidden rounded-3xl">
       <div className="flex flex-wrap items-center gap-2 p-4">

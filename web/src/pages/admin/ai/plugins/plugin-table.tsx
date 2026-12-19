@@ -32,18 +32,6 @@ import type { useAdminList } from "../../use-admin-list";
 export const SUPER_ONLY = "仅 super_admin 可用";
 
 /** 状态筛选：启用 / 停用，外加“有旧版模型”（有模型的协议固定在旧版本上，可以升级） */
-const STATUS_OPTIONS = [
-  ["", "全部状态"],
-  ["on", "已启用"],
-  ["off", "已停用"],
-  ["outdated", "有旧版模型"],
-] as const;
-
-const SOURCE_OPTIONS = [
-  ["", "全部来源"],
-  ["builtin", "内置"],
-  ["uploaded", "已上传"],
-] as const;
 
 /**
  * 插件页的表格：搜索、筛选、分页都在服务端；点整行打开插件弹窗。
@@ -73,6 +61,17 @@ export function PluginTable({
   onDelete: (plugin: PluginListItem) => void;
 }) {
   const { t } = useTranslation("admin");
+  const SOURCE_OPTIONS = [
+    ["", t("screens.allSources")],
+    ["builtin", t("screens.builtin")],
+    ["uploaded", t("screens.uploaded")],
+  ] as const;
+  const STATUS_OPTIONS = [
+    ["", t("screens.allStatus")],
+    ["on", t("screens.enabled")],
+    ["off", t("screens.disabled")],
+    ["outdated", t("screens.outdated")],
+  ] as const;
   const { items: rows, state: status } = list;
   const columns = 6;
 
@@ -159,9 +158,9 @@ export function PluginTable({
             {status === "error" && (
               <TableRow>
                 <TableCell colSpan={columns} className="text-destructive h-32 text-center">
-                  加载失败
+                  {t("screens.loadFailed")}
                   <button type="button" className="ml-1 underline" onClick={list.reload}>
-                    重试
+                    {t("screens.retry")}
                   </button>
                 </TableCell>
               </TableRow>
@@ -172,7 +171,7 @@ export function PluginTable({
                   colSpan={columns}
                   className="text-muted-foreground h-32 text-center text-sm"
                 >
-                  没有匹配的插件
+                  {t("screens.noPluginMatches")}
                 </TableCell>
               </TableRow>
             )}
@@ -233,7 +232,7 @@ export function PluginTable({
                     <TableCell className="px-3 py-3 text-xs whitespace-nowrap tabular-nums">
                       {plugin.model_count > 0 ? (
                         <>
-                          {plugin.model_count} 个在用
+                          {t("screens.modelsInUse", { count: plugin.model_count })}
                           {outdated > 0 && (
                             <>
                               {" · "}
@@ -250,7 +249,7 @@ export function PluginTable({
                         <Switch
                           checked={plugin.enabled}
                           disabled={!canWrite || toggling === plugin.key}
-                          aria-label={`${plugin.enabled ? "停用" : "启用"}插件 ${plugin.name}`}
+                          aria-label={`${plugin.enabled ? t("screens.disable") : t("screens.enable")}插件 ${plugin.name}`}
                           onCheckedChange={(checked) => onToggle(plugin, checked)}
                         />
                       </ReasonTooltip>
@@ -262,11 +261,12 @@ export function PluginTable({
                             size="sm"
                             variant="outline"
                             disabled={!!upgradeDeny}
-                            aria-label={`升级模型 ${plugin.name}`}
+                            aria-label={t("screens.upgradeModelName", { name: plugin.name })}
                             onClick={() => onUpgrade(plugin)}
                           >
                             <CircleArrowUp />
-                            升级模型{outdated > 0 && `（${outdated}）`}
+                            {t("screens.upgradeModels")}
+                            {outdated > 0 && `（${outdated}）`}
                           </Button>
                         </ReasonTooltip>
                         <RowMoreMenu label={`${plugin.name} 的更多操作`}>
@@ -276,7 +276,8 @@ export function PluginTable({
                             onClick={() => onDelete(plugin)}
                           >
                             <Trash2 />
-                            删除插件{!canWrite && `（${SUPER_ONLY}）`}
+                            {t("screens.deletePlugin")}
+                            {!canWrite && `（${SUPER_ONLY}）`}
                           </DropdownMenuItem>
                         </RowMoreMenu>
                       </div>

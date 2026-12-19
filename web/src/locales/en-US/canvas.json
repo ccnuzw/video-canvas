@@ -1,4 +1,40 @@
 {
+  "cutNode": {
+    "coverUnavailable": "Cover unavailable",
+    "cover": "Edit cover",
+    "output": "Final video output",
+    "audioOnly": "Audio only",
+    "noVisual": "No visible footage",
+    "empty": "Timeline is empty",
+    "summary_one": "{{count}} clip · {{duration}}",
+    "summary_other": "{{count}} clips · {{duration}}",
+    "exporting": "Exporting",
+    "openEditor": "Open editor"
+  },
+  "selectionFan": {
+    "label": "Generate using selected nodes",
+    "hint": "Drag or click to generate using selected nodes"
+  },
+  "groupToolbar": {
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "green": "Green",
+    "cyan": "Cyan",
+    "blue": "Blue",
+    "purple": "Purple",
+    "pink": "Pink",
+    "none": "None",
+    "color": "Color",
+    "background": "Background color",
+    "labelColor": "Label color",
+    "arrange": "Arrange layout",
+    "ungroup": "Ungroup",
+    "ungroupHint": "Ungroup this group and keep nodes in place",
+    "delete": "Delete group",
+    "deleteHint": "Delete group and its nodes",
+    "swatchLabel": "{{label}}: {{color}}"
+  },
   "addNodeMenu": {
     "items": {
       "image": {

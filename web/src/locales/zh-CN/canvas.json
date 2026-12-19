@@ -1,4 +1,40 @@
 {
+  "cutNode": {
+    "coverUnavailable": "封面不可用",
+    "cover": "剪辑封面",
+    "output": "成片输出",
+    "audioOnly": "纯音频",
+    "noVisual": "无可见画面",
+    "empty": "时间线为空",
+    "summary_one": "{{count}} 个片段 · {{duration}}",
+    "summary_other": "{{count}} 个片段 · {{duration}}",
+    "exporting": "正在导出",
+    "openEditor": "进入剪辑台"
+  },
+  "selectionFan": {
+    "label": "引用选中的节点生成",
+    "hint": "拖出去或点击，引用选中的节点生成"
+  },
+  "groupToolbar": {
+    "red": "红",
+    "orange": "橙",
+    "yellow": "黄",
+    "green": "绿",
+    "cyan": "青",
+    "blue": "蓝",
+    "purple": "紫",
+    "pink": "粉",
+    "none": "无",
+    "color": "颜色",
+    "background": "背景颜色",
+    "labelColor": "标签颜色",
+    "arrange": "整理布局",
+    "ungroup": "解组",
+    "ungroupHint": "解散这个组，节点原地保留",
+    "delete": "删除组",
+    "deleteHint": "删除组和组内节点",
+    "swatchLabel": "{{label}}：{{color}}"
+  },
   "addNodeMenu": {
     "items": {
       "image": {

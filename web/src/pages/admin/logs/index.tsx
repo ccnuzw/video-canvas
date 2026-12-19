@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import {
   AUDIT_MODULES,
   AUDIT_RANGES,
+  rangeLabel,
   AUDIT_FILTER_KEYS,
   auditFiltersOf,
   auditRequest,
@@ -86,9 +87,13 @@ export default function AuditsPage() {
             aria-label={t("audit.moduleFilter")}
             value={filters.module}
             onValueChange={(module) => patch({ module: module as AuditModule | "" })}
-            options={AUDIT_MODULES.map(([value, label]) => [
+            options={AUDIT_MODULES.map(([value]) => [
               value,
-              value === "" ? t("audit.allModules") : label,
+              value === ""
+                ? t("audit.allModules")
+                : t(
+                    `screens.${value === "settings" ? "systemSettings" : value === "system" ? "systemUpgrade" : value}`,
+                  ),
             ])}
           />
           <OptionSelect
@@ -97,7 +102,7 @@ export default function AuditsPage() {
             className="w-auto text-xs"
             value={filters.range}
             onValueChange={(range) => patch({ range: range as RangeKey })}
-            options={AUDIT_RANGES.map(([value, label]) => ({ value, label }))}
+            options={AUDIT_RANGES.map(([value]) => ({ value, label: rangeLabel(value, t) }))}
           />
         </div>
 

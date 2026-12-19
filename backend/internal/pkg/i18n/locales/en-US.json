@@ -473,5 +473,16 @@
   "errors.drama.textIdleTimeout": "The text model did not respond for a long time. Try again later.",
   "errors.drama.textTimeout": "The text model timed out. Try again later.",
   "errors.drama.promptSnapshotInvalid": "The built-in prompt snapshot is damaged. Choose it again in project settings.",
-  "errors.drama.textModelUnavailable": "The model channel is unavailable."
+  "errors.drama.textModelUnavailable": "The model channel is unavailable.",
+  "errors.drama.promptRevisionRequired": "Updating a prompt requires a revision",
+  "errors.drama.promptPresetChanged": "{{step}}: The prompt was removed or updated. Refresh and select it again",
+  "errors.drama.composeServiceMissing": "Transcoding failed: the compose service is not configured",
+  "errors.drama.composeInputInvalid": "Transcoding failed: the compose input is invalid",
+  "errors.drama.composeTempDir": "Transcoding failed: could not create a temporary directory",
+  "errors.drama.composeChosenVideoDownload": "Download failed: could not read a selected video",
+  "errors.drama.composeRender": "Transcoding failed: could not render the video",
+  "errors.drama.composeStore": "Transcoding failed: could not store the final video",
+  "errors.drama.composeTrackDownload": "Download failed: could not read an auxiliary track asset",
+  "errors.drama.timelineClipBroken": "Timeline track “{{track}}”, clip {{clip}} has an unavailable asset. Change its version or remove the clip",
+  "errors.drama.timelineAssetBroken": "An asset on the timeline is unavailable. Change its version or remove the clip"
 }
