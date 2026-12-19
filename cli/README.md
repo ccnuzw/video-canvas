@@ -222,8 +222,8 @@ vc generate image --model agnes-image-2.5-flash \
   --canvas <code> --node <节点id> --wait --timeout 300
 ```
 
-- **产物由服务端写回节点**：任务落终态时服务端直接写进画布节点并推送，不依赖浏览器在线。
-- `--canvas` 与 `--node` 要么都给、要么都不给（都不给是临时任务，产物只能从任务详情取地址）。
+- 同时指定 `--canvas` 和 `--node`，生成成功后服务端自动将产物写回节点，无需打开画布。
+- 两个参数都省略时提交临时任务，结果不回填画布。用 `vc task get <任务号>` 查看进度和结果，或用 `vc task wait <任务号>` 等待完成。
 - `--param 名=值` 可给多次，值先按 JSON 解释；复杂结构用 `--input '{...}'`（也支持 `@文件`、`-` 读标准输入，
   内容必须是 JSON 对象）。
 - 参考素材用 `--ref-image / --ref-video / --ref-audio`，可给多次或逗号分隔。
