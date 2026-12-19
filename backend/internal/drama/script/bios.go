@@ -42,6 +42,16 @@ var bioFieldLabels = map[string]bool{
 // bioAliasLabels 是值为别名的字段名，「- 外号：壕天帝」里的值同时并进别名。
 var bioAliasLabels = map[string]bool{"外号": true, "别名": true, "别称": true, "绰号": true, "又名": true, "昵称": true, "小名": true}
 
+// 研读结果常用「无」等占位。只按完整别名匹配，避免不同人物因同一个占位值被合并。
+func isPlaceholderAlias(alias string) bool {
+	switch strings.ToLower(alias) {
+	case "无", "暂无", "没有", "暂时没有", "无别名", "暂无别名", "无别称", "暂无别称",
+		"无外号", "暂无外号", "无小名", "-", "–", "—", "——", "none", "null", "nil":
+		return true
+	}
+	return false
+}
+
 const (
 	bioPlainNameMax = 20 // 不带粗体的名字段最长字数
 	bioAliasMax     = 12 // 括号里没有「外号：」前缀时，当别名的最长字数
@@ -172,7 +182,7 @@ func (p *bioParser) add(s string) {
 
 func (p *bioParser) alias(a string) {
 	a = strings.TrimSpace(a)
-	if a == "" || a == p.cur.Name || utf8.RuneCountInString(a) > bioAliasMax || reBioPunct.MatchString(a) {
+	if a == "" || a == p.cur.Name || isPlaceholderAlias(a) || utf8.RuneCountInString(a) > bioAliasMax || reBioPunct.MatchString(a) {
 		return
 	}
 	for _, old := range p.cur.Aliases {
@@ -257,7 +267,7 @@ func parseBioName(seg string, limit int) (Bio, string, bool) {
 	b := Bio{Name: name}
 	seen := map[string]bool{name: true}
 	for _, a := range append(parts[1:], parenAliases...) {
-		if a = strings.TrimSpace(a); a != "" && !seen[a] {
+		if a = strings.TrimSpace(a); a != "" && !seen[a] && !isPlaceholderAlias(a) {
 			seen[a] = true
 			b.Aliases = append(b.Aliases, a)
 		}
