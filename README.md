@@ -24,6 +24,19 @@ Kule breaks it into characters and shots, connects the steps on a canvas, and tu
 
 </div>
 
+## Sponsorship
+
+<table>
+  <tr>
+    <td><a href="https://grooroute.pro/sign-up?aff=Rjxg"><img src="docs/assets/sponsors/grooroute-pro.jpg" alt="GrooRoute Pro" width="180" /></a></td>
+    <td>
+      <strong>Thanks to GrooRoute Pro for sponsoring Kule</strong><br />
+      GrooRoute Pro provides an API for text and image models.<br />
+      <a href="https://grooroute.pro/sign-up?aff=Rjxg"><strong>Sign up for GrooRoute Pro →</strong></a>
+    </td>
+  </tr>
+</table>
+
 ## What you can do
 
 ### Drama Studio: turn a novel into a short drama
@@ -215,7 +228,7 @@ Thanks to everyone who has contributed to Kule:
   </tr>
 </table>
 
-## Support the project
+## Buy the author a coffee
 
 If Kule helps you, you can buy the author a coffee by scanning the WeChat code below. It supports ongoing development and maintenance.
 
