@@ -114,6 +114,15 @@ func TestParseBios(t *testing.T) {
 			},
 		},
 		{
+			name: "混合占位符只过滤完整别名，保留正式名和有效外号",
+			md: "## 无／无名／n/a\n- 别称：N/A、无心、None、空\n" +
+				"## 小云（外号：N/A、云儿）\n- 身份：学生。\n",
+			want: []script.Bio{
+				{Name: "无", Aliases: []string{"无名", "无心", "空"}, Text: "别称：N/A、无心、None、空"},
+				{Name: "小云", Aliases: []string{"云儿"}, Text: "身份：学生。"},
+			},
+		},
+		{
 			name: "斜杠和括号里的占位值也不进别名",
 			md:   "- **大壮／无**：四年级学生。\n## 嘟嘟（外号：无）\n- 身份：五年级学生。\n",
 			want: []script.Bio{
