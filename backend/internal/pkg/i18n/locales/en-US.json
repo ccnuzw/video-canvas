@@ -495,5 +495,17 @@
   "errors.drama.boardModelUnavailable": "The storyboard image model is unavailable. Select another model",
   "errors.drama.characterImageParams": "The character image parameters are unavailable. Select them again",
   "errors.drama.sceneImageParams": "The scene image parameters are unavailable. Select them again",
-  "errors.drama.propImageParams": "The prop image parameters are unavailable. Select them again"
+  "errors.drama.propImageParams": "The prop image parameters are unavailable. Select them again",
+  "processor.vendor.cloudflare": "Cloudflare R2",
+  "processor.vendor.tencent_ci": "Tencent Cloud CI",
+  "processor.vendor.aliyun_oss_img": "Alibaba Cloud OSS Image Processing",
+  "errors.processor.vendor": "Unsupported image processor vendor {{vendor}}",
+  "errors.processor.domainRequired": "Access domain cannot be empty",
+  "errors.processor.domainInvalid": "Enter a valid hostname, such as assets.example.com",
+  "errors.processor.width": "Thumbnail width must be between {{min}} and {{max}}",
+  "errors.processor.format": "Output format must be one of {{formats}}",
+  "errors.processor.frameTime": "Frame timestamp cannot be negative",
+  "errors.processor.quality": "Image quality must be between 1 and 100",
+  "errors.processor.name": "Name is required and must not exceed 64 characters",
+  "errors.processor.publicBaseRequired": "Set a public access domain in the storage configuration first"
 }

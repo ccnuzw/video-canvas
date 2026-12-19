@@ -96,6 +96,15 @@
     "src/pages/assets",
     "src/pages/profile",
     "src/components/profile",
-    "src/utils/profile"
+    "src/utils/profile",
+    "src/components/payment",
+    "src/utils/payment",
+    "src/store/payment.ts",
+    "src/pages/pay",
+    "src/components/canvas-editor/character-node.tsx",
+    "src/components/canvas-editor/character-episode-usage.tsx",
+    "src/components/canvas-editor/character-detail-dialog.tsx",
+    "src/components/canvas-editor/character-library-picker.tsx",
+    "src/components/canvas-editor/voice-history-list.tsx"
   ]
 }

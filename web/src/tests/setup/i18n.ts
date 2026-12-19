@@ -18,6 +18,7 @@ import enGeneration from "@/locales/en-US/generation.json";
 import enHome from "@/locales/en-US/home.json";
 import enPresets from "@/locales/en-US/presets.json";
 import enProfile from "@/locales/en-US/profile.json";
+import enPayment from "@/locales/en-US/payment.json";
 import enStoryboard from "@/locales/en-US/storyboard.json";
 import enTimeline from "@/locales/en-US/timeline.json";
 import zhAdmin from "@/locales/zh-CN/admin.json";
@@ -32,6 +33,7 @@ import zhGeneration from "@/locales/zh-CN/generation.json";
 import zhHome from "@/locales/zh-CN/home.json";
 import zhPresets from "@/locales/zh-CN/presets.json";
 import zhProfile from "@/locales/zh-CN/profile.json";
+import zhPayment from "@/locales/zh-CN/payment.json";
 import zhStoryboard from "@/locales/zh-CN/storyboard.json";
 import zhTimeline from "@/locales/zh-CN/timeline.json";
 
@@ -55,6 +57,7 @@ void i18n.use(initReactI18next).init({
       storyboard: zhStoryboard,
       presets: zhPresets,
       profile: zhProfile,
+      payment: zhPayment,
       generation: zhGeneration,
     },
     "en-US": {
@@ -71,6 +74,7 @@ void i18n.use(initReactI18next).init({
       storyboard: enStoryboard,
       presets: enPresets,
       profile: enProfile,
+      payment: enPayment,
       generation: enGeneration,
     },
   },
