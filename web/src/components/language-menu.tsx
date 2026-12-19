@@ -36,7 +36,7 @@ function LocaleOptions() {
 }
 
 /**
- * 账号菜单里的「语言」子菜单（侧栏账号菜单、画布右上角账号菜单）。
+ * 画布右上角账号菜单里的「语言」子菜单。
  * 必须放在 DropdownMenuContent 里面。
  */
 export function LanguageSubmenu() {
@@ -55,7 +55,7 @@ export function LanguageSubmenu() {
 }
 
 /**
- * 独立的语言切换胶囊（登录页右上角）：地球图标 + 当前语言名，点开选语言。
+ * 独立的语言切换按钮（首页、后台和登录页右上角）：地球图标 + 当前语言名，点开选语言。
  * 没登录的英文用户也能切换。
  */
 export function LanguageSwitcher({ className }: { className?: string }) {

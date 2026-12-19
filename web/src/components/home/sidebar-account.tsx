@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 
 import { NavUser } from "@/components/admin-ui/nav-user";
 import { CLIAgentDialog } from "@/components/cli/cli-agent-dialog";
-import { LanguageSubmenu } from "@/components/language-menu";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   useCanEnterAdmin,
@@ -50,7 +49,6 @@ export function SidebarAccount({ children }: { children?: ReactNode }) {
           <Terminal />
           {t("account.cli")}
         </DropdownMenuItem>
-        <LanguageSubmenu />
       </NavUser>
       <CLIAgentDialog open={cliOpen} onOpenChange={setCLIOpen} />
     </>
