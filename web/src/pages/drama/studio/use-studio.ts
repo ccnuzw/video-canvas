@@ -203,7 +203,7 @@ export const StudioContext = createContext<Studio | null>(null);
 
 export function useStudio(): Studio {
   const value = useContext(StudioContext);
-  if (!value) throw new Error("useStudio 必须在片段工作区内部使用");
+  if (!value) throw new Error(i18n.t("presets:studio.contextError"));
   return value;
 }
 
@@ -825,7 +825,9 @@ export function useStudioState(drama: Drama, no: number, refresh: () => Promise<
   const remove = useCallback<Studio["actions"]["remove"]>(
     async (segment) => {
       const ok = await confirm({
-        title: `删除片段 ${String(segment.seq + 1).padStart(2, "0")}？`,
+        title: i18n.t("presets:studio.deleteSegmentTitle", {
+          number: String(segment.seq + 1).padStart(2, "0"),
+        }),
         description: i18n.t("presets:studio.segmentDeleteBody"),
         confirmLabel: i18n.t("presets:studio.delete"),
         destructive: true,

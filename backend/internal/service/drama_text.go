@@ -298,7 +298,7 @@ func dramaRetryAssets(jobs []model.DramaJob, scope []int) ([]DramaCanvasAsset, e
 		}
 		return cp.NewAssets, nil
 	}
-	return nil, errcode.ErrDramaStepNotReady.WithMsg("没有待生成提示词的新资产")
+	return nil, errcode.ErrDramaStepNotReady.WithText("errors.drama.missingAssetPrompts", "没有待生成提示词的新资产", nil)
 }
 
 // dramaSameScope 比较范围集合，顺序差异不影响重试。

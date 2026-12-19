@@ -64,14 +64,14 @@ var boardPlaceholderRE = regexp.MustCompile(`\{\{([^{}]*)\}\}`)
 func checkBoardTemplate(body string) error {
 	for _, m := range boardPlaceholderRE.FindAllStringSubmatch(body, -1) {
 		if !slices.Contains(boardPlaceholders, m[1]) {
-			return errcode.ErrDramaPromptInvalid.WithMsg("不认识的占位符 " + m[0])
+			return errcode.ErrDramaPromptInvalid.WithText("errors.drama.unknownPlaceholder", "不认识的占位符 {{placeholder}}", map[string]any{"placeholder": m[0]})
 		}
 	}
 	if rest := boardPlaceholderRE.ReplaceAllString(body, ""); strings.Contains(rest, "{{") || strings.Contains(rest, "}}") {
-		return errcode.ErrDramaPromptInvalid.WithMsg("占位符没写完整，花括号要成对写成 {{名字}}")
+		return errcode.ErrDramaPromptInvalid.WithText("errors.drama.incompletePlaceholder", "占位符没写完整，花括号要成对写成 {{name}}", nil)
 	}
 	if !strings.Contains(body, boardShotsPlaceholder) {
-		return errcode.ErrDramaPromptInvalid.WithMsg("故事板提示词必须保留 " + boardShotsPlaceholder)
+		return errcode.ErrDramaPromptInvalid.WithText("errors.drama.requiredBoardPlaceholder", "故事板提示词必须保留 {{placeholder}}", map[string]any{"placeholder": boardShotsPlaceholder})
 	}
 	return nil
 }

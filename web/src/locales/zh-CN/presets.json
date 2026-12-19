@@ -1,5 +1,7 @@
 {
   "studio": {
+    "contextError": "useStudio 必须在片段工作区内部使用",
+    "deleteSegmentTitle": "删除片段 {{number}}？",
     "overwriteAdaptBody": "这份 {{format}} 转写稿被你改过，重新转写会覆盖这些修改。",
     "expiredRefsBody": "{{names}}有素材已失效。继续生成时会跳过失效素材，并保留可用的参考。",
     "expiredBatchRefsBody": "{{names}}有素材已失效。继续批量生成时会跳过失效素材，并保留可用的参考。",

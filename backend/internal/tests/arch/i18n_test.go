@@ -54,6 +54,23 @@ var i18nMigrated = []string{
 	"service/payment_admin_channel.go",
 	"service/payment_order.go",
 	"service/smtp_settings.go",
+	"service/drama.go",
+	"service/drama_agent_job.go",
+	"service/drama_board.go",
+	"service/drama_episode.go",
+	"service/drama_job.go",
+	"service/drama_layout.go",
+	"service/drama_media.go",
+	"service/drama_media_guard.go",
+	"service/drama_pipeline.go",
+	"service/drama_planning.go",
+	"service/drama_preflight.go",
+	"service/drama_segment_generate.go",
+	"service/drama_share.go",
+	"service/drama_storyboard.go",
+	"service/drama_text.go",
+	"service/drama_script_entity.go",
+	"service/drama_script_convert.go",
 }
 
 // walkGo 解析 internal/ 下全部非测试 Go 文件，对每个调用表达式执行 fn。

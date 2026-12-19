@@ -1,5 +1,7 @@
 {
   "studio": {
+    "contextError": "useStudio must be used inside the segment workspace",
+    "deleteSegmentTitle": "Delete segment {{number}}?",
     "overwriteAdaptBody": "You edited this {{format}} rewrite. Rewriting it again will overwrite your edits.",
     "expiredRefsBody": "{{names}} contain unavailable assets. Generation will skip unavailable assets and keep usable references.",
     "expiredBatchRefsBody": "{{names}} contain unavailable assets. Batch generation will skip unavailable assets and keep usable references.",
