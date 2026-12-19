@@ -702,6 +702,8 @@ test("generate --wait：成功时打印产物地址，退出码 0", async () => 
     );
     assert.equal(code, 0, stdout);
     assert.match(stdout, /https:\/\/cdn\.test\/a\.mp4/);
+    assert.match(stdout, /临时任务.*不回填画布/);
+    assert.doesNotMatch(stdout, /写回节点|节点 -/);
     assert.ok(site.polls >= 1);
   } finally {
     await site.close();
