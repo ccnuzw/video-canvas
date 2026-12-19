@@ -467,5 +467,11 @@
   "errors.drama.scriptRefs": "Episode {{episodes}} is still referenced. Update those episodes first.",
   "errors.drama.sceneLocationMissing": "Scene {{scene}} has a missing location",
   "errors.drama.sceneCharacterMissing": "Scene {{scene}} has a missing character",
-  "errors.drama.sceneElementInvalid": "Scene {{scene}}, line {{element}}: {{reason}}"
+  "errors.drama.sceneElementInvalid": "Scene {{scene}}, line {{element}}: {{reason}}",
+  "errors.drama.presetPromptInvalid": "The selected built-in prompt produced invalid output ({{step}})",
+  "errors.drama.customPromptInvalid": "The custom prompt or skill produced invalid output ({{step}})",
+  "errors.drama.textIdleTimeout": "The text model did not respond for a long time. Try again later.",
+  "errors.drama.textTimeout": "The text model timed out. Try again later.",
+  "errors.drama.promptSnapshotInvalid": "The built-in prompt snapshot is damaged. Choose it again in project settings.",
+  "errors.drama.textModelUnavailable": "The model channel is unavailable."
 }

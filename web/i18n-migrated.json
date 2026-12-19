@@ -73,6 +73,7 @@
     "src/pages/drama/workspace/side-panel.tsx",
     "src/pages/drama/workspace/script-area.tsx",
     "src/pages/drama/workspace/studio-area.tsx",
+    "src/pages/drama/studio",
     "src/utils/login",
     "src/utils/page-title.ts",
     "src/utils/requests/request.ts",
