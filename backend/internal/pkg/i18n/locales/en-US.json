@@ -484,5 +484,16 @@
   "errors.drama.composeStore": "Transcoding failed: could not store the final video",
   "errors.drama.composeTrackDownload": "Download failed: could not read an auxiliary track asset",
   "errors.drama.timelineClipBroken": "Timeline track “{{track}}”, clip {{clip}} has an unavailable asset. Change its version or remove the clip",
-  "errors.drama.timelineAssetBroken": "An asset on the timeline is unavailable. Change its version or remove the clip"
+  "errors.drama.timelineAssetBroken": "An asset on the timeline is unavailable. Change its version or remove the clip",
+  "errors.drama.adaptNoResult": "Prompt adaptation failed: the text model returned no result. Please try again later",
+  "errors.drama.adaptUpstream": "Prompt adaptation failed: {{reason}}",
+  "errors.drama.filteredAssets": "The model’s safety filter blocked prompt generation for these assets: {{assets}}",
+  "errors.drama.videoModelUnavailable": "The video model is unavailable. Select another model",
+  "errors.drama.characterModelUnavailable": "The character image model is unavailable. Select another model",
+  "errors.drama.sceneModelUnavailable": "The scene image model is unavailable. Select another model",
+  "errors.drama.propModelUnavailable": "The prop image model is unavailable. Select another model",
+  "errors.drama.boardModelUnavailable": "The storyboard image model is unavailable. Select another model",
+  "errors.drama.characterImageParams": "The character image parameters are unavailable. Select them again",
+  "errors.drama.sceneImageParams": "The scene image parameters are unavailable. Select them again",
+  "errors.drama.propImageParams": "The prop image parameters are unavailable. Select them again"
 }

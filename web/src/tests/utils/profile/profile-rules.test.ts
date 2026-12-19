@@ -169,3 +169,14 @@ describe("头像上传失败的提示", () => {
     );
   });
 });
+
+test("昵称回退提示随界面语言切换", async () => {
+  const { default: i18n } = await import("i18next");
+  const previous = i18n.language;
+  try {
+    await i18n.changeLanguage("en-US");
+    expect(nicknameState("", "lin").message).toBe("Leave blank to display lin");
+  } finally {
+    await i18n.changeLanguage(previous);
+  }
+});

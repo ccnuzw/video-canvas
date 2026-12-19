@@ -267,7 +267,7 @@ func (s *DramaService) runAssetPrompts(ctx context.Context, run *dramaRun, vars 
 	}
 	result := &dramaResult{cost: cp.Cost}
 	if len(cp.Filtered) > 0 {
-		result.failure = errcode.ErrDramaContentFiltered.WithMsg(filteredMessage(cp.Filtered))
+		result.failure = filteredError(cp.Filtered)
 	}
 	return result, nil
 }

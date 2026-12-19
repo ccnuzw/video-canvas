@@ -90,6 +90,12 @@
     "src/utils/admin/image-processor.ts",
     "src/components/canvas-editor/group-toolbar.tsx",
     "src/components/canvas-editor/cut-node.tsx",
-    "src/components/canvas-editor/selection-fan-handle.tsx"
+    "src/components/canvas-editor/selection-fan-handle.tsx",
+    "src/pages/admin/ai/queue",
+    "src/utils/admin/queue.ts",
+    "src/pages/assets",
+    "src/pages/profile",
+    "src/components/profile",
+    "src/utils/profile"
   ]
 }

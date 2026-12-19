@@ -103,10 +103,10 @@ export function LibraryView({
   /** 地址栏里的文件夹已经不存在（别处删了、链接过期）：回到根目录并提示 */
   useEffect(() => {
     if (folder && folders.folders && !currentFolder) {
-      toast.error("该内容已不存在");
+      toast.error(t("assetsUi.missing"));
       onFolderChange(null, { replace: true });
     }
-  }, [folder, folders.folders, currentFolder, onFolderChange]);
+  }, [folder, folders.folders, currentFolder, onFolderChange, t]);
 
   /** 一个文件上传并登记完成：当前列表在看同一位置时直接插到最前，其余只刷新计数 */
   const uploads = useAssetUploads((item, task) => {
@@ -116,7 +116,7 @@ export function LibraryView({
   });
 
   const onDrop = (accepted: File[], rejected: FileRejection[]) => {
-    if (rejected.length > 0) toast.error(`不支持的文件类型：${rejected[0]?.file.name}`);
+    if (rejected[0]) toast.error(t("assetsUi.unsupportedFile", { name: rejected[0].file.name }));
     if (accepted.length > 0) uploads.add(accepted, folder);
   };
   const {
@@ -137,9 +137,9 @@ export function LibraryView({
       items.map((item) => ({
         id: item.asset.id,
         asset: item.asset,
-        label: item.name || item.asset.fileName || "素材",
+        label: item.name || item.asset.fileName || t("assetsUi.asset"),
       })),
-    [items],
+    [items, t],
   );
 
   /** 该位置正在上传的任务；搜索结果里不显示，它们不属于搜索结果 */
@@ -154,7 +154,7 @@ export function LibraryView({
     if (!ok) return;
     folders.adjust(item.folderId, -1);
     folders.reload();
-    toast.success("已删除");
+    toast.success(t("assetsUi.deleted"));
   };
 
   const confirmRemove = () => {
@@ -175,7 +175,7 @@ export function LibraryView({
     );
     if (!ok) throw new Error("move failed");
     folders.reload();
-    toast.success("已移动");
+    toast.success(t("assetsUi.moved"));
   };
 
   const renameItem = async (item: LibraryItemDto, name: string) => {
@@ -185,7 +185,7 @@ export function LibraryView({
       list.update((items) =>
         items.map((entry) => (entry.id === item.id ? { ...entry, name: saved } : entry)),
       );
-    toast.success("已重命名");
+    toast.success(t("assetsUi.renamed"));
   };
 
   const confirmDelete = async () => {
@@ -195,7 +195,7 @@ export function LibraryView({
     try {
       const removed = await folders.remove(target.id);
       if (folder === target.id) onFolderChange(null, { replace: true });
-      toast.success(`已删除文件夹，移出 ${removed} 个素材`);
+      toast.success(t("assetsUi.folderDeleted", { count: removed }));
     } catch {
       // 失败提示由请求层弹出，列表不动
     }
@@ -252,7 +252,7 @@ export function LibraryView({
               setSelected([]);
             }}
           >
-            {batchPicking ? "取消多选" : "批量备案"}
+            {batchPicking ? t("assetsUi.cancelMultiSelect") : t("assetsUi.batchFiling")}
           </Button>
           <NewMenu
             canCreateFolder={folder === null}
@@ -265,21 +265,21 @@ export function LibraryView({
       {batchPicking ? (
         <div className="bg-background/95 sticky top-0 z-20 mb-3 flex items-center gap-3 border-b py-2">
           <span className="text-muted-foreground text-sm tabular-nums">
-            已选 {selected.length}/{FILING_BATCH_LIMIT} 张
+            {t("assetsUi.filingSelected", { count: selected.length, limit: FILING_BATCH_LIMIT })}
           </span>
           <Button
             size="sm"
             disabled={selected.length === 0 || !humans.filingReady}
             onClick={() => setBatchAssets(selected)}
           >
-            确认批量备案
+            {t("assetsUi.confirmBatchFiling")}
           </Button>
         </div>
       ) : (
         !humans.loading &&
         !humans.error &&
         !humans.filingReady && (
-          <p className="text-muted-foreground mb-3 text-xs">暂不能提交备案，请联系管理员。</p>
+          <p className="text-muted-foreground mb-3 text-xs">{t("assetsUi.filingUnavailable")}</p>
         )
       )}
 
@@ -337,9 +337,9 @@ export function LibraryView({
               const image = human?.images.find((entry) => entry.asset?.id === asset.id);
               const reason =
                 asset.kind !== "image"
-                  ? "仅支持图片"
+                  ? t("assetsUi.onlyImages")
                   : selected.length >= FILING_BATCH_LIMIT
-                    ? "已达单批上限"
+                    ? t("assetsUi.filingLimit")
                     : null;
               return (
                 <LibraryAssetCard
@@ -408,7 +408,9 @@ export function LibraryView({
       >
         <span className="bg-chrome ring-chrome-border flex items-center gap-2 rounded-full px-4 py-2 text-sm ring-1">
           <Upload className="size-4" />
-          松开上传到{currentFolder ? `「${currentFolder.name}」` : "根目录"}
+          {currentFolder
+            ? t("assetsUi.dropUploadFolder", { name: currentFolder.name })
+            : t("assetsUi.dropUploadRoot")}
         </span>
       </div>
 
@@ -438,15 +440,17 @@ export function LibraryView({
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>删除文件夹「{deleting?.name}」？</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("assetsUi.deleteFolderTitle", { name: deleting?.name ?? "" })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              将移除文件夹及其中 {deleting?.itemCount ?? 0} 个素材；画布里已使用的素材不受影响。
+              {t("assetsUi.deleteFolderBody", { count: deleting?.itemCount ?? 0 })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogCancel>{t("assetsUi.cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={() => void confirmDelete()}>
-              删除
+              {t("assetsUi.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -455,15 +459,13 @@ export function LibraryView({
       <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>删除这个素材？</AlertDialogTitle>
-            <AlertDialogDescription>
-              将从个人资产库移除；画布里已使用的素材不受影响。
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("assetsUi.deleteAssetTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("assetsUi.deleteAssetBody")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogCancel>{t("assetsUi.cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={confirmRemove}>
-              删除
+              {t("assetsUi.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -472,7 +474,7 @@ export function LibraryView({
       <AssetDeleteDialog
         open={deletingAsset !== null}
         assetId={deletingAsset?.asset.id ?? ""}
-        voiceName={deletingAsset?.name || deletingAsset?.asset.fileName || "音色"}
+        voiceName={deletingAsset?.name || deletingAsset?.asset.fileName || t("assetsUi.voice")}
         onClose={() => setDeletingAsset(null)}
         onDeleted={(assetId) => {
           list.update((items) => items.filter((item) => item.asset.id !== assetId));
@@ -482,8 +484,8 @@ export function LibraryView({
       <FolderPickerDialog
         open={moving !== null}
         onOpenChange={(open) => !open && setMoving(null)}
-        title="移动到"
-        confirmLabel="移动"
+        title={t("assetsUi.moveTo")}
+        confirmLabel={t("assetsUi.move")}
         initialFolderId={moving?.folderId ?? null}
         currentFolderId={moving?.folderId ?? null}
         onConfirm={(folderId) => (moving ? move(moving, folderId) : Promise.resolve())}
@@ -496,7 +498,7 @@ export function LibraryView({
         onClose={() => setEnrolling(null)}
         onDone={(human) => {
           humans.upsert(human);
-          toast.success(`已加入「${human.name}」，正在备案`);
+          toast.success(t("assetsUi.enrolled", { name: human.name }));
         }}
       />
       <FilingBatchDialog

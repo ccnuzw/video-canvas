@@ -138,6 +138,7 @@ export function HumansView() {
 
 /** 一张真人卡：封面 + 状态 + 名称 + 可用张数 */
 function HumanCard({ human, onOpen }: { human: VirtualHumanDto; onOpen: () => void }) {
+  const { t } = useTranslation("editor");
   const cover = human.images[0]?.asset;
   const ready = readyImages(human).length;
   return (
@@ -154,7 +155,7 @@ function HumanCard({ human, onOpen }: { human: VirtualHumanDto; onOpen: () => vo
         <span className="from-cover-scrim text-cover-foreground absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-linear-to-t to-transparent px-3 pt-10 pb-2.5">
           <span className="truncate text-sm font-medium">{human.name}</span>
           <span className="shrink-0 text-[11px] tabular-nums opacity-80">
-            可用 {ready}/{human.images.length}
+            {t("assetsUi.humanImagesReady", { ready, total: human.images.length })}
           </span>
         </span>
       </motion.button>
