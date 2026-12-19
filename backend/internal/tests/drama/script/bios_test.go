@@ -123,6 +123,15 @@ func TestParseBios(t *testing.T) {
 			},
 		},
 		{
+			name: "仅过滤独立的 N/A，保留中英文混写的完整别名",
+			md: "## 小N/A姐／N／A\n- 别称：小N/A哥、N ／ A、N、A\n" +
+				"## 阿南（别称：N／A、南哥）\n- 身份：同事。\n",
+			want: []script.Bio{
+				{Name: "小N", Aliases: []string{"A姐", "A哥", "N", "A"}, Text: "别称：小N/A哥、N ／ A、N、A"},
+				{Name: "阿南", Aliases: []string{"南哥"}, Text: "身份：同事。"},
+			},
+		},
+		{
 			name: "斜杠和括号里的占位值也不进别名",
 			md:   "- **大壮／无**：四年级学生。\n## 嘟嘟（外号：无）\n- 身份：五年级学生。\n",
 			want: []script.Bio{

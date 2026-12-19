@@ -17,12 +17,12 @@ var (
 	reBioHeading = regexp.MustCompile(`^#{1,6}\s+(.+?)\s*#*$`)
 	reBioBullet  = regexp.MustCompile(`^(?:[-*+]|\d+[.、．)）])\s+(.*)$`)
 	// reBioBold 是「**名字**：内容」，冒号可以写在粗体里面，也可以没有内容
-	reBioBold    = regexp.MustCompile(`^\*\*([^*]+?)\s*[:：]?\s*\*\*\s*(.*)$`)
-	reBioOrdinal = regexp.MustCompile(`^(?:\d+|[一二三四五六七八九十]+)\s*[.、．)）]\s*`)
-	reBioParen   = regexp.MustCompile(`[（(]([^）)]*)[）)]`)
-	// 先识别完整的 N/A 占位符，避免按斜杠拆成两个不同人物都会拥有的别名 N 和 A。
-	reBioNameSep  = regexp.MustCompile(`\s*(?:(?i:\bn/a\b)|[／/])\s*`)
-	reBioAliasSep = regexp.MustCompile(`\s*(?:(?i:\bn/a\b)|[、，,／/;；])\s*`)
+	reBioBold     = regexp.MustCompile(`^\*\*([^*]+?)\s*[:：]?\s*\*\*\s*(.*)$`)
+	reBioOrdinal  = regexp.MustCompile(`^(?:\d+|[一二三四五六七八九十]+)\s*[.、．)）]\s*`)
+	reBioParen    = regexp.MustCompile(`[（(]([^）)]*)[）)]`)
+	reBioNameSep  = regexp.MustCompile(`\s*[／/]\s*`)
+	reBioAliasSep = regexp.MustCompile(`\s*[、，,;；]\s*`)
+	reBioNA       = regexp.MustCompile(`(?i)^n\s*[／/]\s*a$`)
 	reBioAliasTag = regexp.MustCompile(`^(?:外号|又名|别名|别称|绰号|昵称|小名|本名|原名|化名|艺名|曾用名|也叫|人称|又称)\s*[:：]?\s*`)
 	// reBioGroup 命中的标题是分组（「主要人物」「反派阵营」「人物关系」），不是某个人
 	reBioGroup = regexp.MustCompile(`人物|角色|主角|配角|反派|群像|其他|阵营|家族|势力|关系`)
@@ -47,10 +47,27 @@ var bioAliasLabels = map[string]bool{"外号": true, "别名": true, "别称": t
 func isPlaceholderAlias(alias string) bool {
 	switch strings.ToLower(alias) {
 	case "无", "暂无", "没有", "暂时没有", "无别名", "暂无别名", "无别称", "暂无别称",
-		"无外号", "暂无外号", "无小名", "-", "–", "—", "——", "n/a", "none", "null", "nil":
+		"无外号", "暂无外号", "无小名", "-", "–", "—", "——", "none", "null", "nil":
 		return true
 	}
-	return false
+	return reBioNA.MatchString(alias)
+}
+
+// splitBioAliases 只把斜杠两边独立的 N 和 A 视为占位符，保留「小N/A姐」及「N、A」里的真实别名。
+func splitBioAliases(value string) []string {
+	var aliases []string
+	for _, group := range reBioAliasSep.Split(strings.TrimSpace(value), -1) {
+		parts := reBioNameSep.Split(group, -1)
+		for len(parts) > 0 {
+			if len(parts) >= 2 && strings.EqualFold(parts[0], "n") && strings.EqualFold(parts[1], "a") {
+				parts = parts[2:]
+				continue
+			}
+			aliases = append(aliases, parts[0])
+			parts = parts[1:]
+		}
+	}
+	return aliases
 }
 
 const (
@@ -163,7 +180,7 @@ func (p *bioParser) field(label, rest string, ok bool, body string) {
 		return
 	}
 	if bioAliasLabels[label] {
-		for _, a := range reBioAliasSep.Split(rest, -1) {
+		for _, a := range splitBioAliases(rest) {
 			p.alias(a)
 		}
 	}
@@ -252,7 +269,7 @@ func parseBioName(seg string, limit int) (Bio, string, bool) {
 		switch {
 		case inner == "":
 		case reBioAliasTag.MatchString(inner):
-			parenAliases = append(parenAliases, reBioAliasSep.Split(reBioAliasTag.ReplaceAllString(inner, ""), -1)...)
+			parenAliases = append(parenAliases, splitBioAliases(reBioAliasTag.ReplaceAllString(inner, ""))...)
 		case utf8.RuneCountInString(inner) <= bioAliasMax && !reBioPunct.MatchString(inner) && !reBioRole.MatchString(inner) && !strings.ContainsAny(inner, "0123456789岁"):
 			parenAliases = append(parenAliases, inner)
 		default:
@@ -260,14 +277,17 @@ func parseBioName(seg string, limit int) (Bio, string, bool) {
 		}
 		return ""
 	})
-	parts := reBioNameSep.Split(strings.TrimSpace(plain), -1)
+	parts := reBioNameSep.Split(strings.TrimSpace(plain), 2)
 	name := strings.TrimSpace(parts[0])
 	if name == "" || utf8.RuneCountInString(name) > limit {
 		return Bio{}, "", false
 	}
 	b := Bio{Name: name}
 	seen := map[string]bool{name: true}
-	for _, a := range append(parts[1:], parenAliases...) {
+	if len(parts) > 1 {
+		parenAliases = append(splitBioAliases(parts[1]), parenAliases...)
+	}
+	for _, a := range parenAliases {
 		if a = strings.TrimSpace(a); a != "" && !seen[a] && !isPlaceholderAlias(a) {
 			seen[a] = true
 			b.Aliases = append(b.Aliases, a)
