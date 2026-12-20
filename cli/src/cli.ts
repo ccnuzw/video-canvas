@@ -170,7 +170,7 @@ const USAGE = cliText(
 
 画布节点级编辑（每次都要在终端确认；这是约定性的软闸门，不是安全边界）
   canvas node add <code> --kind <script|image|video|audio> [--label 标题] [--text 正文] [--prompt 提示词]
-                        [--model 模型] [--at x,y]
+                        [--model 模型] [--at x,y]（协作画布省略坐标时放在已有内容右侧）
   canvas node set <code> <节点id> [--label 标题] [--text 正文] [--prompt 提示词] [--model 模型]
   canvas node rm <code> <节点id> [更多节点id...]
                                         只提交差异；服务端按 revision 乐观锁写入
