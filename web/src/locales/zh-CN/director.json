@@ -165,5 +165,14 @@
   "figures": {
     "male": "男性",
     "female": "女性"
+  },
+  "panels": {
+    "assets": "资产",
+    "sidebar": "图层与属性",
+    "timeline": "展开时间轴",
+    "collapse": "收起时间轴",
+    "more": "更多工具",
+    "preview": "机位预览",
+    "failed": "3D 视口不可用，请关闭导演台后重试。"
   }
 }
