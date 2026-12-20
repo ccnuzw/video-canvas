@@ -22,13 +22,12 @@ const SPLIT_PADDING = 16;
  * 浮窗（视口右下角的小窗）和左右分栏（右半边整块是机位画面，画面按画幅居中放大）。
  * 两种摆法是同一棵元素树、只换样式，所以切换时渲染器不重建。
  */
-export function DirectorPreview({ allowSplit = true }: { allowSplit?: boolean }) {
+export function DirectorPreview({ share }: { share: number }) {
   const { t } = useTranslation("director");
   const hostRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const shotRef = useRef<ReturnType<typeof createShotRenderer> | null>(null);
-  const split = useDirectorStore((state) => state.previewSplit) && allowSplit;
-  const splitShare = useDirectorStore((state) => state.panels.split);
+  const split = useDirectorStore((state) => state.previewSplit) && share > 0;
   /** 分栏时画面区的大小（含留白） */
   const [box, setBox] = useState({ width: 0, height: 0 });
   const cameras = useDirectorStore((state) => state.scene?.cameras ?? NO_CAMERAS);
@@ -100,7 +99,7 @@ export function DirectorPreview({ allowSplit = true }: { allowSplit?: boolean })
   return (
     <div
       // 分栏时宽度是视口区的一个比例（可以拖分界线调）；浮窗是固定大小
-      style={split ? { width: `${splitShare * 100}%` } : undefined}
+      style={split ? { width: `${share * 100}%` } : undefined}
       className={cn(
         "bg-card border-border",
         split
@@ -135,7 +134,7 @@ export function DirectorPreview({ allowSplit = true }: { allowSplit?: boolean })
         <button
           type="button"
           title={split ? t("preview.float") : t("preview.split")}
-          hidden={!allowSplit}
+          hidden={share === 0}
           aria-label={split ? t("preview.float") : t("preview.split")}
           onClick={() => useDirectorStore.getState().toggleSplit()}
           className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring ml-auto inline-flex size-6 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2"

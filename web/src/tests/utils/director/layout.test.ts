@@ -289,3 +289,41 @@ test("折叠资产后窗口变窄，下一次点击可直接打开抽屉", () =>
   });
   expect(layout.canDockAssets).toBe(false);
 });
+
+describe("机位预览与实际可用空间", () => {
+  test("矮窗口内即使保留分栏偏好，隐藏的预览也不分走视口", () => {
+    const layout = resolveWorkbenchLayout({
+      area: { width: 812, height: 375 },
+      sizes: { ...DEFAULT_PANELS, sidebar: 240, split: 0.25 },
+      assetsOpen: true,
+    });
+    expect(layout.viewport.width).toBe(520);
+    expect(layout.preview.limited).toBe(true);
+    expect(layout.preview.share).toBe(0);
+  });
+  test("超宽的旧分栏偏好按当前空间收窄，保留可拖动的分界线", () => {
+    const sizes = { ...DEFAULT_PANELS, split: 0.75 };
+    const layout = resolveWorkbenchLayout({
+      area: { width: 1360, height: 900 },
+      sizes,
+      assetsOpen: true,
+    });
+    expect(layout.preview.share).toBeGreaterThan(0);
+    expect(layout.preview.share).toBe(layout.preview.maxShare);
+    expect(layout.viewport.width * (1 - layout.preview.share)).toBeCloseTo(MIN_VIEWPORT.width);
+    expect(sizes.split).toBe(0.75);
+    expect(
+      resolveWorkbenchLayout({ area: { width: 2400, height: 900 }, sizes, assetsOpen: true })
+        .preview.share,
+    ).toBe(0.75);
+  });
+  test("最小分栏也会挤占主视口时仅提供浮窗", () => {
+    const layout = resolveWorkbenchLayout({
+      area: { width: 768, height: 1024 },
+      sizes: DEFAULT_PANELS,
+      assetsOpen: true,
+    });
+    expect(layout.preview.limited).toBe(false);
+    expect(layout.preview.share).toBe(0);
+  });
+});

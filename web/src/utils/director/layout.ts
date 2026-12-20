@@ -134,6 +134,8 @@ export interface WorkbenchLayoutInput {
 }
 
 export interface WorkbenchLayout {
+  /** 预览不能停靠时 share 为零，用户原有的分栏比例保持不变。 */
+  preview: { limited: boolean; share: number; maxShare: number };
   /** 规整后的尺寸偏好，不因自动折叠被修改 */
   sizes: PanelSizes;
   /** 即使偏好为收起，也要提前判断下次点击能否停靠，否则应直接弹出抽屉 */
@@ -208,7 +210,13 @@ export function resolveWorkbenchLayout(input: WorkbenchLayoutInput): WorkbenchLa
     ),
     height: Math.max(0, bodyHeight - timelineHeight),
   };
+  // 浮窗最高 236px，另留机位栏、参数行与上下边距。短窗口可手动唤起浮窗。
+  const limited = compact || viewport.height < 330;
+  const available = viewport.width > 0 ? 1 - MIN_VIEWPORT.width / viewport.width : 0;
+  const maxShare =
+    limited || available < PANEL_LIMITS.split.min ? 0 : Math.min(available, PANEL_LIMITS.split.max);
   return {
+    preview: { limited, maxShare, share: Math.min(sizes.split, maxShare) },
     sizes,
     canDockAssets,
     assetsOpen,

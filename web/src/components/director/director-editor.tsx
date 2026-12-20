@@ -140,18 +140,17 @@ export default function DirectorEditor() {
     timelineOpen,
   });
   const { sizes, assetsOpen, sidebarOpen, timelineMode } = layout;
-  const allowSplit =
-    !compact &&
-    layout.viewport.width * (1 - sizes.split) >= MIN_VIEWPORT.width &&
-    layout.viewport.height >= MIN_VIEWPORT.height;
-  const split = splitRequested && allowSplit;
-  const limitedPreview = compact || layout.viewport.height < 330;
+  const { limited: limitedPreview, share, maxShare } = layout.preview;
+  const split = splitRequested && share > 0;
 
   /** 改面板尺寸：夹在它自己的范围里，也不挤掉 3D 视口区的最小尺寸 */
   const setPanel = (kind: PanelKind, value: number) =>
     useDirectorStore
       .getState()
-      .setPanel(kind, Math.min(value, panelMax(kind, sizes, area, assetsOpen)));
+      .setPanel(
+        kind,
+        Math.min(value, kind === "split" ? maxShare : panelMax(kind, sizes, area, assetsOpen)),
+      );
   const savePanels = () => useDirectorStore.getState().savePanels();
   const resetPanel = (kind: PanelKind) => useDirectorStore.getState().resetPanel(kind);
   const canUndo = useDirectorStore((state) => state.past.length > 0);
@@ -448,7 +447,7 @@ export default function DirectorEditor() {
         <main ref={mainRef} className="relative min-h-0 min-w-0 overflow-hidden">
           {/* 导演视角：分栏时收成左边一块（右边是机位画面）；视口自己始终挂着，只是这个容器变窄，WebGL 上下文不重建 */}
           <div
-            style={{ right: split ? `${sizes.split * 100}%` : 0 }}
+            style={{ right: split ? `${share * 100}%` : 0 }}
             className="absolute inset-y-0 left-0"
           >
             <ViewBoundary message={t("panels.failed")}>
@@ -482,15 +481,15 @@ export default function DirectorEditor() {
           </div>
           {(!limitedPreview || previewVisible) && (
             <ViewBoundary message={t("panels.failed")}>
-              <DirectorPreview allowSplit={allowSplit} />
+              <DirectorPreview share={share} />
             </ViewBoundary>
           )}
           {split && (
             <ResizeHandle
               orientation="vertical"
               label="机位画面宽度"
-              style={{ left: `${(1 - sizes.split) * 100}%`, top: 0, bottom: 0, ...HANDLE }}
-              onStart={() => sizes.split * (mainRef.current?.clientWidth ?? 0)}
+              style={{ left: `${(1 - share) * 100}%`, top: 0, bottom: 0, ...HANDLE }}
+              onStart={() => share * (mainRef.current?.clientWidth ?? 0)}
               onMove={(start, delta) => {
                 const width = mainRef.current?.clientWidth ?? 0;
                 if (width > 0) setPanel("split", (start - delta) / width);
@@ -499,7 +498,7 @@ export default function DirectorEditor() {
               onReset={() => resetPanel("split")}
               onNudge={(direction) => {
                 const width = mainRef.current?.clientWidth ?? 0;
-                if (width > 0) setPanel("split", sizes.split - (direction * NUDGE_STEP) / width);
+                if (width > 0) setPanel("split", share - (direction * NUDGE_STEP) / width);
               }}
             />
           )}
