@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import path from "node:path";
+import { findExecutable } from "./media-tools.ts";
 import { APIError, normalizeBase, request, siteRootOf } from "../client.ts";
 import { cliText as t } from "../locale.ts";
 import { CLI_NAME, cliInfo } from "../meta.ts";
@@ -51,8 +51,8 @@ async function readAccount(ctx: Ctx): Promise<Me> {
   if (
     typeof account?.username !== "string" ||
     !account.username.trim() ||
-    (account.nickname != null && typeof account.nickname !== "string") ||
-    (account.role != null && typeof account.role !== "string")
+    (account.nickname !== undefined && typeof account.nickname !== "string") ||
+    (account.role !== undefined && typeof account.role !== "string")
   ) {
     throw new InvalidResponse(
       t("账号响应格式异常，请检查站点接口", "Invalid account response. Check the site API."),
@@ -152,31 +152,6 @@ interface Item {
   detail: string;
 }
 
-function findExecutable(name: string, env: NodeJS.ProcessEnv): string | undefined {
-  const dirs = String(env.PATH || "")
-    .split(path.delimiter)
-    .filter(Boolean);
-  const exts =
-    process.platform === "win32"
-      ? String(env.PATHEXT || ".EXE;.CMD;.BAT;.COM")
-          .split(";")
-          .filter(Boolean)
-      : [""];
-  for (const dir of dirs) {
-    for (const ext of exts) {
-      const full = path.join(dir, name + ext);
-      try {
-        if (!fs.statSync(full).isFile()) continue;
-        fs.accessSync(full, fs.constants.X_OK);
-        return full;
-      } catch {
-        // 继续找下一个候选路径
-      }
-    }
-  }
-  return undefined;
-}
-
 /** 健康接口兼容早期字符串版本和当前版本对象，只展示已知的依赖状态。 */
 async function checkServer(ctx: Ctx, base: string): Promise<Item> {
   const name = "server";
@@ -262,7 +237,7 @@ export async function diagnostics(ctx: Ctx, command: "doctor" | "status"): Promi
           : t("未配置 API 地址，请用 --base 指定", "No API URL configured. Use --base."),
     });
   }
-  for (const name of ["ffmpeg", "ffprobe"]) {
+  for (const name of ["ffmpeg", "ffprobe"] as const) {
     const file = findExecutable(name, ctx.env);
     items.push({
       name,

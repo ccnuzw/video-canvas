@@ -412,3 +412,20 @@ test("积分响应字段异常时拒绝展示无效余额", async (context) => {
   assert.match(status.stdout, /Invalid credits response/);
   assert.doesNotMatch(status.stdout, /nested-private-value/);
 });
+
+test("status：允许省略昵称和角色，但拒绝契约外的空值", async (context) => {
+  let profile: Record<string, unknown> = { username: "alice" };
+  const site = await startSite((req) => (req.path === "/api/v1/me" ? ok(profile) : credits));
+  context.after(() => site.close());
+  const config = tempConfig({ base: site.base, token: "test-token" });
+  context.after(() => fs.rmSync(config, { recursive: true, force: true }));
+  const status = () => runCli(["status", "--json"], { XDG_CONFIG_HOME: config });
+  assert.equal((await status()).code, 0);
+  for (const field of ["nickname", "role"]) {
+    profile = { username: "alice", [field]: null };
+    const result = await status();
+    assert.equal(result.code, 1);
+    assert.match(result.stdout, /账号响应格式异常/);
+  }
+  assert.equal(site.requests.filter((req) => req.path === "/api/v1/credits").length, 1);
+});
