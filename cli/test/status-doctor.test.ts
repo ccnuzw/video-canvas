@@ -372,3 +372,43 @@ test("英文帮助和诊断区分未登录与跨站点，旧令牌不会被带�
     [["GET", "/health", undefined]],
   );
 });
+
+test("账号响应缺失或字段异常时不判定为已登录，不请求积分或回显嵌套对象", async (context) => {
+  const site = await startSite((req) =>
+    req.path === "/health"
+      ? healthOk
+      : req.path === "/api/v1/me"
+        ? ok({ nickname: { token: "nested-private-value" } })
+        : credits,
+  );
+  context.after(() => site.close());
+  const config = tempConfig({ base: site.base, token: "test-token" });
+  context.after(() => fs.rmSync(config, { recursive: true, force: true }));
+  const env = { XDG_CONFIG_HOME: config };
+  const status = await runCli(["status", "--json"], env);
+  const doctor = await runCli(["doctor", "--json"], env);
+  assert.equal(status.code, 1);
+  assert.equal(
+    parseJson(doctor).data.items.find((item: { name: string }) => item.name === "account").status,
+    "fail",
+  );
+  assert.doesNotMatch(status.stdout + doctor.stdout, /nested-private-value/);
+  assert.ok(!site.requests.some((req) => req.path === "/api/v1/credits"));
+});
+test("积分响应字段异常时拒绝展示无效余额", async (context) => {
+  const site = await startSite((req) =>
+    req.path === "/api/v1/me"
+      ? me
+      : ok({ balance: { detail: "nested-private-value" }, frozen: 0, available: 0 }),
+  );
+  context.after(() => site.close());
+  const config = tempConfig({ base: site.base, token: "test-token" });
+  context.after(() => fs.rmSync(config, { recursive: true, force: true }));
+  const status = await runCli(["status", "--json"], {
+    XDG_CONFIG_HOME: config,
+    VC_LOCALE: "en-US",
+  });
+  assert.equal(status.code, 1);
+  assert.match(status.stdout, /Invalid credits response/);
+  assert.doesNotMatch(status.stdout, /nested-private-value/);
+});

@@ -43,6 +43,36 @@ function get<T>(ctx: Ctx, route: string): Promise<T> {
   });
 }
 
+// HTTP 成功不代表响应符合账号契约。只保留校验过的字段，避免透传嵌套数据。
+class InvalidResponse extends Error {}
+
+async function readAccount(ctx: Ctx): Promise<Me> {
+  const account = await get<Me>(ctx, "/me");
+  if (
+    typeof account?.username !== "string" ||
+    !account.username.trim() ||
+    (account.nickname != null && typeof account.nickname !== "string") ||
+    (account.role != null && typeof account.role !== "string")
+  ) {
+    throw new InvalidResponse(
+      t("账号响应格式异常，请检查站点接口", "Invalid account response. Check the site API."),
+    );
+  }
+  const { username, nickname, role } = account;
+  return { username, nickname, role };
+}
+
+async function readCredits(ctx: Ctx): Promise<Credits> {
+  const data = await get<Credits>(ctx, "/credits");
+  if (!data || ![data.balance, data.frozen, data.available].every(Number.isSafeInteger)) {
+    throw new InvalidResponse(
+      t("积分响应格式异常，请检查站点接口", "Invalid credits response. Check the site API."),
+    );
+  }
+  const { balance, frozen, available } = data;
+  return { balance, frozen, available };
+}
+
 const expired = t("登录态已过期，请重新执行 vc login", "Session expired. Run vc login again.");
 function signIn(ctx: Ctx): string {
   return ctx.baseMismatch
@@ -55,6 +85,7 @@ function signIn(ctx: Ctx): string {
 
 // 不转发服务端的原始正文、请求地址或错误附加数据。
 function failure(err: unknown): string {
+  if (err instanceof InvalidResponse) return err.message;
   if (err instanceof APIError && err.status === 401) return expired;
   if (err instanceof APIError && err.status >= 400)
     return t(`请求失败（HTTP ${err.status}）`, `Request failed (HTTP ${err.status})`);
@@ -72,10 +103,9 @@ async function status(ctx: Ctx) {
   let sessionExpired = false;
   if (ctx.token) {
     try {
-      const { username, nickname, role } = await get<Me>(ctx, "/me");
-      const { balance, frozen, available } = await get<Credits>(ctx, "/credits");
-      user = { username, nickname, role };
-      credits = { balance, frozen, available };
+      const account = await readAccount(ctx);
+      credits = await readCredits(ctx);
+      user = account;
     } catch (err) {
       if (!(err instanceof APIError && err.status === 401))
         throw new APIError(
@@ -191,7 +221,7 @@ async function checkAccount(ctx: Ctx): Promise<Item> {
   const name = "account";
   if (!ctx.token) return { name, status: "warn", detail: signIn(ctx) };
   try {
-    const me = await get<Me>(ctx, "/me");
+    const me = await readAccount(ctx);
     return { name, status: "ok", detail: me.nickname || me.username };
   } catch (err) {
     return { name, status: "fail", detail: failure(err) };
