@@ -27,6 +27,8 @@
 | `login`         | `--base URL`、`--web URL`、`--name 名称`、`--no-open` | 设备码登录；完整授权地址与用户码写 stderr（`--json` 也一样）。登录态默认 30 天 |
 | `logout`        | ——                                                    | 只清本机凭据；服务端登录态要到期或改密码后才失效                               |
 | `whoami`        | ——                                                    | 实时调 `/me`，可当健康检查                                                     |
+| `status` | `--json` | 查 CLI 版本、当前站点、账号与可用积分。判断登录状态用 `data.logged_in`，过期时有 `session_expired` |
+| `doctor` | `--json` | 只读检查本机工具与站点健康。执行完成退出 0，检查结果看 `data.ok` 和逐项的 `ok / warn / fail` |
 | `version`       | `--json`                                              | 也可写 `--version` / `-v`；版本只读 `package.json`                             |
 | `skill path`    | `--json`                                              | 打印随包技能目录                                                               |
 | `skill install` | `--to <技能目录>`（可重复）`--json`                   | 装进终端助手：默认 `~/.claude/skills`，已有 `~/.codex`、`~/.agents` 的也装     |

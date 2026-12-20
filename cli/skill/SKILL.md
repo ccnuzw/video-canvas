@@ -32,6 +32,8 @@ agent_created: true
 
 ```bash
 vc --version          # 需要 Node 22.18+；没有这个命令就先装（见下）
+vc status --json      # 先核对站点、登录状态和可用积分
+vc doctor --json      # 排查连接或本机依赖时查看 data.ok 和 data.items
 vc whoami             # 令牌是否有效，失效会立刻报错
 vc credits            # 余额 / 冻结 / 可用：花钱之前先看
 ```

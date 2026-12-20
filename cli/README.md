@@ -84,8 +84,12 @@ vc login --base https://你的站点
 
 ```bash
 vc whoami     # 验证令牌是否仍然有效
+vc status     # 显示当前站点、登录状态和可用积分
+vc doctor     # 检查凭据、站点健康和本机媒体工具
 vc logout     # 只清本机凭据
 ```
+
+排查问题时可运行 `vc doctor --json`。每项远程检查最多等待 5 秒，不会自动登录、安装依赖或更改配置。缺少可选工具为 `warn`，站点不可用或会话过期为 `fail`。诊断执行完成时退出码为 0，脚本应读取 `data.ok` 和 `data.items`。仅需确认账号时使用 `vc status --json`，查看 `data.logged_in` 和 `data.session_expired`。这两条命令拒绝带用户信息、查询串或片段的接口地址。
 
 - **令牌绑定登录时的站点**：`--base` / `VC_API_BASE` 指向别的站点时，命令会直接拒绝并提示重新 `login`，
   保存的令牌不会被发给没登录过的站点。
