@@ -141,6 +141,7 @@ const USAGE = cliText(
   canvas share invite|revoke|leave|copy|transfer|receipt <code>
   canvas asset attach|replace|collect <code> <节点> --asset-id <素材>
   canvas output list|select <code> <节点> [--output-id <结果>]
+  canvas media inspect <code> <节点> | --asset ID [--canvas <code>]  用本机 ffprobe 探测素材
   canvas media frame|trim <code> <节点> --epoch N --revision N -o <文件>
   canvas media grid <code> <图片节点> --epoch N --revision N -o <目录> [--rows N --columns N | --input 文件]
   canvas media annotate <code> <图片节点> --epoch N --revision N --input <笔画文件> -o <PNG>
