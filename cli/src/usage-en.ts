@@ -44,6 +44,7 @@ Canvas
   canvas share invite|revoke|leave|copy|transfer|receipt <code>
   canvas asset attach|replace|collect <code> NODE --asset-id ID
   canvas output list|select <code> NODE [--output-id ID]
+  canvas media inspect <code> NODE | --asset ID [--canvas <code>]  Inspect media with local ffprobe
   canvas media frame|trim <code> NODE --epoch N --revision N -o FILE
   canvas media grid <code> NODE --epoch N --revision N -o DIRECTORY [--rows N --columns N | --input FILE]
   canvas media annotate <code> NODE --epoch N --revision N --input FILE -o PNG

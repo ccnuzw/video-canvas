@@ -154,6 +154,10 @@ generate <image|video|audio|text> --model <模型key>
 
 `canvas node refs <画布> <节点>` 查看连线和手选参考。替换手选参考时提供 `--input`、`--epoch`、`--revision`，输入如 `{"images":[{"assetId":"123"}]}`。`canvas node duplicate` 复制文本和媒体节点的配置与入边。`canvas node arrange <画布> <节点...> --mode row|column|grid` 整理所选节点。两者都需要观察版本与代数。
 
+`canvas media inspect <画布> <节点>` 按画布当前版本选择已确认的素材，显式取消选择时停止。也可直接用 `canvas media inspect --asset ID [--canvas <画布>]` 跳过画布详情读取。节点模式沿用已有详情接口，旧短剧画布可能在服务端同步文稿。两种模式都需要下载授权，最多临时下载 200 MiB，本机 ffprobe 限时 30 秒，结束后删除临时文件。
+
+`--json` 返回 `assetId`、尺寸、`durationMs`、`fps`、画面和默认音轨编码。音频封面单列为 `hasCover`。`playable` 仅表示探测到匹配类型的主媒体流，不保证可完整解码。探测失败时检查 `probeError`。
+
 `canvas media frame` 用 `--which first|last` 或 `--at-ms <毫秒>` 抽帧为 PNG。`canvas media trim` 用 `--from-ms` 和 `--to-ms` 修剪为视频 MP4 或音频 M4A。两个命令需要本机 FFmpeg、明确的画布和节点、`--epoch`、`--revision` 以及新建的 `-o` 本地路径。结果自带来源素材和版本。
 
 `canvas media grid` 将授权图片切成 PNG 并写入 `-o` 指定的新目录。默认 3×3，可用 `--rows N --columns N` 均分，或用 `--input` 指定 `{"xs":[0.3],"ys":[0.75]}` 格式的比例切线。需要 FFmpeg 和明确的 `--epoch` 与 `--revision`。

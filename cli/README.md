@@ -160,6 +160,7 @@ vc canvas resume <code> --run <操作编号> --json
 - `canvas director scene get <画布> <节点>` 读取场景和观察版本。`canvas director scene apply <画布> <节点> --epoch E --revision N --input edit.json` 按对象 ID 修改，文件示例为 `{"action":"set","collection":"props","id":"wall","fields":{"x":4}}`。支持 `characters`、`props`、`cameras`，同一属性冲突时先重读。关键帧按所属对象的 `keys` 字段提交。删除需要终端确认，仍被引用的角色或活动机位须先解除引用。
 - `asset library list` 查看个人资产库。使用 `canvas asset attach/replace/collect` 在媒体节点挂载、替换或收藏授权素材。
 - `asset download <素材ID> [--canvas <画布>] -o <文件>` 流式下载个人或画布授权素材。使用 `--canvas` 会复核画布授权和当前引用。目标文件必须未被占用。
+- `canvas media inspect <画布> <节点>` 探测当前版本。也可用 `canvas media inspect --asset ID [--canvas <画布>]` 指定素材。需要本机 ffprobe，临时下载上限 200 MiB。
 - `canvas media frame <画布> <视频节点> --epoch E --revision N --which first|last -o frame.png` 支持首尾帧。用 `--at-ms <毫秒>` 指定时间。`canvas media trim <画布> <视频或音频节点> --epoch E --revision N --from-ms N --to-ms N -o clip.mp4` 修剪视频，音频目标扩展名用 `.m4a`。两条命令需要本机安装 FFmpeg，读取授权素材并输出到新建本地文件。
 - `canvas media grid <画布> <图片节点> --epoch E --revision N -o tiles` 默认均分为 3×3，使用 `--rows` 和 `--columns` 指定行列，或传入 `--input cuts.json` 自定义切线，如 `{"xs":[0.3],"ys":[0.75]}`。需要 FFmpeg。结果按行写入新建的本地目录，并返回每张 PNG 的尺寸、路径和来源版本。
 - `canvas media annotate <画布> <图片节点> --epoch E --revision N --input strokes.json -o marked.png` 使用本机 FFmpeg。笔画文件示例为 `{"strokes":[{"color":"#FF0000","width":3,"points":[[0.25,0.5],[0.75,0.5]]}]}`。坐标从左上角起按图片宽高归一化到 `[0,1]`，`width` 用原图像素。结果包含来源版本并写入新建的本地 PNG。
