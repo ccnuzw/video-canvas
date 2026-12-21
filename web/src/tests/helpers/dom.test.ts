@@ -1,4 +1,5 @@
 import { expect, mock, test } from "bun:test";
+import { createElement, useEffect } from "react";
 import { installDom } from "@/tests/helpers/dom";
 
 test("销毁 DOM 后不会向旧文档继续派发 selectionchange", async () => {
@@ -32,4 +33,20 @@ test("文本选区提供无布局环境所需的几何 API", async () => {
   } finally {
     env.restore();
   }
+});
+
+test("销毁 DOM 时卸载已经移除容器但仍有订阅的 React 根", async () => {
+  const env = await installDom();
+  const unsubscribe = mock(() => {});
+  function Probe() {
+    useEffect(() => unsubscribe, []);
+    return null;
+  }
+  try {
+    const view = await env.mount(createElement(Probe));
+    view.container.remove();
+  } finally {
+    env.restore();
+  }
+  expect(unsubscribe).toHaveBeenCalledTimes(1);
 });

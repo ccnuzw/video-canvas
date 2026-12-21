@@ -132,8 +132,16 @@ export async function installDom(): Promise<DomEnv> {
   }));
   const { act } = React;
   const { createRoot } = await import("react-dom/client");
+  const roots = new Set<Root>();
 
   const restore = () => {
+    /** 容器被移除时 React 不会自动卸载，先清理遗漏的组件订阅。 */
+    if (roots.size > 0) {
+      act(() => {
+        for (const root of roots) root.unmount();
+      });
+      roots.clear();
+    }
     /** 清掉旧文档的事件监听和窗口定时器，避免异步 selectionchange 等事件进入下一个测试。 */
     win.close();
     for (const [key, desc] of Object.entries(saved)) {
@@ -154,11 +162,16 @@ export async function installDom(): Promise<DomEnv> {
       let root: Root;
       await act(async () => {
         root = createRoot(container);
+        roots.add(root);
         root.render(element);
       });
       return {
         container,
-        unmount: () => act(async () => root.unmount()),
+        unmount: () =>
+          act(async () => {
+            root.unmount();
+            roots.delete(root);
+          }),
       };
     },
     click: (el) =>
