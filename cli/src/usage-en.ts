@@ -9,6 +9,8 @@ Identity and sessions
     Sign in with device authorization in your browser (30 days by default).
   logout                    Remove local credentials.
   whoami                    Show current identity.
+  status                    Show CLI version, site, session and available credits.
+  doctor                    Check site health, sign-in, ffmpeg and ffprobe.
   version                   Show CLI version.
   skill path                Show bundled skill directory.
   skill install [--to DIRECTORY]
