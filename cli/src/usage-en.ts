@@ -76,6 +76,7 @@ Canvas
 
 Canvas node editing (requires terminal confirmation)
   canvas node add <code> --kind script|image|video|audio [--label TITLE] [--text TEXT] [--prompt PROMPT] [--model MODEL] [--at x,y]
+    On a shared canvas, omit --at to place the node to the right of existing content.
   canvas node set <code> NODE [--label TITLE] [--text TEXT] [--prompt PROMPT] [--model MODEL]
   canvas node rm <code> NODE [NODE...]
     Submit changes using optimistic revision locking.
