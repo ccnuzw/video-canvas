@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import { useStore } from "@xyflow/react";
 import {
   CloudCheck,
+  ChevronsDown,
+  Ellipsis,
+  ListVideo,
+  PanelRightOpen,
+  PictureInPicture2,
   Download,
   Grid2x2,
   LoaderCircle,
@@ -18,8 +24,6 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { useCameraMove } from "./use-camera-move";
 import { toast } from "sonner";
 
 import { DURATION, EASE_OUT, TAP } from "@/lib/motion";
@@ -31,13 +35,16 @@ import {
   HEADER_HEIGHT,
   NAV_WIDTH,
   type PanelKind,
-  fitPanels,
+  COMPACT_LAYOUT_WIDTH,
+  MIN_VIEWPORT,
+  resolveWorkbenchLayout,
   panelMax,
 } from "@/utils/director/layout";
 import { unsupportedExportMessage, canExportVideo } from "@/utils/director/export-engine";
 import { disposeThumbRenderer } from "@/utils/director/asset-thumbs";
 import { figureModelStatus, loadFigureModels } from "@/utils/director/figure";
 
+import { DirectorDrawer } from "./director-drawer";
 import { DirectorAssets } from "./director-assets";
 import { DirectorExportDialog } from "./director-export-dialog";
 import { DirectorPreview } from "./director-preview";
@@ -46,6 +53,7 @@ import { DirectorTimeline } from "./director-timeline";
 import { DirectorViewport, type DirectorViewportApi } from "./director-viewport";
 import { NUDGE_STEP, ResizeHandle } from "./resize-handle";
 import { MENU_ATTR, ViewModeSwitch } from "./view-mode-switch";
+import { useCameraMove } from "./use-camera-move";
 import { useDirectorSync } from "./use-director-sync";
 
 /** 分界线的可点击宽度（像素），压在两个面板的交界上 */
@@ -64,7 +72,7 @@ const HINT = {
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   !!target.closest(
-    `input:not([type=checkbox]):not([type=radio]), textarea, select, [role=separator], [${MENU_ATTR}]`,
+    `input:not([type=checkbox]):not([type=radio]), textarea, select, [role=separator], [contenteditable=true], [${MENU_ATTR}]`,
   );
 
 /**
@@ -73,6 +81,7 @@ const isTyping = (target: EventTarget | null) =>
  * 场景改动自动写回节点；只有导出会在画布上建新节点。
  */
 export default function DirectorEditor() {
+  const { t } = useTranslation("director");
   const nodeId = useDirectorStore((state) => state.nodeId)!;
   const label = useStore(
     (state) =>
@@ -101,7 +110,6 @@ export default function DirectorEditor() {
     );
   }, [modelsKey]);
   const scene = useDirectorStore((state) => state.scene);
-  const { t } = useTranslation("director");
   const move = useCameraMove(scene);
   const { config, toggle } = move;
   const playing = useDirectorStore((state) => state.playing);
@@ -109,10 +117,10 @@ export default function DirectorEditor() {
   const tool = useDirectorStore((state) => state.tool);
   const snap = useDirectorStore((state) => state.snap);
   const labels = useDirectorStore((state) => state.labels);
-  const split = useDirectorStore((state) => state.previewSplit);
+  const splitRequested = useDirectorStore((state) => state.previewSplit);
   const camView = useDirectorStore((state) => activeCameraOf(state.scene, state.viewMode) !== null);
   const hint = camView ? HINT.camera : HINT.director;
-  const assetsOpen = useDirectorStore((state) => state.assetsOpen);
+  const assetsRequested = useDirectorStore((state) => state.assetsOpen);
   const panels = useDirectorStore((state) => state.panels);
   const mainRef = useRef<HTMLElement>(null);
   /** 窗口大小：编辑器是全屏的，面板尺寸要按它收一收，保证 3D 视口区留够 */
@@ -125,12 +133,27 @@ export default function DirectorEditor() {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  const sizes = fitPanels(panels, area, assetsOpen);
+  const [timelineOpen, setTimelineOpen] = useState(true);
+  const [previewVisible, setPreviewVisible] = useState(false);
+  const compact = area.width < COMPACT_LAYOUT_WIDTH;
+  const layout = resolveWorkbenchLayout({
+    sizes: panels,
+    area,
+    assetsOpen: assetsRequested,
+    timelineOpen,
+  });
+  const { sizes, assetsOpen, sidebarOpen, timelineMode } = layout;
+  const { limited: limitedPreview, share, maxShare } = layout.preview;
+  const split = splitRequested && share > 0;
+
   /** 改面板尺寸：夹在它自己的范围里，也不挤掉 3D 视口区的最小尺寸 */
   const setPanel = (kind: PanelKind, value: number) =>
     useDirectorStore
       .getState()
-      .setPanel(kind, Math.min(value, panelMax(kind, sizes, area, assetsOpen)));
+      .setPanel(
+        kind,
+        Math.min(value, kind === "split" ? maxShare : panelMax(kind, sizes, area, assetsOpen)),
+      );
   const savePanels = () => useDirectorStore.getState().savePanels();
   const resetPanel = (kind: PanelKind) => useDirectorStore.getState().resetPanel(kind);
   const canUndo = useDirectorStore((state) => state.past.length > 0);
@@ -201,7 +224,13 @@ export default function DirectorEditor() {
   // 快捷键：在捕获阶段处理并拦住，画布自己的快捷键（删节点、复制粘贴）在编辑器打开时不生效
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (isTyping(event.target)) return;
+      if (isTyping(event.target) || event.isComposing) return;
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest("button") &&
+        (event.key === " " || event.key === "Enter")
+      )
+        return;
       event.stopPropagation();
       const store = useDirectorStore.getState();
       const key = event.key.toLowerCase();
@@ -266,6 +295,54 @@ export default function DirectorEditor() {
           ? unsupportedExportMessage()
           : null;
 
+  const tools = (
+    <>
+      {" "}
+      <ToolButton
+        title="撤销（Ctrl+Z）"
+        disabled={!canUndo}
+        onClick={() => useDirectorStore.getState().undo()}
+      >
+        <Undo2 />
+      </ToolButton>
+      <ToolButton
+        title="重做（Ctrl+Shift+Z）"
+        disabled={!canRedo}
+        onClick={() => useDirectorStore.getState().redo()}
+      >
+        <Redo2 />
+      </ToolButton>
+      <Divider />
+      <ToolButton
+        title="吸附：移动 0.25 米、旋转 15° 一档"
+        active={snap}
+        wide
+        onClick={() => useDirectorStore.getState().toggleSnap()}
+      >
+        <Grid2x2 />
+        吸附
+      </ToolButton>
+      <ToolButton
+        title="显示人物和机位名称"
+        active={labels}
+        wide
+        onClick={() => useDirectorStore.getState().toggleLabels()}
+      >
+        <Type />
+        标签
+      </ToolButton>
+    </>
+  );
+  const timelineDrawer = (
+    <DirectorDrawer
+      side="bottom"
+      title={t("panels.timeline")}
+      icon={<ListVideo />}
+      showLabel={timelineMode === "compact"}
+    >
+      {() => <DirectorTimeline move={move} />}
+    </DirectorDrawer>
+  );
   return (
     <motion.div
       ref={rootRef}
@@ -276,44 +353,19 @@ export default function DirectorEditor() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: DURATION.slow, ease: EASE_OUT }}
-      style={{ gridTemplateRows: `${HEADER_HEIGHT}px minmax(0,1fr) ${sizes.timeline}px` }}
+      style={{ gridTemplateRows: `${HEADER_HEIGHT}px minmax(0,1fr) ${layout.timelineHeight}px` }}
       className="dark bg-background text-foreground fixed inset-0 z-50 grid outline-none"
     >
-      <header className="border-border flex items-center gap-1 border-b px-3">
-        <span className="mr-2 max-w-60 truncate text-sm font-semibold">{label}</span>
-        <ToolButton
-          title="撤销（Ctrl+Z）"
-          disabled={!canUndo}
-          onClick={() => useDirectorStore.getState().undo()}
-        >
-          <Undo2 />
-        </ToolButton>
-        <ToolButton
-          title="重做（Ctrl+Shift+Z）"
-          disabled={!canRedo}
-          onClick={() => useDirectorStore.getState().redo()}
-        >
-          <Redo2 />
-        </ToolButton>
-        <Divider />
-        <ToolButton
-          title="吸附：移动 0.25 米、旋转 15° 一档"
-          active={snap}
-          wide
-          onClick={() => useDirectorStore.getState().toggleSnap()}
-        >
-          <Grid2x2 />
-          吸附
-        </ToolButton>
-        <ToolButton
-          title="显示人物和机位名称"
-          active={labels}
-          wide
-          onClick={() => useDirectorStore.getState().toggleLabels()}
-        >
-          <Type />
-          标签
-        </ToolButton>
+      <header className="border-border flex min-w-0 items-center gap-1 border-b px-1 sm:px-3">
+        <span className="min-w-0 max-w-60 truncate text-sm font-semibold">{label}</span>
+        {compact ? (
+          <DirectorDrawer title={t("panels.more")} side="bottom" icon={<Ellipsis />}>
+            {() => <div className="flex flex-wrap gap-2 px-4 pb-5">{tools}</div>}
+          </DirectorDrawer>
+        ) : (
+          tools
+        )}
+        {timelineMode === "overlay" && timelineDrawer}
         <span className="ml-auto" />
         <SaveStatus status={status} />
         <motion.button
@@ -325,10 +377,10 @@ export default function DirectorEditor() {
             if (move.playing) move.toggle();
             setExportOpen(true);
           }}
-          className="bg-primary text-primary-foreground hover:bg-primary/85 focus-visible:ring-ring ml-2 inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold outline-none focus-visible:ring-2 disabled:opacity-40"
+          className="bg-primary text-primary-foreground hover:bg-primary/85 focus-visible:ring-ring ml-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 max-sm:px-2 text-xs font-semibold outline-none focus-visible:ring-2 disabled:opacity-40"
         >
           <Download className="size-3.5" />
-          导出视频
+          <span className="max-sm:sr-only">导出视频</span>
         </motion.button>
         <ToolButton title="关闭（自动保存）" onClick={close}>
           <X />
@@ -341,22 +393,47 @@ export default function DirectorEditor() {
             `${NAV_WIDTH}px`,
             ...(assetsOpen ? [`${sizes.assets}px`] : []),
             "minmax(0,1fr)",
-            `${sizes.sidebar}px`,
+            ...(sidebarOpen ? [`${sizes.sidebar}px`] : []),
           ].join(" "),
         }}
-        className="relative grid min-h-0"
+        className="relative grid min-h-0 min-w-0"
       >
         <nav
-          className="border-border flex flex-col items-center gap-1 border-r py-2"
+          className="border-border flex min-h-0 flex-col items-center gap-1 overflow-y-auto border-r py-2"
           aria-label="工具"
         >
-          <ToolButton
-            title={assetsOpen ? "折叠资产面板" : "展开资产面板（添加人物、物体、机位）"}
-            active={assetsOpen}
-            onClick={() => useDirectorStore.getState().toggleAssets()}
-          >
-            {assetsOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
-          </ToolButton>
+          {layout.canDockAssets ? (
+            <ToolButton
+              title={assetsOpen ? "折叠资产面板" : "展开资产面板（添加人物、物体、机位）"}
+              active={assetsOpen}
+              onClick={() => useDirectorStore.getState().toggleAssets()}
+            >
+              {assetsOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
+            </ToolButton>
+          ) : (
+            <DirectorDrawer title={t("panels.assets")} side="left" icon={<PanelLeftOpen />}>
+              {(close) => <DirectorAssets onCameraFromView={cameraFromView} onCollapse={close} />}
+            </DirectorDrawer>
+          )}
+          {!sidebarOpen && (
+            <DirectorDrawer title={t("panels.sidebar")} side="right" icon={<PanelRightOpen />}>
+              {() => <DirectorSidebar />}
+            </DirectorDrawer>
+          )}
+          {limitedPreview && (
+            <ToolButton
+              title={t("panels.preview")}
+              active={previewVisible}
+              onClick={() => setPreviewVisible((v) => !v)}
+            >
+              <PictureInPicture2 />
+            </ToolButton>
+          )}
+          {timelineMode === "expanded" && (
+            <ToolButton title={t("panels.collapse")} onClick={() => setTimelineOpen(false)}>
+              <ChevronsDown />
+            </ToolButton>
+          )}
           <span className="bg-border my-1 h-px w-6" />
           <ToolButton
             title="移动（1）"
@@ -388,16 +465,16 @@ export default function DirectorEditor() {
             <Trash2 />
           </ToolButton>
         </nav>
-
         {assetsOpen && <DirectorAssets onCameraFromView={cameraFromView} />}
-
         <main ref={mainRef} className="relative min-h-0 min-w-0 overflow-hidden">
           {/* 导演视角：分栏时收成左边一块（右边是机位画面）；视口自己始终挂着，只是这个容器变窄，WebGL 上下文不重建 */}
           <div
-            style={{ right: split ? `${sizes.split * 100}%` : 0 }}
+            style={{ right: split ? `${share * 100}%` : 0 }}
             className="absolute inset-y-0 left-0"
           >
-            <DirectorViewport ref={viewport} />
+            <ViewBoundary message={t("panels.failed")}>
+              <DirectorViewport ref={viewport} />
+            </ViewBoundary>
             <span
               title={hint}
               className="bg-card/80 text-muted-foreground border-border pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-md border px-2 py-1 text-[11px]"
@@ -424,13 +501,17 @@ export default function DirectorEditor() {
             )}
             <ViewModeSwitch />
           </div>
-          <DirectorPreview move={move} />
+          {(!limitedPreview || previewVisible) && (
+            <ViewBoundary message={t("panels.failed")}>
+              <DirectorPreview share={share} move={move} />
+            </ViewBoundary>
+          )}
           {split && (
             <ResizeHandle
               orientation="vertical"
               label="机位画面宽度"
-              style={{ left: `${(1 - sizes.split) * 100}%`, top: 0, bottom: 0, ...HANDLE }}
-              onStart={() => sizes.split * (mainRef.current?.clientWidth ?? 0)}
+              style={{ left: `${(1 - share) * 100}%`, top: 0, bottom: 0, ...HANDLE }}
+              onStart={() => share * (mainRef.current?.clientWidth ?? 0)}
               onMove={(start, delta) => {
                 const width = mainRef.current?.clientWidth ?? 0;
                 if (width > 0) setPanel("split", (start - delta) / width);
@@ -439,14 +520,12 @@ export default function DirectorEditor() {
               onReset={() => resetPanel("split")}
               onNudge={(direction) => {
                 const width = mainRef.current?.clientWidth ?? 0;
-                if (width > 0) setPanel("split", sizes.split - (direction * NUDGE_STEP) / width);
+                if (width > 0) setPanel("split", share - (direction * NUDGE_STEP) / width);
               }}
             />
           )}
         </main>
-
-        <DirectorSidebar />
-
+        {sidebarOpen && <DirectorSidebar />}
         {assetsOpen && (
           <ResizeHandle
             orientation="vertical"
@@ -464,30 +543,59 @@ export default function DirectorEditor() {
             onNudge={(direction) => setPanel("assets", sizes.assets + direction * NUDGE_STEP)}
           />
         )}
-        <ResizeHandle
-          orientation="vertical"
-          label="属性栏宽度"
-          style={{ right: sizes.sidebar - HANDLE_SIZE / 2, top: 0, bottom: 0, width: HANDLE_SIZE }}
-          onStart={() => sizes.sidebar}
-          onMove={(start, delta) => setPanel("sidebar", start - delta)}
-          onEnd={savePanels}
-          onReset={() => resetPanel("sidebar")}
-          onNudge={(direction) => setPanel("sidebar", sizes.sidebar - direction * NUDGE_STEP)}
-        />
+        {sidebarOpen && (
+          <ResizeHandle
+            orientation="vertical"
+            label="属性栏宽度"
+            style={{
+              right: sizes.sidebar - HANDLE_SIZE / 2,
+              top: 0,
+              bottom: 0,
+              width: HANDLE_SIZE,
+            }}
+            onStart={() => sizes.sidebar}
+            onMove={(start, delta) => setPanel("sidebar", start - delta)}
+            onEnd={savePanels}
+            onReset={() => resetPanel("sidebar")}
+            onNudge={(direction) => setPanel("sidebar", sizes.sidebar - direction * NUDGE_STEP)}
+          />
+        )}{" "}
       </div>
 
-      <DirectorTimeline move={move} />
-      <ResizeHandle
-        orientation="horizontal"
-        label="时间轴高度"
-        style={{ left: 0, right: 0, bottom: sizes.timeline - HANDLE_SIZE / 2, height: HANDLE_SIZE }}
-        onStart={() => sizes.timeline}
-        onMove={(start, delta) => setPanel("timeline", start - delta)}
-        onEnd={savePanels}
-        onReset={() => resetPanel("timeline")}
-        onNudge={(direction) => setPanel("timeline", sizes.timeline - direction * NUDGE_STEP)}
-      />
-
+      {timelineMode === "expanded" ? (
+        <>
+          {" "}
+          <DirectorTimeline move={move} />
+          <ResizeHandle
+            orientation="horizontal"
+            label="时间轴高度"
+            style={{
+              left: 0,
+              right: 0,
+              bottom: sizes.timeline - HANDLE_SIZE / 2,
+              height: HANDLE_SIZE,
+            }}
+            onStart={() => sizes.timeline}
+            onMove={(start, delta) => setPanel("timeline", start - delta)}
+            onEnd={savePanels}
+            onReset={() => resetPanel("timeline")}
+            onNudge={(direction) => setPanel("timeline", sizes.timeline - direction * NUDGE_STEP)}
+          />
+        </>
+      ) : timelineMode === "compact" ? (
+        <div className="bg-card border-border flex items-center justify-center border-t">
+          {timelineOpen ||
+          compact ||
+          area.height < HEADER_HEIGHT + MIN_VIEWPORT.height + sizes.timeline ? (
+            timelineDrawer
+          ) : (
+            <ToolButton wide title={t("panels.timeline")} onClick={() => setTimelineOpen(true)}>
+              <ListVideo />
+              {t("panels.timeline")}
+            </ToolButton>
+          )}
+        </div>
+      ) : null}
       {exportOpen && (!config || move.shot) && (
         <DirectorExportDialog
           moveScene={move.shot}
@@ -569,4 +677,24 @@ function ToolButton({
 
 function Divider() {
   return <span className="bg-border mx-1 h-5 w-px" />;
+}
+
+/** 个别设备在通过 WebGL 探测后仍可能分配上下文失败。保留顶栏和关闭按钮。 */
+class ViewBoundary extends Component<{ message: string; children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <p
+        role="alert"
+        className="bg-card text-foreground absolute inset-x-2 top-16 z-10 rounded-lg p-3 text-sm"
+      >
+        {this.props.message}
+      </p>
+    ) : (
+      this.props.children
+    );
+  }
 }
