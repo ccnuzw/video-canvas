@@ -53,6 +53,7 @@ import { DirectorTimeline } from "./director-timeline";
 import { DirectorViewport, type DirectorViewportApi } from "./director-viewport";
 import { NUDGE_STEP, ResizeHandle } from "./resize-handle";
 import { MENU_ATTR, ViewModeSwitch } from "./view-mode-switch";
+import { useCameraMove } from "./use-camera-move";
 import { useDirectorSync } from "./use-director-sync";
 
 /** 分界线的可点击宽度（像素），压在两个面板的交界上 */
@@ -109,6 +110,8 @@ export default function DirectorEditor() {
     );
   }, [modelsKey]);
   const scene = useDirectorStore((state) => state.scene);
+  const move = useCameraMove(scene);
+  const { config, toggle } = move;
   const playing = useDirectorStore((state) => state.playing);
   const selectedId = useDirectorStore((state) => state.selectedId);
   const tool = useDirectorStore((state) => state.tool);
@@ -207,6 +210,9 @@ export default function DirectorEditor() {
     return () => cancelAnimationFrame(frame);
   }, [playing]);
 
+  // 协作更新可能移除正在取景的机位，禁止恢复为普通轨道导出。
+  if (exportOpen && config && !move.shot) setExportOpen(false);
+
   const cameraFromView = useCallback(() => {
     const pose = viewport.current?.viewPose();
     if (!pose) return;
@@ -228,6 +234,16 @@ export default function DirectorEditor() {
       event.stopPropagation();
       const store = useDirectorStore.getState();
       const key = event.key.toLowerCase();
+      if (exportOpen && key !== "escape") return;
+      if (config) {
+        if (key === "k" || key === "backspace" || key === "delete") return;
+        if (key === " ") {
+          if (event.target instanceof HTMLButtonElement) return;
+          event.preventDefault();
+          toggle();
+          return;
+        }
+      }
       const mod = event.metaKey || event.ctrlKey;
       if (mod && key === "z") {
         event.preventDefault();
@@ -266,15 +282,18 @@ export default function DirectorEditor() {
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("paste", onPaste, true);
     };
-  }, [close, exportOpen]);
+  }, [close, exportOpen, config, toggle]);
 
   if (!scene) return null;
   const empty = !scene.characters.length && !scene.props.length && !scene.cameras.length;
-  const exportBlocked = !scene.cameras.length
-    ? "没有机位，先添加一台机位"
-    : exportSupported === false
-      ? unsupportedExportMessage()
-      : null;
+  const exportBlocked =
+    config && !move.shot
+      ? t("move.missing")
+      : !scene.cameras.length
+        ? "没有机位，先添加一台机位"
+        : exportSupported === false
+          ? unsupportedExportMessage()
+          : null;
 
   const tools = (
     <>
@@ -321,7 +340,7 @@ export default function DirectorEditor() {
       icon={<ListVideo />}
       showLabel={timelineMode === "compact"}
     >
-      {() => <DirectorTimeline />}
+      {() => <DirectorTimeline move={move} />}
     </DirectorDrawer>
   );
   return (
@@ -354,7 +373,10 @@ export default function DirectorEditor() {
           whileTap={exportBlocked ? undefined : TAP}
           disabled={!!exportBlocked}
           title={exportBlocked ?? "导出运镜预览视频"}
-          onClick={() => setExportOpen(true)}
+          onClick={() => {
+            if (move.playing) move.toggle();
+            setExportOpen(true);
+          }}
           className="bg-primary text-primary-foreground hover:bg-primary/85 focus-visible:ring-ring ml-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 max-sm:px-2 text-xs font-semibold outline-none focus-visible:ring-2 disabled:opacity-40"
         >
           <Download className="size-3.5" />
@@ -481,7 +503,7 @@ export default function DirectorEditor() {
           </div>
           {(!limitedPreview || previewVisible) && (
             <ViewBoundary message={t("panels.failed")}>
-              <DirectorPreview share={share} />
+              <DirectorPreview share={share} move={move} />
             </ViewBoundary>
           )}
           {split && (
@@ -543,7 +565,7 @@ export default function DirectorEditor() {
       {timelineMode === "expanded" ? (
         <>
           {" "}
-          <DirectorTimeline />
+          <DirectorTimeline move={move} />
           <ResizeHandle
             orientation="horizontal"
             label="时间轴高度"
@@ -574,8 +596,9 @@ export default function DirectorEditor() {
           )}
         </div>
       ) : null}
-      {exportOpen && (
+      {exportOpen && (!config || move.shot) && (
         <DirectorExportDialog
+          moveScene={move.shot}
           nodeId={nodeId}
           onClose={() => setExportOpen(false)}
           onBackToCanvas={() => {

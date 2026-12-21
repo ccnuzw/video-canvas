@@ -2,9 +2,10 @@ import { expect, test } from "bun:test";
 import { installStaticMotionDom } from "@/tests/helpers/dom";
 import { DirectorDrawer } from "@/components/director/director-drawer";
 import { useDirectorStore } from "@/store/director";
-import { createDefaultScene } from "@/utils/director/scene";
+import { addCamera, createDefaultScene } from "@/utils/director/scene";
 import { DirectorSidebar } from "@/components/director/director-sidebar";
 import { DirectorTimeline } from "@/components/director/director-timeline";
+import { useCameraMove } from "@/components/director/use-camera-move";
 import { DirectorAssets } from "@/components/director/director-assets";
 
 test("资产抽屉的折叠只关闭当前抽屉，不改变桌面偏好", async () => {
@@ -53,11 +54,7 @@ test("属性和时间轴抽屉复用选中对象与播放位置", async () => {
   store.setTime(1);
   try {
     for (const side of ["right", "bottom"] as const) {
-      const view = await dom.mount(
-        <DirectorDrawer side={side} title="测试面板" icon={<span />}>
-          {() => (side === "right" ? <DirectorSidebar /> : <DirectorTimeline />)}
-        </DirectorDrawer>,
-      );
+      const view = await dom.mount(<PanelDrawer side={side} title="测试面板" />);
       try {
         await dom.click(view.container.querySelector("button"));
         await dom.flush();
@@ -73,6 +70,54 @@ test("属性和时间轴抽屉复用选中对象与播放位置", async () => {
   } finally {
     store.close();
     useDirectorStore.setState(store, true);
+    dom.restore();
+  }
+});
+
+function PanelDrawer({ side, title }: { side: "right" | "bottom"; title: string }) {
+  const scene = useDirectorStore((state) => state.scene);
+  const move = useCameraMove(scene);
+  return (
+    <DirectorDrawer side={side} title={title} icon={<span />}>
+      {() => (side === "right" ? <DirectorSidebar /> : <DirectorTimeline move={move} />)}
+    </DirectorDrawer>
+  );
+}
+
+test("关闭并重新打开时间轴抽屉后保留临时运镜设置", async () => {
+  const dom = await installStaticMotionDom();
+  const initial = useDirectorStore.getState();
+  initial.open("director", addCamera(createDefaultScene(), () => "cam2").scene);
+  try {
+    const view = await dom.mount(<PanelDrawer side="bottom" title="时间轴" />);
+    const trigger = view.container.querySelector("button");
+    const drawer = () => document.querySelector('[data-slot="sheet-content"]');
+    try {
+      await dom.click(trigger);
+      await dom.flush();
+      const moveButton = Array.from(drawer()!.querySelectorAll("button")).find(
+        (button) => button.textContent === "A→B 运镜",
+      );
+      expect(moveButton).toBeDefined();
+      await dom.click(moveButton);
+      const duration = () =>
+        drawer()?.querySelector<HTMLSelectElement>('select[aria-label="运镜时长"]');
+      await dom.act(async () => {
+        duration()!.value = "7";
+        duration()!.dispatchEvent(new window.Event("change", { bubbles: true }));
+      });
+      expect(duration()?.value).toBe("7");
+      await dom.click(drawer()?.querySelector('[data-slot="sheet-close"]'));
+      await dom.flush();
+      expect(drawer()).toBeNull();
+      await dom.click(trigger);
+      await dom.flush();
+      expect(duration()?.value).toBe("7");
+    } finally {
+      await view.unmount();
+    }
+  } finally {
+    useDirectorStore.setState(initial, true);
     dom.restore();
   }
 });
