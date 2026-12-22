@@ -18,6 +18,12 @@
   animation: vc-tour-in var(--motion-in) var(--motion-ease);
 }
 
+/* 深色下剪辑台接近纯黑，细边不够清楚，改用琥珀色描边 */
+.dark .driver-popover.vc-tour {
+  border: 2px solid color-mix(in oklch, var(--primary) 85%, transparent);
+  box-shadow: 0 12px 32px oklch(0 0 0 / 0.25);
+}
+
 .driver-popover.vc-tour .driver-popover-arrow {
   display: none;
 }

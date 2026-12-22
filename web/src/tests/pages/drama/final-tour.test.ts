@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import {
   TOUR_STEPS,
@@ -79,4 +81,16 @@ test("高亮框按遮罩挖洞的大小扩出留白，圆角不超过短边一�
     radius: 11,
   });
   expect(tourRingBox({ left: 0, top: 0, width: 300, height: 300 }, 6, 16).radius).toBe(16);
+});
+
+test("引导气泡只在深色用琥珀色描边，浅色保持原来的细边", () => {
+  const css = readFileSync(
+    join(import.meta.dir, "../../../pages/drama/workspace/final/final-tour.css"),
+    "utf8",
+  );
+  const bubble = css.match(/\.driver-popover\.vc-tour \{([^}]*)\}/)?.[1] ?? "";
+  expect(bubble).toMatch(/0 0 0 1px var\(--chrome-border\)/);
+  expect(bubble).not.toMatch(/border:\s*2px solid/);
+  const dark = css.match(/\.dark \.driver-popover\.vc-tour \{([^}]*)\}/)?.[1] ?? "";
+  expect(dark).toMatch(/border:\s*2px solid color-mix\(in oklch, var\(--primary\) 85%/);
 });
