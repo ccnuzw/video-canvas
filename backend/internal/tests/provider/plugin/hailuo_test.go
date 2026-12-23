@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	"video-canvas/internal/provider"
@@ -87,7 +88,7 @@ func hailuoQuery(t *testing.T, env *hailuoEnv, snap *provider.Snapshot, state st
 
 func TestHailuoPrecheckAndMeta(t *testing.T) {
 	env := newHailuoEnv(t, nil)
-	if env.meta.Key != "hailuo" || env.meta.Version != "1.1.1" || env.meta.Auth.Type != pluginmeta.AuthBearer {
+	if env.meta.Key != "hailuo" || env.meta.Version != "1.1.2" || env.meta.Auth.Type != pluginmeta.AuthBearer {
 		t.Fatalf("meta 不符合预期：%+v", env.meta)
 	}
 	if ep, ok := env.meta.Endpoint("video"); !ok || ep.Mode != pluginmeta.ModeAsync {
@@ -291,6 +292,57 @@ func TestHailuoH3ReferenceAndDefaults(t *testing.T) {
 	b = up.last().Body
 	if b["ratio"] != "16:9" || b["resolution"] != "768P" || b["duration"] != float64(5) {
 		t.Fatalf("纯文本 adaptive 应回退 16:9 / 768P / 5 秒：%v", b)
+	}
+}
+
+// 模型协议设置里的「素材传输格式」（settings.as）对 H3 的图片、视频、音频和 S2V-01 的主体参考图同样生效；
+// H3 的 url 只认地址或 data URI，选 base64 时也要带 MIME 前缀。
+func TestHailuoReferenceFormatSetting(t *testing.T) {
+	const link, dataURL, raw = "https://cdn.example.com/a.png", "data:image/png;base64,QQ==", "QQ=="
+	for _, tc := range []struct{ model, as, want string }{
+		{"MiniMax-H3", "url", link},
+		{"MiniMax-H3", "dataUrl", dataURL},
+		{"MiniMax-H3", "base64", dataURL},
+		{"S2V-01", "url", link},
+		{"S2V-01", "dataUrl", dataURL},
+		{"S2V-01", "base64", raw},
+	} {
+		t.Run(tc.model+"/"+tc.as, func(t *testing.T) {
+			up, srv := hailuoUpstream(func(w http.ResponseWriter, _ *http.Request, _ map[string]any) {
+				_, _ = w.Write([]byte(`{"task_id":"1","base_resp":{"status_code":0}}`))
+			})
+			defer srv.Close()
+			env := newHailuoEnv(t, func(o *plugin.Options) {
+				o.Assets = &fakeAssets{userID: 9, files: map[uint64][]byte{5: []byte("A")}}
+			})
+			snap := env.snapshot(srv.URL, tc.model)
+			snap.Channel.Settings = map[string]any{"as": tc.as}
+			input := map[string]any{"prompt": "x", "op": "omni", "images": []uint64{5}}
+			if tc.model == "MiniMax-H3" {
+				input["videos"], input["audios"] = []uint64{5}, []uint64{5}
+			}
+			if _, err := env.exec.Submit(context.Background(), snap, provider.SubmitInput{Task: provider.TaskRef{ID: 1, UserID: 9}, Input: input}); err != nil {
+				t.Fatal(err)
+			}
+			body := up.last().Body
+			got := []any{}
+			if subj, ok := body["subject_reference"].([]any); ok {
+				got = append(got, subj[0].(map[string]any)["image"].([]any)...)
+			}
+			if content, ok := body["content"].([]any); ok {
+				for _, c := range content[1:] {
+					item := c.(map[string]any)
+					got = append(got, item[item["type"].(string)].(map[string]any)["url"])
+				}
+			}
+			want := []any{tc.want}
+			if tc.model == "MiniMax-H3" {
+				want = []any{tc.want, tc.want, tc.want}
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("素材应按 %s 传：期望 %v，实际 %v", tc.as, want, got)
+			}
+		})
 	}
 }
 
